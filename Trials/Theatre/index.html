@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#24100e">
+  <title>Pull the Tab · Play Shelf</title>
+  <link rel="stylesheet" href="stage.css">
+  <script defer src="throw.js"></script>
+  <script defer src="art.js"></script>
+  <script defer src="show.js"></script>
+</head>
+<body>
+  <main class="theatre">
+    <header class="marquee">
+      <a class="shelf" href="../index.html#show">← Play Shelf</a>
+      <div class="title-line">
+        <div>
+          <h1>Pull the <em>Tab!</em></h1>
+          <p class="tagline">Fling the cake. Pass the part.</p>
+        </div>
+        <ol class="ticket" aria-label="Throws in this take">
+          <li data-turn="0" class="current" aria-current="step">1</li>
+          <li data-turn="1">2</li>
+          <li data-turn="2">3</li>
+        </ol>
+      </div>
+    </header>
+    <section class="play" aria-label="Paper puppet theatre">
+      <div class="proscenium">
+        <canvas id="stage" width="760" height="420" role="img" aria-label="A cardboard waiter with a cake on his tray faces a second waiter across a hanging brass bell."></canvas>
+        <div class="stage-stamp" id="stage-stamp" aria-hidden="true"></div>
+      </div>
+      <div class="footlights">
+        <div class="direction">
+          <strong id="cue" aria-live="polite">Gus has the cake</strong>
+          <span id="hint">Tap to pass. Drag down to bank off the bell.</span>
+        </div>
+        <button id="tab" class="pull-tab" type="button" aria-keyshortcuts="ArrowUp ArrowDown Enter Space">
+          <span class="grip" aria-hidden="true"></span>
+          <span id="tab-label">Pull the tab</span>
+          <span class="pull-arrow" aria-hidden="true">↓</span>
+        </button>
+        <div class="utilities">
+          <button id="retry" type="button" disabled title="Rewind the current throw">
+            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 11a8 8 0 1 1 1.8 5.1M3 5v6h6"/></svg>Retry
+          </button>
+          <button id="replay" type="button" disabled>
+            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m8 5 11 7-11 7Z"/></svg>Replay
+          </button>
+          <button id="invite" type="button" disabled title="Share the open catch">
+            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M14 4h6v6m0-6-8 8m.5-7h-8v15h15v-8"/></svg>Invite
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <aside class="workbench" aria-label="Backstage">
+      <div class="backstage">
+        <div class="bench-head">
+          <h2>Backstage</h2>
+          <button id="open-act" class="text-button" type="button">Open a take</button>
+        </div>
+        <div class="kits">
+          <button id="face-kit" class="kit" type="button" aria-pressed="false">
+            <span class="kit-icon face-icon" aria-hidden="true">◕</span>
+            <span><strong>Quick Change</strong><small>The next catch peels off a paper face.</small></span>
+            <span class="kit-switch" aria-hidden="true"></span>
+          </button>
+          <button id="trunk-kit" class="kit" type="button" aria-pressed="false">
+            <span class="kit-icon trunk-icon" aria-hidden="true">▣</span>
+            <span><strong>Prop Trunk</strong><small id="trunk-caption">The next catch springs a new prop onto the tray.</small></span>
+            <span class="kit-switch" aria-hidden="true"></span>
+          </button>
+        </div>
+      </div>
+      <div class="props">
+        <h2>Earned props</h2>
+        <button id="umbrella" class="prop" type="button" aria-pressed="false" disabled>
+          <svg aria-hidden="true" viewBox="0 0 32 32"><path d="M3 16a13 13 0 0 1 26 0c-3-3-6-3-9 0-3-3-6-3-9 0-3-3-5-3-8 0Zm13-1v10c0 5 7 5 7 0m-7-22V1"/></svg>
+          <span><strong>Umbrella</strong><small id="umbrella-caption">Bank off the bell and bank it back.</small></span>
+        </button>
+        <button id="chicken" class="prop" type="button" aria-pressed="false" disabled>
+          <svg aria-hidden="true" viewBox="0 0 32 32"><path d="M23 14c1-3 2-4 4-4a3 3 0 0 0 0-6c-1-1-4-1-6 1-2 2-2 8-6 11-2 2-5-1-8 0s-4 5-2 7l-2 4 5-2c4 3 9 1 12-2s2-6 3-9Z"/><path d="M24 7h.1m-12 13 3-1m0 5 2 5m-6-4 1 5"/></svg>
+          <span><strong>Rubber chicken</strong><small id="chicken-caption">Finish a take with three catches.</small></span>
+        </button>
+      </div>
+    </aside>
+  </main>
+  <dialog id="share-dialog" aria-labelledby="share-title">
+    <form method="dialog" class="dialog-top">
+      <h2 id="share-title">Pass this take</h2>
+      <button class="close" aria-label="Close">×</button>
+    </form>
+    <p id="share-caption">Give a friend the code. They can open it here and take the next tab.</p>
+    <label for="share-code" id="share-label">Take code</label>
+    <input id="share-code" type="text" maxlength="220" spellcheck="false" autocapitalize="off" autocomplete="off">
+    <button id="share-action" class="dialog-action" type="button">Copy code</button>
+    <button id="share-link" class="dialog-link" type="button" hidden>Copy link</button>
+    <p id="share-feedback" role="status"></p>
+  </dialog>
+</body>
+</html>

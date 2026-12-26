@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="theme-color" content="#f8f0d9">
+  <title>Pass the Crash! — Play Shelf</title>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="physics.js"></script>
+  <script defer src="art.js"></script>
+  <script defer src="game.js"></script>
+</head>
+<body>
+  <header class="top">
+    <div class="shell top-inner">
+      <a class="back" href="../index.html#mayhem">← Play Shelf</a>
+    </div>
+  </header>
+
+  <main class="shell">
+    <div class="title-row">
+      <div>
+        <h1>Pass the <em>Crash!</em></h1>
+        <p class="intro">Steal a bowling ball’s speed. Send a bathtub through the gates.</p>
+      </div>
+      <div class="title-stamp" aria-hidden="true">↗</div>
+    </div>
+
+    <div class="layout">
+      <section class="cabinet" aria-labelledby="bay-name">
+        <div class="cabinet-bar">
+          <h2 id="bay-name">Bay 1 <b>·</b> Duckworks</h2>
+          <span class="mode-chip" id="mode-name">Stunt relay</span>
+        </div>
+        <div class="stage">
+          <canvas id="stage" width="1000" height="456" aria-label="Side-on stunt bay with a bowling ball, launch rail, bathtub, duck crates and two exit gates"></canvas>
+        </div>
+        <div class="control-deck">
+          <div class="readout">
+            <span class="signal" id="signal" aria-hidden="true"></span>
+            <span id="preview">Preview · Low gate</span>
+            <span class="keyboard"><kbd>Space</kbd> launch <span aria-hidden="true">·</span> <kbd>R</kbd> retry</span>
+          </div>
+
+          <p class="cue" id="cue" aria-live="polite">Tap the tub to steal the ball’s speed.</p>
+
+          <div class="dials">
+            <div class="dial">
+              <label for="scrub"><span class="dial-symbol" aria-hidden="true">➤</span> Ball trail <output id="scrub-value" for="scrub">62%</output></label>
+              <input type="range" id="scrub" min="0" max="100" value="62">
+              <div class="dial-ends" aria-hidden="true"><span>Earlier</span><span>Later</span></div>
+            </div>
+            <div class="dial">
+              <label for="rail"><span class="dial-symbol rail-symbol" aria-hidden="true">↔</span> Tub rail <output id="rail-value" for="rail">39%</output></label>
+              <input type="range" id="rail" min="0" max="100" value="39">
+              <div class="dial-ends" aria-hidden="true"><span>Back</span><span>Forward</span></div>
+            </div>
+            <div class="dial" id="basket-dial" hidden>
+              <label for="basket"><span class="dial-symbol" aria-hidden="true">▱</span> Catch basket <output id="basket-value" for="basket">47%</output></label>
+              <input type="range" id="basket" min="0" max="100" value="47">
+              <div class="dial-ends" aria-hidden="true"><span>Left</span><span>Right</span></div>
+            </div>
+          </div>
+
+          <div class="deck-actions">
+            <button id="launch" class="button primary" type="button"><span aria-hidden="true">↗</span> Transfer speed</button>
+            <button id="retry" class="button quiet" type="button"><span aria-hidden="true">↻</span> Retry</button>
+            <button id="order" class="button quiet" type="button" hidden>Targets 1 → 2</button>
+          </div>
+        </div>
+      </section>
+
+      <aside class="relay-card" aria-labelledby="relay-title">
+        <h2 id="relay-title">The handoff</h2>
+        <div class="relay-visual" aria-hidden="true">
+          <canvas id="arrow-card" width="474" height="148"></canvas>
+        </div>
+        <div class="vector">
+          <strong id="entry-name">Opening shot</strong>
+          <span id="entry-vector"></span>
+        </div>
+        <p id="relay-note">Low goes flat. High banks upward. Your exit becomes the next opening shot.</p>
+        <div id="result" class="outcome" hidden>
+          <h3 id="result-name"></h3>
+          <p id="result-vector"></p>
+          <button id="next" class="button cream" type="button">Continue to next bay <span aria-hidden="true">→</span></button>
+          <button id="invite" class="button relay-secondary" type="button">Invite a friend</button>
+        </div>
+        <div class="route-key">
+          <span><i class="low-icon" aria-hidden="true">→</i> Low gate</span>
+          <span><i class="high-icon" aria-hidden="true">↗</i> High gate</span>
+        </div>
+      </aside>
+    </div>
+
+    <section class="workshop" aria-labelledby="kits-title">
+      <div class="section-head">
+        <h2 id="kits-title">Crew kits</h2>
+        <p>Free to try here. Unlocked kits stay on this device.</p>
+      </div>
+      <div class="kits">
+        <article class="kit kit-pinball">
+          <div class="kit-art" aria-hidden="true"><canvas id="pinball-art" width="276" height="224"></canvas></div>
+          <div class="kit-copy">
+            <h3>Pinball Crew</h3>
+            <p>Flip the tub through two targets in order.</p>
+            <button class="button kit-button" id="pinball" type="button" aria-pressed="false">Unlock &amp; try</button>
+          </div>
+        </article>
+        <article class="kit kit-parcel">
+          <div class="kit-art" aria-hidden="true"><canvas id="parcel-art" width="276" height="224"></canvas></div>
+          <div class="kit-copy">
+            <h3>Parcel Crew</h3>
+            <p>Drop a parcel mid-flight and slide the basket to catch it.</p>
+            <button class="button kit-button" id="parcel" type="button" aria-pressed="false">Unlock &amp; try</button>
+          </div>
+        </article>
+      </div>
+      <button id="standard" class="text-button" type="button" hidden>← Back to stunt relay</button>
+    </section>
+
+    <section class="passes" aria-labelledby="passes-title">
+      <div class="section-head">
+        <h2 id="passes-title">Trick book</h2>
+        <button id="fresh" type="button" class="text-button">Start a new chain</button>
+      </div>
+      <div class="pass-layout">
+        <div class="pass-card">
+          <h3>Saved passes</h3>
+          <p id="empty-book">Clear a gate to save its shot and exit arrow here.</p>
+          <ul id="book"></ul>
+        </div>
+        <div class="pass-card" id="handoff">
+          <h3>Friend’s pass</h3>
+          <p id="share-help">Paste a friend’s link or code to play the bay after their shot.</p>
+          <div class="share-row">
+            <label class="sr-only" for="friend-code">Pass link or code</label>
+            <input type="text" id="friend-code" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="2500" placeholder="Pass code or link">
+            <button type="button" class="button quiet" id="load">Load</button>
+          </div>
+          <div id="share-box" hidden>
+            <p id="share-label"></p>
+            <div class="share-row">
+              <label class="sr-only" for="share-code">Your shareable pass</label>
+              <input type="text" id="share-code" readonly>
+              <button type="button" class="button quiet" id="copy">Copy</button>
+            </div>
+          </div>
+          <p id="share-status" role="status"></p>
+        </div>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

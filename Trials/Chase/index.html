@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#0d111e"><title>Take My Face · Play Shelf</title>
+<link rel="stylesheet" href="chase.css"></head><body>
+<header><a href="../index.html#mimic">← Play Shelf</a><span>CO-OP HORROR　/　PLAYTEST</span></header>
+<main>
+<section class="play" aria-label="Roof chase">
+ <div class="status"><b id="time">60 s</b><span id="locks">0 / 3 locks</span><span id="hearts" aria-label="Three hits left">♥ ♥ ♥</span><button id="pause" aria-label="Pause game" disabled>Ⅱ</button><button id="reset" aria-label="Restart">↻</button></div>
+ <p id="duel" hidden></p><div class="field">
+  <canvas id="pitch" width="820" height="984" tabindex="0" aria-label="Move the blue runner behind a glass lock. Take the mask when an ally is in danger."></canvas>
+  <div class="cover" id="cover"><h1 id="top">TAKE MY <em>FACE</em></h1>
+   <div id="brief"><p id="blurb">Lure the giant into three glass locks.<br>Get your crew to the van.</p>
+    <div class="buttons"><button id="start" class="primary">Start chase</button><button id="demo">Watch a run</button></div></div>
+  </div>
+ </div>
+ <div id="below"><p id="tip">You’re in blue. Tap to move or steer with WASD.</p><button id="take" disabled>Take the mask</button></div>
+</section>
+<aside>
+ <div class="bar"><span class="lamp"></span><b id="format">Solo with two bots</b></div>
+ <div class="group"><button id="solo" aria-pressed="true">Solo</button><button id="pair" aria-pressed="false">2 players · keyboard</button></div>
+ <p id="instructions">Click or drag to move. Tap the button or press Space to take the mask from a nearby teammate.</p>
+ <ol><li><b>Lead the giant</b> towards a purple glass lock. It hunts the mask.</li><li><b>Wait for the cyan flash.</b> A teammate can take the mask to lock the giant’s aim. Dodge sideways!</li><li><b>Smash all three.</b> You have a minute and three strikes. Reach the green van together.</li></ol>
+ <section class="photo"><div class="bar"><b>Rescue print</b><small>Free in this test</small></div>
+ <canvas id="card" width="660" height="235" aria-label="Rescue portrait with optional paper and neon effects"></canvas>
+ <div class="group"><button id="paper" aria-pressed="false">Paper cut</button><button id="neon" aria-pressed="false">Neon frame</button></div>
+ <p id="cardText">Your next assisted break stamps the pair on this device. Prints never change a chase.</p></section>
+ <div class="group"><button id="share">Copy same setup ↗</button><button id="new">Shuffle start</button></div><input hidden readonly id="challenge" aria-label="Challenge link"><p id="note" role="status"></p>
+ <details><summary>About the test</summary><p>Does timing a rescue beat constantly tapping? Steal too soon and the giant makes a short swipe. Wait for cyan and it commits to a long charge along the striped lane. With no rescue it tracks its target almost to the last moment.</p><p>All art and mechanics here are prototype work. The second player uses the same keyboard. Send a win to challenge a friend with your time and last rescue pair. Your giant visits their first chase wearing your chosen effects. Links carry only a layout, role colours, look and time. Times are friendly challenges and can be edited. This page saves prints and cosmetic choices locally. No analytics, purchases or remote multiplayer.</p></details>
+</aside>
+</main><script src="core.js"></script><script src="scene.js"></script><script src="actors.js"></script><script src="play.js"></script></body></html>
