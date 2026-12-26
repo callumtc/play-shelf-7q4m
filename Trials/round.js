@@ -10,7 +10,7 @@ const copy=[
 $('tests').innerHTML=games.map((g,j)=>{
  const [intro,result,proof,risk]=copy[j],href=g.trial.play+'/index.html';
  return `<article id="play-${g.id}"><a class="visual" href="${href}" aria-label="Play ${e(g.title)}"><img src="../Previews/${g.id}.webp" alt="${e(g.alt)}"><span class="score">${g.grade} <em>${g.score}</em></span></a>
- <div class="body"><div class="meta"><span>${['Top pick','Runner-up','Horror experiment'][j]}</span><span>${['Pass & play','Stunt relay','Solo or two players'][j]}</span></div><h2>${e(g.title)}</h2>
+ <div class="body"><div class="meta"><span>${['Early pick','Early pick','Horror experiment'][j]}</span><span>${['Pass & play','Stunt relay','Solo or two players'][j]}</span></div><h2>${e(g.title)}</h2>
  <p class="what">${intro}</p><div class="measure"><strong>${result}</strong><p>${proof}</p></div><p class="caution"><b>Biggest risk</b> · ${risk}</p>
  <div class="buttons"><a class="ink" href="${href}">▶ Play now</a><a href="../index.html#${g.id}">Pitch ↗</a><a href="#${g.trial.key}">Versions</a></div></div></article>`
 }).join('');
@@ -18,7 +18,7 @@ const axes={market:'Market',spend:'Spend',viral:'Viral',gameplay:'Play'};
 function more(v){
  const d=v.design;
  return `<details><summary>Full pitch, offer and test</summary>${[['First minute',d.round],['Returning',d.progress],['Sharing',d.spread],['Purchase proposal',d.shop],['Main risk',d.risk],['Test',d.kill]].map(([a,t])=>`<p><b>${a}</b> · ${e(t)}</p>`).join('')}<p><b>Titles</b> · ${d.alts.map(e).join(' · ')}</p></details>
- <details><summary>24 critic notes</summary>${v.votes.map((panel,i)=>`<p><b>Panel ${i+1}</b></p>${Object.entries(panel).map(([a,votes])=>votes.map(([score,note])=>`<p><b>${axes[a]} ${score}</b> · ${e(note)}</p>`).join('')).join('')}`).join('')}</details>
+ <details><summary>24 archived critic notes</summary>${v.votes.map((panel,i)=>`<p><b>Panel ${i+1}</b></p>${Object.entries(panel).map(([a,votes])=>votes.map(([score,note])=>`<p><b>${axes[a]} ${score}</b> · ${e(note)}</p>`).join('')).join('')}`).join('')}</details>
  <details><summary>Rival games</summary>${d.rivals.map(x=>`<p><a href="${e(x.url)}" target="_blank" rel="noopener">${e(x.name)} ↗</a> · ${e(x.overlap)} ${e(x.difference)}</p>`).join('')}</details>`;
 }
 function drawPair(k){
