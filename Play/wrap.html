@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en-GB">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Wrap the Town! · Play Shelf</title>
+<link rel="stylesheet" href="../Source/shelf.css"><link rel="stylesheet" href="play.css"><link rel="stylesheet" href="parcel.css">
+<script defer src="parcel.js"></script><script defer src="wrap.js"></script>
+<meta name="robots" content="noindex,nofollow"></head><body>
+<main>
+<nav class="top" aria-label="Play Shelf"><a class="brand" href="../index.html#incremental"><svg viewBox="0 0 34 30" aria-hidden="true"><path d="M2 23h5V3H2zm9 0h5V6h-5zm12 0 5-1L23 2l-5 1zM1 26h31v3H1z"/></svg>Play Shelf</a>
+<div class="navlinks"><a href="../index.html#183">Pitch ↗</a><a href="../index.html">Gallery ↗</a></div></nav>
+<header class="introLab"><div><div class="kicker"><span></span>Interactive concept · <b>183</b></div><h1>Wrap the Town!</h1></div>
+<div class="playTabs"><a href="index.html?game=164">Throw My Clones</a><a href="index.html?game=165">Fill the Stadium</a><a href="keeper.html">Keeper</a><a href="register.html">Register</a><a href="paint.html">Paint</a><a href="button.html">Button</a><a href="wrap.html" aria-current="page">Wrap</a></div></header>
+
+<div class="mailDesk">
+<section class="playMap">
+ <div class="ticket"><svg id="order" role="img" aria-label="Requested parcel" viewBox="0 0 100 100"></svg>
+  <div><span id="stage"></span><h2 id="job"></h2><div id="brief"></div></div>
+  <div class="coinPot"><b id="cash">0</b><small>coins</small></div>
+ </div>
+ <div id="streets">
+  <svg id="town" viewBox="0 0 456 456" tabindex="0" role="application" aria-label="Street map. Move with arrows and use space to start. Escape clears the route."></svg>
+  <div id="opened" hidden><div class="receipt"><span id="stamp"></span><h2 id="packed"></h2><svg id="result" viewBox="0 0 100 100" aria-label="Cargo"></svg>
+   <p id="receiptLine"></p><div class="reply" id="reply"></div>
+   <div class="wrapControls"><button id="forward">Next stop →</button><button id="openBack">Unwrap</button></div>
+  </div></div>
+ </div>
+ <div class="bar"><div><b id="tape"></b><div id="spool"></div></div><button id="undo">Undo</button><button id="clearRoad">Clear</button><button id="hint" aria-pressed="false">Guide</button></div>
+ <p id="notice" aria-live="polite"></p>
+</section>
+<aside class="mailNotes">
+ <div class="miniPoster"><img src="../Previews/183.webp" alt="A courier closes an enormous bow over a parcel holding a street."></div>
+ <section class="waybill"><div class="headline"><h2>Your route</h2><span id="shops">0 shops</span></div>
+ <div id="receipts" aria-label="Delivered parcels"></div>
+ <p><b>Every plot pays one coin.</b> Match the outline with the striped bakery in the yellow square to earn two more. Each match adds a shop paying one coin per later delivery.</p>
+ <p>Drag the van from dot to dot or tap street corners. Return to your starting dot to pack the block. You can unwrap it for free. On a keyboard, use the arrows and space.</p>
+ <div class="wrapControls"><button id="restart">Replay</button><button id="remix">New town</button></div>
+ </section>
+ <section class="waybill"><h2>Return post</h2>
+ <p>Tap a signed receipt to choose a bakery and make a five-character order for someone else. They can enter it here on their copy. No account or upload needed.</p>
+ <form id="mail"><input id="code" aria-label="Five-character parcel code" autocomplete="off" spellcheck="false" placeholder="CODE" maxlength="5" required><button>Open order</button></form>
+ <p id="letter" role="status"></p><div id="repost" hidden></div>
+ </section>
+</aside>
+</div>
+<footer>Local play test · <a href="../index.html">Gallery ↗</a></footer>
+</main></body></html>

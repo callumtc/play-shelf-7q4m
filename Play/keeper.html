@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+ <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+ <title>+1 Keeper Per Save · Play Shelf</title>
+ <link rel="stylesheet" href="../Source/shelf.css">
+ <link rel="stylesheet" href="play.css">
+ <link rel="stylesheet" href="keeper.css">
+ <script defer src="draw.js"></script>
+ <script defer src="goals.js"></script>
+ <script defer src="goal-art.js"></script>
+ <script defer src="keeper.js"></script>
+<meta name="robots" content="noindex,nofollow"></head>
+<body>
+<main>
+ <nav class="top" aria-label="Play Shelf">
+  <a href="../index.html#incremental" class="brand"><svg viewBox="0 0 34 30" aria-hidden="true"><path d="M2 23h5V3H2zm9 0h5V6h-5zm12 0 5-1L23 2l-5 1zM1 26h31v3H1z"/></svg>Play Shelf</a>
+  <div class="navlinks"><a href="../index.html#172">View concept ↗</a><a href="../index.html">Gallery ↗</a></div>
+ </nav>
+ <header class="introLab">
+  <div><div class="kicker"><span></span>Interactive concept · <b>172</b></div><h1>+1 Keeper Per Save</h1></div>
+  <div class="playTabs"><a href="index.html?game=164">Throw My Clones</a><a href="index.html?game=165">Fill the Stadium</a><a href="keeper.html" aria-current="page">Keeper</a><a href="register.html">Register</a><a href="paint.html">Paint</a><a href="button.html">Button</a><a href="wrap.html">Wrap</a></div>
+ </header>
+ <div class="desk">
+  <div class="keeperColumn">
+   <section class="cabinet" aria-label="Penalty test">
+    <div class="hud">
+     <div><span id="waveLabel">Wave</span><strong id="round">1 / 9</strong></div>
+     <div class="score"><span id="catchLabel">Saves</span><strong id="saved">0 / 14</strong></div>
+     <div class="tools">
+      <button id="again" type="button" title="Restart" aria-label="Restart"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg></button>
+      <button id="pause" type="button" aria-label="Pause" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14m8-14v14"/></svg></button>
+     </div>
+    </div>
+    <div class="stage">
+     <canvas id="goal" width="1600" height="992" aria-label="Stadium and six goal zones" role="img"></canvas>
+     <div id="zones" role="group" aria-label="Dive or shoot">
+      <button data-z="0" aria-label="High left · Q"></button><button data-z="1" aria-label="High middle · W"></button><button data-z="2" aria-label="High right · E"></button>
+      <button data-z="3" aria-label="Low left · A"></button><button data-z="4" aria-label="Low middle · S"></button><button data-z="5" aria-label="Low right · D"></button>
+     </div>
+     <div id="halt" hidden><strong>Paused</strong><button id="resume">Keep playing</button></div>
+    </div>
+    <div class="inputZone">
+     <div class="instruction"><strong id="hint" aria-live="polite"></strong><span id="detailHint"></span></div>
+     <div class="buttons" id="controls">
+      <button id="drive" hidden>Drive</button><button id="lob" hidden>Lob</button>
+      <button id="other" hidden></button><button id="mainAction" class="primary">Start saving</button>
+     </div>
+    </div>
+   </section>
+   <section class="wallSection panel">
+    <div class="between"><h2 id="myWall">Your wall</h2><span id="slots">Three open spots</span></div>
+    <div id="deck" aria-live="polite"></div>
+    <div class="miniAction"><button id="switchEnds" type="button">Try a sample wall ↗</button><button id="sendWall" type="button" disabled>Get a wall code</button></div>
+   </section>
+  </div>
+  <aside>
+   <section class="panel choices">
+    <div class="between"><h2>Try both versions</h2><span class="roundId" id="map"></span></div>
+    <div class="switch" role="group" aria-label="Gameplay version"><button id="with" aria-pressed="true">Working copies</button><button id="without" aria-pressed="false">Album only</button></div>
+    <p id="version"></p>
+    <label id="studyLabel"><input type="checkbox" id="study"><span>Read the wall <small>See each recorded speed. Decide for yourself whether to dive.</small></span></label>
+    <div class="miniAction"><button id="newSeed">New kicks ↻</button><button id="code" aria-expanded="false">Same kicks</button></div>
+    <form id="seedForm" hidden><label for="seed">Set number</label><div><input id="seed" type="number" min="1" max="9999" required inputmode="numeric"><button>Play</button></div></form>
+   </section>
+   <section class="panel watch">
+    <span class="kicker"><span></span>Test question</span><h2>Will you leave a shot for your copy?</h2>
+    <p id="watchText">Watch the third wave. If a copy takes the first ball, you can wait for the second.</p>
+    <dl class="counts"><div><dt>Your saves</dt><dd id="manual">0</dd></div><div><dt>Copy saves</dt><dd id="automatic">0</dd></div><div><dt>Retries</dt><dd id="retried">0</dd></div></dl>
+    <p class="muted" id="experimentText">These counts stay on this device for the current run.</p>
+   </section>
+   <section class="panel passcode">
+    <h2>Pass the challenge on</h2>
+    <p id="codeInfo">A wall code gives a friend the same recorded dives. A reply brings their winning shot back to you.</p>
+    <div id="outBox" hidden><label for="outCode" id="outLabel">Your wall</label><div><input id="outCode" readonly spellcheck="false"><button id="copyCode">Copy</button></div><small id="copyState" role="status"></small></div>
+    <form id="load"><label for="inCode">Wall or reply code</label><div><input id="inCode" maxlength="32" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Enter code" required><button>Play</button></div><small id="codeError" role="alert"></small></form>
+   </section>
+  </aside>
+ </div>
+ <section class="detailsLab">
+  <details><summary>How to play</summary>
+   <ol><li>Start the run. An amber outline previews a shot. When you see <b>TAP</b>, press that part of the goal once. Wait longer for a lob. An early dive can miss.</li>
+   <li>Each personal save becomes a card. A blue <b>COPY</b> can make the save for you. It repeats your timing, so a lob can sail past a copy trained on a drive.</li>
+   <li>With <b>Read the wall</b> on, compare the incoming shot with the blue speed label. A matching speed means the copy can take it. Watch out for a lob coming to a zone with only a drive saved.</li>
+   <li>Keep three saves. A new personal save pushes the oldest one out. Let a copy take a shot to preserve your lineup. Retry restores the wall from the start of the wave.</li></ol>
+   <p>Use Q W E for the upper row, A S D for the lower row, P to pause and Enter to start or retry. On a phone, tap inside the net. Watch for two targets at once.</p>
+  </details>
+  <details><summary>Switch ends or try a friend’s wall</summary>
+   <p>Once you have a card, choose to take a shot against your wall. Choose a drive or a lob, then tap a marked zone. A fast dive stops a drive. A late dive stops a lob.</p>
+   <p>A player who scores can pass back a short code. Stop that shot yourself to add a paired save to the wall. Pass it on for another challenge. Both players need a copy of the gallery or can take turns here.</p>
+   <p>Codes contain only the saved moves and optional shot. They do not include Roblox identities. There are no accounts, online opponents, purchases or saved progress.</p>
+  </details>
+ </section>
+ <footer>Original browser experiment · Nine waves and a local shootout. Cards in this test have no cash value. <a href="../index.html">Gallery ↗</a></footer>
+</main>
+</body></html>

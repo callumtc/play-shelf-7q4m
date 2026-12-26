@@ -1,0 +1,67 @@
+body{--night:#181b39;--pink:#ff63b8;--yellow:#ffdf53}
+.cabinet{border-color:#171931;background:var(--night);box-shadow:0 3px 0 #0f1224}
+.hud .teamPts{flex:1;max-width:79%;gap:12px}
+.teamPts>i{width:16px;height:16px;border-radius:50%;background:var(--pink)}
+.teamPts>i:last-child{background:var(--yellow);border-radius:2px;transform:rotate(45deg)}
+.territory{height:12px;background:#393c5a;display:flex;justify-content:space-between;border-radius:12px;flex:1;overflow:hidden}
+.territory i{background:var(--pink)}.territory i+i{background:var(--yellow)}
+.hud .timer{margin:0 9px;gap:1px;justify-content:center;min-width:56px}
+.timer strong{font:700 21px var(--mono);letter-spacing:-.05em}
+.hud .timer span{color:#d1d4ec;font-size:13px}
+#rink{width:100%;display:block;cursor:crosshair;touch-action:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+.stage{background:#1e2b58;line-height:1.2}
+#halt,#finish{background:#11122f75;backdrop-filter:blur(2px)}
+#finish{position:absolute;inset:0;display:flex;justify-content:center;align-items:center;flex-direction:column;text-align:center;gap:8px;padding:8px 4px}
+#finish strong{font-size:clamp(27px,3.5vw,54px);line-height:1.08;letter-spacing:-.055em}
+#finish p{font-size:clamp(13px,1.2vw,17px);font-weight:650;text-shadow:0 1px 3px #11122f;margin:0}
+#finish div{display:flex;gap:7px;margin-top:9px}
+#finish button,#burst,#tryLesson{background:#fffef7;border-radius:30px;font-weight:740;padding:13px 20px;color:var(--night)}
+#finish #flip,#tryLesson{background:var(--marker)}
+#burst{background:var(--team);font-size:18px;min-width:130px;box-shadow:inset 0 -3px 0 #0002;white-space:nowrap}
+#burst:active{transform:translateY(2px)}
+.actionBar,.tankLine,#seedForm .botChoice{display:flex;align-items:center;gap:16px;justify-content:space-between}
+.actionBar{padding:16px 19px 12px}
+.instruction span{color:#e4e6fd}
+.tankLine{gap:10px;padding:0 19px 16px;font-size:13px;color:#c8caea}
+#team{color:var(--team)}#opponent{margin-left:auto}
+#fuel{display:flex;gap:3px}#fuel i{display:block;position:relative;border-radius:5px;width:24px;height:10px;background:#393c5a;overflow:hidden}
+#fuel i:after{content:'';position:absolute;inset:0;background:var(--team);width:var(--fill,0%)}
+#rules{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:14px 0 10px}
+#rules button,#lesson{background:#eef0e9;padding:10px 5px;border-radius:23px;font-size:14px;line-height:1.24}
+#rules button[aria-pressed=true]{background:var(--ink);color:#fff}
+#ruleHelp{min-height:4.35em}
+#lesson{background:#fff0f6;color:#92264e;width:100%;margin-top:11px}
+#lesson:hover{background:#ffdeea}
+.botChoice{margin-bottom:7px}
+#seedForm .botChoice select{min-width:0;background:#fff;border:1px solid var(--edge);padding:7px 12px;border-radius:20px;font-size:14px;width:75%}
+#seedForm div input{min-width:0;flex:1 1 auto;width:40%}
+#learn{width:min(94vw,745px);padding:22px;border:none;border-radius:24px;background:var(--paper);color:var(--ink)}
+#learn::backdrop{background:#0d1127b0}
+#learn p{margin:12px 0;line-height:1.4}
+.pairs{display:grid;grid-template-columns:1fr 1fr;gap:11px}
+.pairs figure{margin:0}
+.pairs canvas{display:block;width:100%;border-radius:17px}
+.pairs figcaption{margin:8px 0 14px;font-weight:700}
+#closeLesson{font-size:14px}
+#tryLesson{min-width:170px}
+@media(max-width:670px){
+ .hud .teamPts{gap:6px}.teamPts>i{width:10px;height:10px}.hud .timer{margin:0;min-width:41px;gap:1px!important}.timer strong{font-size:16px}
+ .tankLine{padding:0 12px 13px;gap:6px;font-size:12px;flex-wrap:wrap}#fuel i{width:14px;height:8px}
+ .actionBar{gap:8px;padding:12px}#burst{font-size:16px;min-width:84px;padding:12px}
+ #finish{gap:5px}#finish div{gap:5px;margin-top:3px}#finish button{font-size:13px;padding:10px 12px}
+ #learn{padding:16px}#learn p,.pairs figcaption{font-size:14px}
+ #ruleHelp{min-height:0}
+}
+@media(max-width:375px){#opponent{font-size:11px}.hud .tools{gap:0}.hud .teamPts{gap:4px}}
+@media(max-height:525px) and (orientation:landscape){
+ .cabinet{max-width:calc((100dvh - 154px)*5/3);min-width:345px;margin:auto;width:100%}
+ .actionBar{padding:8px 12px}.tankLine{padding:0 12px 7px}#burst{padding:10px;font-size:14px}
+}
+
+
+.duelRow{display:flex;gap:7px;margin:10px 0}
+.duelRow select{min-width:0;flex:auto;background:white;border:1px solid #d4dcc8;padding:10px;border-radius:21px;font-size:14px}
+#quick,#goFive{background:var(--marker);border-radius:32px;font-size:14px;font-weight:720;padding:10px 16px;color:var(--night);white-space:nowrap}
+#goFive{min-height:45px;font-size:16px}
+#rink:focus-visible{outline:3px solid white;outline-offset:-4px}
+

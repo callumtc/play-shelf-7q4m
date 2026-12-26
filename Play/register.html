@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en-GB">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Don’t Wake the Cash Register · Play Shelf</title>
+<link rel="stylesheet" href="../Source/shelf.css"><link rel="stylesheet" href="play.css"><link rel="stylesheet" href="register.css">
+<script defer src="draw.js"></script><script defer src="mint.js"></script><script defer src="mint-art.js"></script><script defer src="register.js"></script>
+<meta name="robots" content="noindex,nofollow"></head>
+<body>
+<main>
+<nav class="top" aria-label="Play Shelf"><a class="brand" href="../index.html#incremental"><svg viewBox="0 0 34 30" aria-hidden="true"><path d="M2 23h5V3H2zm9 0h5V6h-5zm12 0 5-1L23 2l-5 1zM1 26h31v3H1z"/></svg>Play Shelf</a>
+<div class="navlinks"><a href="../index.html#174">Pitch ↗</a><a href="../index.html">Gallery ↗</a></div></nav>
+<header class="introLab"><div><div class="kicker"><span></span>Interactive concept · <b>174</b></div><h1>Don’t Wake the Cash Register</h1></div>
+<div class="playTabs"><a href="index.html?game=164">Throw My Clones</a><a href="index.html?game=165">Fill the Stadium</a><a href="keeper.html">Keeper</a><a href="register.html" aria-current="page">Register</a><a href="paint.html">Paint</a><a href="button.html">Button</a><a href="wrap.html">Wrap</a></div></header>
+<div class="desk">
+<div class="playColumn">
+<section class="cabinet" aria-label="Six pulls in the vault">
+ <div class="hud">
+  <div><span>Pull</span><strong id="turn">1 / 6</strong></div>
+  <div class="money"><i></i><strong id="money" aria-label="Coins">0</strong></div>
+  <div class="stars"><span aria-label="Stars">★</span><strong id="stars">0</strong> / 3</div>
+  <div class="tools"><button type="button" id="again" aria-label="Retry this drawer" title="Retry this drawer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg></button></div>
+ </div>
+ <div class="stage" id="machine">
+  <canvas id="vault" width="1620" height="828" aria-label="A mechanical jaw with three coin presses. The star marks the bonus coin." role="img"></canvas>
+  <div id="finish" hidden><span id="endStars"></span><strong id="result"></strong><p id="verdict"></p>
+   <div><button id="retry">Try again</button><button id="next">Next drawer →</button></div>
+  </div>
+ </div>
+ <div class="pads" role="group" aria-label="Press and hold to print coins">
+  <button data-pad="0"><span>Left</span><b></b></button><button data-pad="1"><span>Middle</span><b></b></button><button data-pad="2"><span>Right</span><b></b></button>
+ </div>
+ <div class="tillTip"><div><strong id="call" aria-live="polite"></strong><span id="tip"></span></div><button id="makeProp" aria-pressed="false">Brace next</button></div>
+</section>
+<section class="panel ledger"><div class="between"><h2>Your six pulls</h2><button id="seeBest" hidden>Show best route ↓</button></div>
+ <p id="replayTip" hidden>Tap a pull to watch it again.</p><ol id="turns"></ol><div id="comparison" hidden><h3 id="bestTitle"></h3><ol id="bestList"></ol><p>One possible route with perfect timing. The search considers every legal stack height, position and brace. All three stars must be banked.</p></div>
+</section>
+</div>
+<aside>
+ <section class="panel">
+  <div class="between"><h2>Try the rule</h2><span id="number" class="roundId"></span></div>
+  <div id="rules" role="group" aria-label="Rule variants">
+   <button data-rule="stamp">Bonus mint</button><button data-rule="open">Plain brace</button>
+   <button data-rule="bank">Scoop only</button><button data-rule="prop">Deep stars</button>
+  </div><p id="ruleHelp"></p>
+  <form id="seedForm"><label for="drawer">Drawer number · 1–9999</label><div><input id="drawer" inputmode="numeric" type="number" min="1" max="9999" required value="174"><button>Load</button><button id="other" type="button">Next</button></div></form>
+ </section>
+ <section class="panel watch">
+  <h2>Beat the bite</h2><p>Hold a pad. Release on the star for <b>12 extra coins</b>. One coin beyond the safe count and the jaw eats the loose stack.</p>
+  <p id="propTip">Slide sideways before releasing to leave a brace. Two coins give the next press one extra space. Three or more give it two. The far end loses one. Move the brace to bank the old one.</p>
+  <dl class="counts"><div><dt>Braces placed</dt><dd id="wedges">0</dd></div><div><dt>Bites</dt><dd id="bites">0</dd></div><div><dt>Coins left inside</dt><dd id="left">0</dd></div></dl>
+  <p class="muted">Use A, S or D to print. Hold Shift to brace. Esc cancels. No coins or purchases carry into another drawer.</p>
+ </section>
+</aside></div>
+<div class="detailsLab">
+ <details><summary>What’s worth testing?</summary><p>Do players choose to put money back into the mouth when they can already reach every star? Try the same drawer in Bonus mint and Plain brace. Watch whether the second brace is deliberate.</p><p>The last brace stays inside. A star only counts when you scoop it. Once all three are safe, you can still earn coins from the remaining pulls.</p></details>
+ <details><summary>What does the sketch leave out?</summary><p>This tests a six-pull decision on a single screen. The jaw has fixed steps and each drawer has a fixed speed. The full pitch includes press upgrades, a two-sided coin collection and passing a rescue to a friend. Those remain untested.</p><p><a href="../index.html">Gallery ↗</a> · <a href="../index.html#174">Read the original criticism ↗</a></p></details>
+</div>
+</main>
+<dialog id="replay" aria-labelledby="moveName">
+ <div class="between"><h2 id="moveName"></h2><button id="doneReplay">Close ×</button></div>
+ <canvas id="playback" width="1440" height="736" role="img" aria-label="Replay of the selected pull"></canvas>
+ <p id="outcome"></p><p id="explain"></p>
+ <div class="between"><button id="backOne">← Previous</button><button id="repeatOne">Replay</button><button id="nextOne">Next →</button></div>
+</dialog>
+</body></html>

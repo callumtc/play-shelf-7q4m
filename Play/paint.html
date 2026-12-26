@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en-GB">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Pop My Paint! · Play Shelf</title>
+<link rel="stylesheet" href="../Source/shelf.css"><link rel="stylesheet" href="play.css"><link rel="stylesheet" href="paint.css">
+<script defer src="draw.js"></script><script defer src="paint.js"></script><script defer src="paint-art.js"></script><script defer src="paint-ui.js"></script>
+<meta name="robots" content="noindex,nofollow"></head>
+<body>
+<main>
+<nav class="top" aria-label="Play Shelf"><a class="brand" href="../index.html#incremental"><svg viewBox="0 0 34 30" aria-hidden="true"><path d="M2 23h5V3H2zm9 0h5V6h-5zm12 0 5-1L23 2l-5 1zM1 26h31v3H1z"/></svg>Play Shelf</a>
+<div class="navlinks"><a href="../index.html#173">Pitch ↗</a><a href="../index.html">Gallery ↗</a></div></nav>
+<header class="introLab"><div><div class="kicker"><span></span>Interactive concept · <b>173</b></div><h1>Pop My Paint!</h1></div>
+<div class="playTabs"><a href="index.html?game=164">Throw My Clones</a><a href="index.html?game=165">Fill the Stadium</a><a href="keeper.html">Keeper</a><a href="register.html">Register</a><a href="paint.html" aria-current="page">Paint</a><a href="button.html">Button</a><a href="wrap.html">Wrap</a></div></header>
+<div class="desk">
+<section class="cabinet" aria-label="Paint fight">
+ <div class="hud">
+  <div class="teamPts"><i></i><strong id="pink">0</strong><div class="territory"><i id="p1"></i><i id="p2"></i></div><strong id="yellow">0</strong><i></i></div>
+  <div class="timer"><strong id="time">45.0</strong><span>s</span></div>
+  <div class="tools">
+   <button id="pause" aria-label="Pause" title="Pause" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14m8-14v14"/></svg></button>
+   <button id="again" aria-label="Restart full game" title="Restart full game"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg></button>
+  </div>
+ </div>
+ <div class="stage">
+  <canvas id="rink" tabindex="0" width="1500" height="900" role="img" aria-label="Pink and yellow skaters on a 540-tile court. Drag to aim your run and lift to splash."></canvas>
+  <div id="halt" hidden><strong>Paused</strong><button id="resume">Resume</button></div>
+  <div id="finish" hidden>
+   <strong id="result"></strong><p id="margin"></p><p id="swing"></p>
+   <div><button id="flip">Switch sides</button><button id="watch">Watch 5s</button><button id="retry">Retry</button></div>
+  </div>
+ </div>
+ <div class="actionBar">
+  <div class="instruction"><strong id="cue" aria-live="polite">Drag to skate. Lift to splash.</strong><span id="tip">Cover the most floor in 45 seconds. Touch the court to start.</span></div>
+  <button id="goFive" hidden>Start 5s</button><button id="burst">Splash</button>
+ </div>
+ <div class="tankLine"><b id="team">Pink · You</b><span id="fuel"><i></i><i></i><i></i></span><span id="hint">Tank 1 / 3</span><span id="opponent"></span></div>
+</section>
+<aside>
+ <section class="panel">
+  <div class="between"><h2>Try the rule</h2><span id="number" class="roundId"></span></div>
+  <div id="rules" role="group" aria-label="Change rule and restart">
+   <button data-rule="hold">Small bonus</button><button data-rule="risk">Big bonus</button>
+   <button data-rule="instant">Instant</button><button data-rule="tag">Three hits</button>
+  </div><p id="ruleHelp"></p>
+  <button id="lesson">See one shot two ways ↗</button>
+  <form id="seedForm"><div class="botChoice"><label for="bot">Rival</label><select id="bot"><option value="hunt">Hunts a pop</option><option value="wait">Waits at full</option><option value="full">Fires at full</option><option value="tap">Fires every drop</option></select></div>
+  <label for="court">Court number · 1–9999</label><div><input id="court" inputmode="numeric" type="number" min="1" max="9999" required value="173"><button>Load</button><button id="other" type="button">Next</button></div></form>
+ </section>
+ <section class="panel watch">
+  <h2>Steal the finish</h2><p>Try a five-second comeback. Each of these losses can be turned around with one splash.</p>
+  <div class="duelRow"><select id="duel" aria-label="Five-second comeback"><option value="1011">Pink · 81 behind</option><option value="1015">Yellow · 89 behind</option><option value="1004">Pink · 69 behind</option></select><button id="quick">Try 5s</button></div>
+  <p>The white ring shows your reach. Stand on a lightning bolt for triple refill speed. The last coat on each tile wins.</p>
+  <p>After a match, swap sides for the final five seconds. Your last moves play back against you. Pass the screen to a friend and try to reverse the score.</p>
+  <dl class="counts"><div><dt>Your splashes</dt><dd id="shots">0</dd></div><div><dt>Rival hits</dt><dd id="hits">0</dd></div><div><dt>Tanks you popped</dt><dd id="pops">0</dd></div></dl>
+  <p class="muted">Move with WASD or arrows. Space splashes. Esc pauses. Changing the rival, court or rule starts a new match.</p>
+ </section>
+</aside></div>
+<div class="detailsLab">
+ <details><summary>What counts as a pop?</summary><p>In the tank modes, hitting a full rival spills their paint in your colour. Hitting earlier gives them a free charge. If you fire together, both tanks empty before either hit lands. A clean tie for a tile leaves its owner unchanged.</p><p>Three hits is the comparison rule. Keep tagging the other player to burst their tank, even if they fire back. Marks stay until the next pop. You can still win on floor coverage alone.</p></details>
+ <details><summary>What is this testing?</summary><p>Can you predict when to hit someone, and do you care enough to steal their win? The opponent follows a set route. In a replay, the same controls run from the same positions. A different hit can change whether a recorded splash has paint left.</p><p>This browser sketch runs locally. There is no online opponent, saved progression, store or mural press. Reloading clears the replay. <a href="../index.html">Gallery ↗</a></p></details>
+</div>
+</main>
+<dialog id="learn" aria-labelledby="lessonTitle">
+ <div class="between"><h2 id="lessonTitle">One shot, two outcomes</h2><button id="closeLesson">Close ×</button></div>
+ <p>In a tank round, you are pink. Both targets stand still. Only the yellow tank level changes.</p>
+ <div class="pairs"><figure><canvas id="demoA" width="600" height="480" aria-label="Yellow starts two-thirds full"></canvas><figcaption id="lessonA"></figcaption></figure>
+ <figure><canvas id="demoB" width="600" height="480" aria-label="Yellow starts full"></canvas><figcaption id="lessonB"></figcaption></figure></div>
+ <button id="tryLesson">Splash both</button><p id="lessonText" aria-live="polite"></p>
+</dialog>
+</body></html>

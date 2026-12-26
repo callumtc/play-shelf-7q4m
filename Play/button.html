@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en-GB">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Monsters Click For Me! · Play Shelf</title>
+<link rel="stylesheet" href="../Source/shelf.css"><link rel="stylesheet" href="play.css"><link rel="stylesheet" href="button.css">
+<script defer src="draw.js"></script><script defer src="palm.js"></script><script defer src="palm-art.js"></script><script defer src="button.js"></script>
+<meta name="robots" content="noindex,nofollow"></head><body>
+<main>
+<nav class="top" aria-label="Play Shelf"><a class="brand" href="../index.html#incremental"><svg viewBox="0 0 34 30" aria-hidden="true"><path d="M2 23h5V3H2zm9 0h5V6h-5zm12 0 5-1L23 2l-5 1zM1 26h31v3H1z"/></svg>Play Shelf</a>
+<div class="navlinks"><a href="../index.html#181">Pitch ↗</a><a href="../index.html">Gallery ↗</a></div></nav>
+<header class="introLab"><div><div class="kicker"><span></span>Interactive concept · <b>181</b></div><h1>Monsters Click For Me!</h1></div>
+<div class="playTabs"><a href="index.html?game=164">Throw My Clones</a><a href="index.html?game=165">Fill the Stadium</a><a href="keeper.html">Keeper</a><a href="register.html">Register</a><a href="paint.html">Paint</a><a href="button.html" aria-current="page">Button</a><a href="wrap.html">Wrap</a></div></header>
+<div class="desk">
+<section class="cabinet" aria-label="Monster arcade">
+ <div class="hud">
+  <div class="money"><i></i><strong id="coins" aria-label="Coins">0</strong></div>
+  <div class="claps"><span>Claps</span><strong id="doubles">0</strong></div>
+  <div class="timer"><strong id="seconds">30.0</strong><span>s</span></div>
+  <div class="tools">
+   <button id="pause" aria-label="Pause" title="Pause" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14m8-14v14"/></svg></button>
+   <button id="again" aria-label="Start a new round" title="Start a new round"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg></button>
+  </div>
+ </div>
+ <div class="stage">
+  <canvas id="arcade" tabindex="0" width="1440" height="768" aria-label="Three lanes. Hold to click, then drag the red button under a striking hand."></canvas>
+  <div id="halt" hidden><strong>Paused</strong><button id="resume">Resume</button></div>
+  <div id="finish" hidden>
+   <strong id="total"></strong><p id="comparison"></p>
+   <div><button id="fix">Steer 6s</button><button id="watch">Watch 6s</button><button id="retry">New run</button></div>
+  </div>
+ </div>
+ <div class="laneRow" role="group" aria-label="Move the button">
+  <button data-slot="0">Left</button><button data-slot="1">Middle</button><button data-slot="2">Right</button>
+ </div>
+ <div class="actionBar">
+  <div class="instruction"><strong id="cue" aria-live="polite"></strong><span id="tip"></span></div>
+  <div class="push"><div id="meter" role="meter" aria-valuemin="0" aria-valuemax="5" aria-label="Clicks towards the next hand"><i></i><i></i><i></i><i></i><i></i></div>
+   <button id="press">Hold to click</button></div>
+ </div>
+</section>
+<aside>
+ <section class="panel">
+  <div class="between"><h2>Catch a hand</h2><span id="number" class="roundId"></span></div>
+  <p>Hold the screen for five clicks. Drag the button under the shadow before the slap. A catch earns six coins and puts a hand to work in that lane.</p>
+  <p>Workers strike every three seconds. Leave your button underneath to earn four coins. Land a second slap within a quarter second of a worker for <b>24 extra coins</b>.</p>
+  <button id="four" aria-pressed="false">Stop at 4 <i></i></button>
+  <p id="explain">Turn on Stop at 4 to time the last click yourself. Wait for the green signal in an occupied lane.</p>
+  <dl class="counts"><div><dt>Clicks</dt><dd id="taps">0</dd></div><div><dt>Palms caught</dt><dd id="catches">0</dd></div><div><dt>Worker strikes paid</dt><dd id="worker">0</dd></div><div><dt>Misses · lose 2 each</dt><dd id="miss">0</dd></div></dl>
+ </section>
+ <section class="panel watch">
+  <h2>Beat a script</h2>
+  <p>Watch a full round. Take over the last six seconds and try to earn more with the same clicks.</p>
+  <div class="demoRow"><select id="botMode" aria-label="Script to watch"><option value="centre">Stay in the middle</option><option value="follow">Follow every slap</option><option value="sync">Time the fifth click</option><option value="sweep">Collect worker strikes</option></select><button id="demo">Watch</button></div>
+  <form id="seedForm"><label for="rack">Machine number · 1–9999</label><div><input id="rack" inputmode="numeric" type="number" min="1" max="9999" required value="181"><button>Load</button><button id="other" type="button">Next</button></div></form>
+  <p class="muted">Hold Space to click. A, S and D select lanes. Arrows move one lane and Esc pauses.</p>
+ </section>
+</aside></div>
+<div class="detailsLab">
+ <details><summary>What if I just keep clicking?</summary><p>Try holding the button for a whole run. Then try moving to each shadow. A new hand takes one second to land. You earn no taps during its descent. A trained hand stays in its lane, even if a later slap misses.</p><p>You can play with a single pointer on the arcade itself. Press the screen to tap and drag sideways to steer. You can also drag sideways on the click pad to steer with one thumb. The three lane buttons steer without generating a tap.</p></details>
+ <details><summary>What does a replay prove?</summary><p>Every run uses the same sequence for that machine. The six-second takeover replays the original clicks and lets you replace just the steering. The result is local to this page. The test leaves out the second player, extra buttons, permanent upgrades and purchases.</p><p><a href="../index.html">Gallery ↗</a> · <a href="../index.html">Gallery ↗</a></p></details>
+</div>
+</main></body></html>
