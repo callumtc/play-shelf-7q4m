@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Pass the Playground · Play Shelf</title>
+<meta name="description" content="One jump each. Can your friends land eight?"><style>
+*{box-sizing:border-box}body{margin:0 auto;width:94%;max-width:645px;background:#f7f5eb;color:#182d40;font:15px/1.4 system-ui,sans-serif;padding:16px 0 45px}
+a{color:#174666}nav,.row,.pick{display:flex;align-items:center;gap:7px;justify-content:space-between;flex-wrap:wrap}nav{font-size:13px;font-weight:750}nav a{text-decoration:none}
+nav span,.pill{background:#e4e8de;padding:5px 10px;border-radius:30px}h1{letter-spacing:-.065em;font-size:clamp(27px,6.8vw,42px);line-height:1.04;margin:15px 0 6px;font-weight:950}p{margin:5px 0 12px;color:#485867}
+main{padding:10px;background:#fffef8;border:1px solid #d9dbd1;border-radius:23px;box-shadow:0 5px 0 #152b3c13}
+canvas{display:block;width:100%;height:auto;aspect-ratio:720/530;border-radius:14px;touch-action:manipulation;cursor:pointer;background:#a4e0ff}
+.pill{font-size:13px;font-weight:800;background:#ffe9a0}.row{margin:0 3px 10px}.row strong{font-size:14px}
+button{cursor:pointer;font:800 14px/1.14 system-ui;border:1px solid #cdd4d8;border-radius:14px;color:inherit;padding:12px;background:#f4f4ed;touch-action:manipulation}button:active{transform:translateY(2px)}button:disabled{opacity:.65;cursor:default}
+.primary{background:#1b384b;color:white;min-height:51px;flex:1 1 125px;font-size:16px;border:0;box-shadow:0 3px #0d2230}
+#launch{background:#fbce46;color:#132737;box-shadow:0 3px #d6a313;width:100%;font-size:19px}
+#actions{display:flex;gap:7px;flex-wrap:wrap}#next{flex:1 1 114px}
+#hint{font-size:14px;min-height:2.8em;margin:10px 4px;font-weight:620}#skins{justify-content:flex-start;gap:7px;margin-top:16px;font-size:13px;font-weight:750}
+#skins button{width:33px;height:33px;border:3px solid white;padding:0;border-radius:50%;box-shadow:0 0 0 1px #c6cecb}#skins [aria-pressed=true]{box-shadow:0 0 0 2px #162d3d;outline-offset:5px}
+[data-skin="0"]{background:repeating-linear-gradient(45deg,#ed5047 0 6px,#ffb8ac 6px 10px)}[data-skin="1"]{background:radial-gradient(#ffe595 18%,transparent 21%) 0 0/10px 10px,#8362d6}
+[data-skin="2"]{background:repeating-linear-gradient(-45deg,#149981 0 6px,#77dca8 6px 9px)}[data-skin="3"]{background:repeating-conic-gradient(#f98728 0 25%,#ffdf6b 0 50%) 0 0/15px 15px}
+#stamps{display:flex;gap:3px;flex:1;max-width:185px}#stamps i{height:14px;flex:1;border-radius:4px;background-color:#e8e9e4}#stamps i[data-skin]{background-color:revert}#stamps i[data-skin="1"]{background-color:#8362d6}
+#tools{display:flex;gap:6px;margin:12px 0}#tools button{font-size:13px;border-radius:22px;padding:8px 12px}
+input{width:100%;padding:10px;border:1px solid #c6d1cd;border-radius:12px;background:white;color:inherit}#copy{padding:10px 3px 0}#notice{font-size:13px;margin-top:5px}
+details{border-top:1px solid #d3d6d0;margin-top:15px;padding:12px 2px}summary{font-weight:750;cursor:pointer}details p{margin:12px 0;font-size:14px}
+[hidden]{display:none!important}
+@media(max-width:360px){.pill,.row strong{font-size:12px}#skins{gap:6px}#skins button{width:30px;height:30px}}
+</style><meta name="robots" content="noindex,nofollow"></head>
+<body><nav><a href="../index.html#219">← Pack a Playground!</a><span>Prototype · 01</span></nav>
+<h1>Pass the Playground</h1><p>One jump each. Get the duck across eight springs.</p>
+<main><div class="row"><strong id="stage"></strong><span id="stamps" aria-hidden="true"></span><span class="pill" id="score"></span></div>
+<canvas width="1440" height="1060" aria-label="The dotted arc shows your next jump. Time your launch to land on a spring."></canvas>
+<p role="status" id="hint"></p>
+<button id="launch" class="primary">Launch duck</button>
+<div id="actions" hidden><button id="pass" class="primary">Pass the tin ↗</button><button id="next">Jump again →</button></div>
+<div id="copy" hidden><input readonly id="url" aria-label="Link to this run"><p id="notice" role="status"></p></div>
+<div class="pick" id="skins">Your stamp
+<button data-skin="0" aria-label="Cherry stripe"></button><button data-skin="1" aria-label="Cosmos"></button><button data-skin="2" aria-label="Jade"></button><button data-skin="3" aria-label="Mango check"></button>
+</div></main>
+<div id="tools"><button id="again">Watch replay</button><button id="reset">Start over</button></div>
+<details><summary>What would earn this a higher grade?</summary>
+<p>The original concept scored <b>B · 76</b>. This playable experiment replaces packing a whole ride with adding one jump. It has no separate grade. Each friend inherits the exact landing, and their stamp stays on the next spring.</p>
+<p><b>Closest alternatives.</b> <a href="https://www.roblox.com/games/2913303231/Obby-Creator">Obby Creator</a> supports building together. <a href="https://www.roblox.com/games/98286701548809/Build-Your-Obby">Build Your Obby</a> lets friends share and beat full courses. Here the replay itself is unfinished. The next person can keep it going with a tap.</p>
+<p><b>Proposed test.</b> Give 24 mobile players the game with no sharing instructions. Watch for eight first passes and five separate chains reaching a third player. Then ask whether the same groups return the next day to beat their run. These are proposed cutoffs, not results.</p>
+<p><b>Spending test.</b> Try collectible sets that show which group built each stretch of the ride. Would returning teams want a different matching set for a new run? Keep physics and sharing free. All four samples here are free. A preview click cannot establish purchase demand.</p>
+<p>Links contain only jumps and stamp colours. Each link is a copy. Send a fresh one to pass a longer course back. The demo stores no names and sends no analytics.</p>
+</details>
+<script src="tin-art.js"></script><script src="tin.js"></script></body></html>
