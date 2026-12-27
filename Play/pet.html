@@ -1,0 +1,84 @@
+<!doctype html><html lang=en><head><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name=referrer content=no-referrer><title>Hide Your Pet in Class! · Play Shelf</title>
+<style>
+*{box-sizing:border-box}html{background:#091728;color:#f8fcff;font:700 15px/1.25 system-ui,sans-serif}body{margin:auto;max-width:600px;user-select:none;-webkit-user-select:none}main{padding:10px;min-height:470px;height:100dvh;max-height:820px;display:flex;gap:9px;flex-direction:column;justify-content:center}header,.row,footer{display:flex;gap:7px;align-items:center;justify-content:space-between}h1{margin:0;font:bold italic clamp(19px,5vw,30px)/1 system-ui;letter-spacing:-.05em;color:#fff4d1;text-shadow:1px 2px #e56732}header b{color:#aefea7;border-radius:10px;padding:6px 9px;background:#15354b;font-size:13px}canvas{width:100%;display:block;background:#183148;flex:1;min-height:125px;max-height:365px;border-radius:18px;object-fit:contain}small,footer{font-size:12px;color:#bdd3e7}a{color:#b6f1ff}button{font:800 15px/1.25 system-ui;color:#fbfdff;background:#1b3451;border:1px solid #476482;box-shadow:0 3px 0 #081220;border-radius:13px;min-height:47px;cursor:pointer;touch-action:manipulation;padding:6px}button:focus-visible{outline:3px solid #fff}button small{font-size:11px;font-weight:650;display:block;line-height:1.3;margin-top:2px}button:disabled{cursor:default;opacity:.6}button[data-on=true]{border-color:#73f6db;background:#11545b}button[data-on=true] small{color:#fff}button:active:enabled{transform:translateY(2px);box-shadow:none}#action{font-weight:950;letter-spacing:.3px;color:#132937;background:linear-gradient(#ffdf77,#ffb134);border:0;box-shadow:0 4px #cf651c;font-size:21px;min-height:54px;touch-action:none}#action.held{box-shadow:0 3px #1d846c;background:#4ef7c7}#help{font-size:clamp(12px,3.5vw,15px);min-height:2.5em;text-align:center;display:grid;align-items:center;color:#ecf6ff}#label{font-size:16px}#clock{color:#ffdf77}#choices>button{flex:1;min-width:0}progress{appearance:none;height:12px;width:100%;border:0;border-radius:7px;overflow:hidden;background:#2b4055}progress::-webkit-progress-bar{background:#2b4055}progress::-webkit-progress-value{background:var(--bar,#44e5be);border-radius:8px}progress::-moz-progress-bar{background:var(--bar,#44e5be)}.meter{display:grid;grid-template-columns:53px 1fr;gap:5px 8px;align-items:center;font-size:11px}.meter small{font-size:11px}footer{min-height:17px}footer span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.inner footer{display:none}
+@media(max-height:630px),(max-width:365px){main{padding:7px;gap:6px}button{font-size:13px;min-height:43px}#action{min-height:48px;font-size:18px}header b,#clock{font-size:11px}#label{font-size:14px}#help{font-size:12px}button small{font-size:10px}footer{font-size:11px}}
+</style><meta name="robots" content="noindex,nofollow"></head><body><main id=app><header><h1>Hide Your Pet in Class!</h1><b id=count></b></header><canvas width=1000 height=578 id=scene aria-label="Feed the dinosaur and get to cover before the teacher turns around"></canvas><div class=row><b id=label></b><small id=clock></small></div><div class=meter><small id=first></small><progress id=m1 value=0 max=1></progress><small id=second></small><progress id=m2 value=0 max=1></progress></div><div id=help role=status></div><div id=choices class=row></div><button id=action></button><footer><a href="field.html">← Play Shelf</a><span id=meta>Session only · No purchases</span></footer></main><script id=rules>var Rules=(()=>{const caps=[5,10,15],time=[.12,.58,1.16];return{caps,time,safe:(n,k,t,flat)=>k>=0&&t>=time[k]&&(flat||n<=caps[k])}})()</script>
+<script>
+const $=id=>document.getElementById(id),ctx=$('scene').getContext('2d'),action=$('action'),min=Math.min,max=Math.max,clamp=x=>max(0,min(1,x)),ink='#12243a';
+if(window!==parent)document.body.className='inner';
+ctx.scale(2,2);
+function rect(x,y,w,h,c,r=0){ctx.fillStyle=c;ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fill()}
+function dot(x,y,r,c){ctx.beginPath();ctx.fillStyle=c;ctx.arc(x,y,r,0,7);ctx.fill()}
+function line(x,y,u,v,c,w){ctx.lineCap='round';ctx.beginPath();ctx.strokeStyle=c;ctx.lineWidth=w;ctx.moveTo(x,y);ctx.lineTo(u,v);ctx.stroke()}
+function poly(c,...p){ctx.fillStyle=c;ctx.beginPath();for(let i=0;i<p.length;i+=2)ctx.lineTo(p[i],p[i+1]);ctx.closePath();ctx.fill()}
+function txt(x,y,s,c='white',z=18){ctx.font='900 '+z+'px system-ui';ctx.fillStyle=c;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(s,x,y)}
+function label(x,y,s,w=130,c=ink){rect(x-w/2,y-16,w,32,c,11);txt(x,y,s,'#fff',16)}
+const say=(id,s)=>{if($(id).textContent!==s)$(id).textContent=s};
+function options(rows){$('choices').replaceChildren(...rows.map(([name,desc,fn,lit,disabled])=>{let b=document.createElement('button');b.textContent=name;let sm=document.createElement('small');sm.textContent=desc;b.append(sm);b.disabled=!!disabled;b.dataset.on=!!lit;b.onclick=fn;return b}))}
+function record(win,extra){window.dispatchEvent(new CustomEvent('played',{detail:{win,extra}}))}
+let down=false,activeId=null,last=0;
+function press(){if(down)return;down=true;if(start()===false)down=false;action.classList.toggle('held',down)}
+function release(){down=false;activeId=null;action.classList.remove('held')}
+action.onpointerdown=e=>{if(!e.isPrimary||e.button!==0)return;activeId=e.pointerId;action.setPointerCapture(e.pointerId);press()};
+for(let name of ['pointerup','pointercancel','lostpointercapture'])action.addEventListener(name,e=>{if(activeId===e.pointerId)release()});
+action.oncontextmenu=e=>e.preventDefault();
+action.onkeydown=e=>{if([' ','Enter'].includes(e.key)){e.preventDefault();if(!e.repeat)press()}};
+action.onkeyup=e=>{if([' ','Enter'].includes(e.key))release()};
+addEventListener('blur',release);document.addEventListener('visibilitychange',()=>{release();last=0});
+function loop(t){let dt=last?min(.05,(t-last)/1000):0;last=t;if(!document.hidden){step(dt);draw(t/1000)}requestAnimationFrame(loop)}
+const flat=location.hash==='#fixed',names=['Desk','Locker','Curtain'],skins=['#86e345','#f6aa46','#ff7d99','#55e0dc','#b49dff','#ffe05c'];
+let bites=0,saved=0,timer=0,hide=-1,when=0,mode='ready',ok=false,round=0,pets=0,elapsed=0,bell=5;
+say('first','GROW');say('second','LOOKS');
+function cover(i){if(mode!=='go'||hide>=0)return;release();hide=i;when=timer;ui()}
+function start(){
+ if(mode==='end'){if(saved===15)saved=0;bites=saved;timer=0;hide=-1;mode='ready';ui();return false}
+ if(hide!==-1)return false;
+ if(mode==='ready'){mode='go';bell=[5,4.25,4.6,4.1][round%4];ui()}
+}
+function update(){
+ $('m1').value=bites/15;$('m2').value=clamp(timer/bell);$('m2').style.setProperty('--bar',bell-timer<1.5?'#ff6d56':'#ffb94e');
+ say('label',bites+' / 15 bites');say('clock',mode==='end'?(ok?'SAFE!':'CAUGHT!'):'Teacher turns in '+max(0,bell-timer).toFixed(1)+'s');
+ if(mode==='go')say('help',hide>=0?(timer-when<Rules.time[hide]?'Running to the '+names[hide].toLowerCase()+'…':flat||bites<=Rules.caps[hide]?'Stay quiet until the bell.':'Your dinosaur sticks out! Try bigger cover next time.'):bites===15?'Full size! Hide now!':bell-timer<1.35?'Quick! Tap a hiding place before she turns.':'Keep feeding, then tap cover that fits in time.')
+}
+function step(dt){
+ if(mode!=='go')return;timer+=dt;
+ if(down&&hide<0&&bites<15){elapsed+=dt;if(elapsed>=.39){elapsed-=.39;bites++;ui()}}else elapsed=0;
+ if(timer>=bell){release();ok=Rules.safe(bites,hide,timer-when,flat);mode='end';round++;if(ok){saved=bites;if(saved===15)pets++}record(ok,{bites,hide,saved});ui()}
+ update()
+}
+function ui(){
+ say('count',pets+' grown');say('help',mode==='ready'?'Hold FEED. Tap a hiding place before the teacher looks.':ok?(saved===15?'You raised a giant! Next up, a new colour.':'Safe! Keep all '+saved+' bites. Grow again next lesson.'):hide<0?'Caught in the open! Keep your previous '+saved+' bites.':timer-when<Rules.time[hide]?'Too late. Leave earlier for distant cover.':'Too big for that spot. Your last safe size is saved.');
+ options(names.map((n,i)=>[n,(flat?'Fits all':'≤ '+Rules.caps[i])+' · '+Rules.time[i]+'s',()=>cover(i),hide===i,mode!=='go'||hide>=0]));
+ say('action',mode==='end'?(ok?'NEXT LESSON →':'TRY AGAIN'):hide>=0?'HIDING…':bites===15?'TAP COVER ABOVE':'HOLD TO FEED');
+ action.disabled=mode==='go'&&(hide>=0||bites>=15);if(action.disabled)release();update()
+}
+function draw(t){
+ rect(0,0,500,289,'#ffe1a4');rect(0,173,500,116,'#c88c59');
+ for(let i=0;i<10;i++)line(i*65-50,289,i*49,173,'#af734c',3);
+ rect(14,11,268,144,'#935630',6);rect(22,19,252,128,'#166359',4);txt(130,48,'MATHS · '+(round+1),'#c9ffe7',20);txt(123,88,'3 + 4 = 7','#edf9d6',26);line(70,109,165,109,'#c3e1b5',3);
+ rect(305,17,176,127,'#fffbda',5);rect(313,25,160,111,'#91dffd');rect(313,94,160,42,'#75bc6f');rect(386,20,8,122,'#fff3c8');rect(310,70,168,7,'#fff3c8');
+ const look=mode==='end',alert=mode==='go'&&bell-timer<1.4;
+ rect(212,94,52,69,'#8050b2',10);rect(221,150,13,32,ink,4);rect(244,150,13,32,ink,4);dot(238,72,32,'#65332b');dot(251,41,16,'#65332b');
+ if(look){rect(213,60,49,40,'#f8bc87',12);for(let x of [226,248]){dot(x,75,10,ink);dot(x,75,8,'white');dot(x,76,4,ink)}rect(231,89,13,4,ink,2)}
+ else{let y=105+Math.sin(t*5)*10;line(218,112,188,y,'#7e4cb6',15);dot(185,y,8,'#f8bc87');line(182,y,175,y-9,'white',3)}
+ if(alert||look)label(334,48,look?(ok?'SAFE':'CAUGHT'):'TURNING!',116,look&&ok?'#077d67':'#bb392b');
+ const h=hide<0?0:clamp((timer-when)/Rules.time[hide]),x=201+([79,317,434][hide]-201||0)*h,y=262-12*Math.sin(h*Math.PI),size=.57+min(15,bites)*.069,skin=skins[(pets-(ok&&mode==='end'&&saved===15?1:0))%6];
+ ctx.save();ctx.translate(x,y);ctx.scale(size*.73,size);
+ for(let i=0;i<4;i++)poly('#116e59',-24,-38-i*17,-49,-48-i*17,-20,-55-i*17);
+ poly(skin,-13,-38,-64,-26,-85,-46,-76,-15,-24,-12);rect(-32,-93,61,83,skin,19);rect(-20,-64,34,53,'#ffed9f',14);
+ for(let i of [-28,5])rect(i,-21,25,21,skin,6);rect(-30,-119,74,50,skin,15);rect(19,-99,42,30,skin,9);dot(15,-103,13,'#fff');dot(18,-103,8,ink);dot(21,-107,3,'#fff');dot(50,-91,3,ink);line(20,-77,54,-77,ink,3);poly('#fff',26,-76,33,-76,29,-68);ctx.restore();
+ if(down&&mode==='go'){let v=elapsed/.39;dot(x+size*40+(1-v)*38,y-size*85-(1-v)*40,11,'#eb8135');dot(x+size*40+(1-v)*38,y-size*85-(1-v)*40,5,'#fff58a')}
+ function prop(i,center,height,color){
+  if(hide===i&&h===1&&flat&&ok)height=202;
+  if(hide===i&&h===1&&flat&&mode==='go')height=202;
+  const w=i===0?136:120;
+  rect(center-w/2,264-height,w,height,color,6);rect(center-w/2,264-height,w,10,'#ffda76',4);
+  if(i===1)for(let k=0;k<3;k++)rect(center-22,289-height+8*k,44,4,'#236483',3);
+  if(i===2)for(let k=-2;k<3;k++)rect(center+k*23-9,277-height,9,height-17,'#ab3244',4);
+  txt(center,245,names[i],'#fff',18)
+ }
+ prop(0,76,113,'#96562c');prop(1,317,155,'#3285b5');prop(2,441,207,'#da4758');
+ if(mode==='end')label(135,32,ok?(saved===15?'GIANT PET!':'BELL · SAFE'):'OH NO!',150,ok?'#0b7b5b':'#b53435')
+}
+ui();requestAnimationFrame(loop)
+</script></body></html>

@@ -1,0 +1,55 @@
+<!doctype html><html lang=en><head><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><meta name=referrer content=no-referrer><title>Play again? · Play Shelf</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font:16px/1.5 system-ui;color:#14382f;background:#f5f5ec}main{max-width:650px;margin:auto;padding:clamp(15px,5vw,36px)}h1{font-size:clamp(36px,6vw,52px);line-height:1.04;letter-spacing:-.055em}a{color:#106047;font-weight:720}button{font:750 15px system-ui;border:none;cursor:pointer;background:#143b31;color:#dcffa3;border-radius:28px;padding:14px 20px;min-height:44px}button:hover{background:#275c44}main button{display:block;width:100%;margin:10px auto}button:last-child:not(:first-child){background:#e4ecd9;color:#153328}small{color:#466353}section{padding:15px 0}#pad{height:100dvh;min-height:535px;display:flex;flex-direction:column}header{display:flex;align-items:center;justify-content:space-between;font-weight:bold;font-size:14px;gap:6px;padding:6px 10px}header button{padding:8px 14px;font-size:14px}iframe{width:100%;border:0;flex:1}textarea{width:100%;height:210px;padding:15px;background:#fffefa;color:#153831;font:14px/1.5 monospace;border-radius:16px;border:1px solid #ccd6c9}[hidden]{display:none!important}
+</style><meta name="robots" content="noindex,nofollow"></head><body><main><a href="lab.html">← Play Shelf</a><section id=welcome><h1>Which one gets another go?</h1><p id=intro>Try both games in a random order. Stop each when you’d naturally leave. Then pick one for an extra round, or stop there.</p><button id=begin>Start game 1 →</button><small>Solo test. Each game starts fresh. This tab counts rounds locally. You can copy your result. Nothing is submitted automatically. Refreshing clears the test.</small></section>
+<section hidden id=half><h1>Ready for the second?</h1><p>Try it for as long as you like.</p><button id=next>Start game 2 →</button></section>
+<section hidden id=pick><h1>One more round?</h1><p>Play again from the start, or finish here.</p><button data-i=0>Game 1</button><button data-i=1>Game 2</button><button data-i=2>Finish without replaying</button></section>
+<section hidden id=done><h1>Your playtest</h1><textarea id=result aria-label="Playtest result" readonly></textarea><button id=copy>Copy result</button><p><small>Send the result to the person who invited you if you wish. Active rounds count a shift attempt, a rescue attempt or feeding. A failed round still counts. The test does not verify who played.</small></p><a href="field.html">See the research ↗</a></section>
+<section hidden id=error><h1>Couldn’t load the game.</h1><a id=online href="https://callumtc.github.io/play-shelf-7q4m/Play/duel.html">Open the online test</a></section></main>
+<div hidden id=pad><header><span id=caption></span><button id=stop>Done with this one</button></header><div id=mount style="display:contents"></div></div>
+<script>
+const $=k=>document.getElementById(k),lane=location.hash.slice(1),control=lane==='team'||lane==='size',map={tow:'Pull Cars From Mud!',pet:'Hide Your Pet in Class!',race:'Race for Parts!','tow#auto':'Auto helper','pet#fixed':'Fixed cover'};
+let order=lane==='team'?['tow','tow#auto']:lane==='size'?['pet','pet#fixed']:[lane==='pet'?'pet':'tow','race'];
+if(control){
+ map.tow='Pick helper';map.pet='Size matters';
+ $('intro').textContent=(lane==='team'?'Try both versions through the school bus and the sinking car.':'Feed until you reach six bites or more in each version.')+' Then stop whenever you like. The order is random.'
+}
+if(Math.random()<.5)order.reverse();
+let index=0,replay=false,frame,observer,timeout,stats=[],extra=-1;
+const main=document.querySelector('main');
+function show(id){main.hidden=id==='pad';$('pad').hidden=!main.hidden;for(let node of main.querySelectorAll('section'))node.hidden=node.id!==id;scrollTo(0,0)}
+function clear(){clearTimeout(timeout);observer?.disconnect();if(frame){frame.onload=null;frame.remove();frame=null}}
+function launch(i){
+ index=i;clear();show('pad');$('stop').disabled=true;
+ let code=order[i],name=code.split('#')[0],stat={runs:0,active:0,seen:[],changes:0};stats.push(stat);
+ $('caption').textContent=replay?'Extra round':'Game '+(i+1)+' / 2';$('stop').textContent=replay?'Finish':'Done with this one';
+ let f=document.createElement('iframe');frame=f;f.title=$('caption').textContent;
+ function fail(){clear();show('error')}
+ timeout=setTimeout(fail,24000);
+ f.onload=()=>{
+ try{
+ const d=f.contentDocument;if(!d.querySelector(name==='race'?'#game':'#app'))return fail();
+ function finished(active){stat.runs++;if(active)stat.active++;if(replay&&active)setTimeout(()=>{if(frame===f)finish()},650)}
+ if(name==='race'){
+  let node=d.getElementById('game'),button=d.getElementById('hit'),active=false,prev=node.dataset.phase;
+  function tap(){if(prev==='go'&&!button.disabled)active=true}
+  button.addEventListener('pointerdown',tap,true);button.addEventListener('keydown',e=>{if(!e.repeat&&['Enter',' '].includes(e.key))tap()},true);
+  observer=new MutationObserver(()=>{let q=node.dataset.phase;if(['go','coast'].includes(prev)&&['idle','claim'].includes(q)){finished(active);active=false}prev=q});
+  observer.observe(node,{attributes:true,attributeFilter:['data-phase']})
+ }else f.contentWindow.addEventListener('played',e=>{let x=e.detail.extra;if(name==='tow'){if(!stat.seen.includes(x.idx))stat.seen.push(x.idx);if(x.switched)stat.changes++}else if(x.bites>=6)stat.seen.push(x.bites);finished(true)});
+ clearTimeout(timeout);$('stop').disabled=false
+ }catch{fail()}
+ };
+ f.src=name+'.html'+(code.includes('#')?'#'+code.split('#')[1]:'');$('mount').append(f)
+}
+function finish(){clear();show('done');let lines=['Play Shelf · 27 Dec · '+(control?'rule test':'head to head')];
+ order.forEach((k,i)=>{let s=stats[i];lines.push((i+1)+'. '+map[k]+' · '+s.active+' active / '+s.runs+' total');
+ if(k.startsWith('tow'))lines.push('Bus + sinking car tried: '+(s.seen.includes(2)&&s.seen.includes(3)?'yes':'no')+' · swaps: '+s.changes);
+ if(k.startsWith('pet'))lines.push('Reached six bites: '+(s.seen.length?'yes':'no'))});
+ lines.push('Replay choice: '+(extra<0?'none':map[order[extra]]),'Extra active round completed: '+(stats[2]?.active?'yes':'no'));$('result').value=lines.join('\n')}
+$('online').href+=location.hash;
+$('begin').onclick=()=>location.protocol==='file:'?show('error'):launch(0);$('next').onclick=()=>launch(1);
+$('stop').onclick=()=>{clear();if(replay)finish();else{show(index?'pick':'half');if(index&&!control)for(let i=0;i<2;i++)document.querySelector('[data-i="'+i+'"]').textContent='Play '+map[order[i]]+' again'}};
+for(let b of document.querySelectorAll('[data-i]'))b.onclick=()=>{let n=Number(b.dataset.i);if(n===2)return finish();replay=true;extra=n;launch(n)};
+$('copy').onclick=async()=>{try{await navigator.clipboard.writeText($('result').value);$('copy').textContent='Copied'}catch{$('result').select();$('copy').textContent='Select and copy above'}};
+</script></body></html>
