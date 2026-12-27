@@ -1,0 +1,332 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Fuse Cars! • Play Shelf</title>
+<style>
+*{box-sizing:border-box}body{background:radial-gradient(90% 80% at 50% 0%,#123144,#060a14);margin:0;color:#eff5ff;font:600 14px/1.3 system-ui,sans-serif;min-height:100svh;display:grid;place-items:center;color-scheme:dark}
+main{width:min(540px,96vw,calc((100svh - 288px)*1.29));min-width:min(96vw,300px);padding:9px 0;container-type:inline-size}
+header,section,nav,.pair{display:flex;align-items:center;gap:7px}header{justify-content:space-between}h1,h2,p{margin:0}h1,b,h2,#fire{font:italic 900 25px/1.12 "Arial Black",system-ui;letter-spacing:-.035em}h1{font-size:7cqw;text-shadow:0 2px 0 #ff581c}h1 i,h2{color:#ffee59}
+em,small{font:800 clamp(9px,2.8cqw,13px)/1.2 system-ui;display:block;text-transform:uppercase;letter-spacing:.04em;color:#a8c7dd}
+aside{background:#14283c;min-width:17cqw;text-align:center;padding:5px 7px;border-radius:10px;border:1px solid #385064}
+b{display:block;font-size:clamp(14px,4.9cqw,20px);color:#71ffc5}
+#vat{width:100%;aspect-ratio:500/338;background:#111a2c;display:block;border:2px solid #2d5267;border-radius:18px;margin:8px 0;box-shadow:0 4px 0 #020818}
+button{border-radius:12px;min-width:0;border:1px solid #48617b;background:#182a42;color:inherit;padding:8px;min-height:40px;cursor:pointer;font:800 14px/1.18 system-ui;box-shadow:0 3px 0 #070b17;touch-action:manipulation}
+button:enabled:hover{border-color:white;filter:brightness(1.08)}button:active{transform:translateY(2px)}button:focus-visible{outline:3px solid white;outline-offset:2px}button:disabled{color:#9aa8bf;cursor:default}
+.pair button{flex:1;font-size:clamp(14px,4.6cqw,20px)}small{margin-top:3px}
+#nose{border-bottom:3px solid #49ebff}#rear{border-bottom:3px solid #ffa05d}#swap{flex:0 0 42px;color:#ffc947;font-size:22px;padding:0}
+#brief{font-size:clamp(11px,3.45cqw,16px);font-weight:700;color:#d5eaff;text-align:center;min-height:2.6em;display:grid;place-items:center;margin:6px 0}
+#fire{width:100%;border:1px solid #fff498;border-bottom:4px solid #d47324;color:#211600;background:linear-gradient(#ffeb66,#ffb01d);min-height:52px;font-size:clamp(18px,5.7cqw,26px);letter-spacing:0}
+#fire.run{background:linear-gradient(#9affe8,#4dffc7);border-color:#c1ffda;border-bottom-color:#109f88}
+nav{margin-top:9px;gap:5px}nav button{padding:6px 2px;flex:1;min-height:43px;font-size:clamp(11px,3.55cqw,15px)}
+dialog{background:#0e192d;color:white;width:min(96vw,415px);border:2px solid #2a596c;border-radius:22px;padding:17px;max-height:94svh}dialog p{margin:8px 0 14px;line-height:1.48;font-size:14px;color:#b7d5ec}dialog::backdrop{background:#060c1bcf}#tray{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}#tray button{width:100%}button.good{background:#8cffd2;color:#0e2939;border-color:#a0fff6}button.good small{color:#104244}#dismiss{width:100%;margin-top:10px;border:0;background:transparent;box-shadow:none}#tray .wide{grid-column:1/-1}
+#tray canvas{display:block;width:100%;height:auto}
+#other{width:100%;min-height:52px;border-color:#ffc081;background:linear-gradient(#ffcb75,#ff8450);color:#321700;font:italic 900 clamp(14px,4.6cqw,21px) "Arial Black",system-ui}
+#other[hidden]{display:none}#other:disabled{background:#563827;color:#ffdfc1}
+#fire.duo{font-size:clamp(14px,4.6cqw,21px);background:linear-gradient(#b7f8ff,#4db6ff);color:#081a3c;border-color:#45aff1}
+#fire.duo:disabled{background:#2a5077;color:white}
+</style><meta name="robots" content="noindex,nofollow"></head><body>
+<main id=labapp><header><div><h1>FUSE <i>CARS!</i></h1><em id=owner>Blue garage</em></div><aside><b id=owned>0/56</b><small>Hybrids</small></aside><aside><b id=cash>$0</b><small>Cash</small></aside></header>
+<canvas id=vat width=1000 height=676 aria-label="Fusion reactor with a front module and a rear module"></canvas>
+<div class=pair><button id=nose></button><button id=swap aria-label="Swap front and back">⇄</button><button id=rear></button></div>
+<div id=brief role=status></div><section><button id=fire>⚡ FUSE CARS</button><button id=other hidden>BOOST</button></section>
+<nav><button id=book>Garage</button><button id=pair>Friends</button><button id=today>Daily</button><button id=second>Reactor</button></nav>
+<dialog id=panel><h2 id=title></h2><p id=desc></p><section id=tray></section><button id=dismiss>Back to the lab</button></dialog>
+</main>
+<script id="lab">
+'use strict';
+globalThis.Lab=(()=>{
+const costs=[0,0,25,80,175,325,525,800];
+const fresh=id=>({parts:id?[2,3]:[0,1],cash:0,book:Array(64).fill(0),twin:false,run:null,rides:0,badges:[],tested:[],links:[]});
+const valid=x=>Number.isInteger(x)&&x>=0&&x<8;
+const metal=q=>q>=27?'Cosmic':q>=9?'Diamond':q>=3?'Gold':q?'Steel':'New';
+function order(index){let front=index%8;return [front,(front+1+Math.floor(index/8)%7)%8]}
+function project(f,r,target){
+ const nose=f%4===target[0]%4,tail=r%4===target[1]%4;
+ return {nose,tail,matches:+nose + +tail,base:5+5*nose+5*tail}
+}
+function job(s){const n=s.parts.length*(s.parts.length-1),j=s.rides%n,f=j%s.parts.length;
+ return [s.parts[f],s.parts[(f+1+Math.floor(j/s.parts.length))%s.parts.length]]}
+function grant(s,f,r,day){
+ let pair=f*8+r,inv=r*8+f;
+ s.book[pair]=Math.min(27,s.book[pair]+1);
+ if(s.twin)s.book[inv]=Math.min(27,s.book[inv]+1);
+ s.run={f,r,day,route:day===null?job(s):order(day)}
+}
+function fuse(s,f,r,friend=null,day=null){
+ if(s.run||!valid(f)||!valid(r)||f===r||!s.parts.includes(f)||friend===s||
+    !(friend||s).parts.includes(r)||friend?.run||day!==null&&(!Number.isSafeInteger(day)||day<0))return false;
+ grant(s,f,r,day);
+ if(friend)grant(friend,r,f,null);
+ return true
+}
+function drive(s,t){
+ if(!s.run||!Number.isFinite(t)||t<0||t>1)return false;
+ const {f,r,route,day}=s.run,stat=project(f,r,route),boost=t>=.35&&t<=.65;
+ const stamp=day!==null&&f===route[0]&&r===route[1]&&boost&&!s.badges.includes(day);
+ if(stamp)s.badges.push(day);
+ const freshPrint=!s.tested.includes(f*8+r);if(freshPrint)s.tested.push(f*8+r);const pay=stat.base+5*boost+25*stamp+2*(s.parts.length-2)+10*freshPrint;
+ s.cash+=pay;s.rides++;s.run=null;
+ return {...stat,pay,boost,stamp,freshPrint}
+}
+function buy(s,id){
+ let price=costs[s.parts.length];
+ if(s.run||!valid(id)||s.parts.includes(id)||!price||s.cash<price)return false;
+ s.cash-=price;s.parts.push(id);return true
+}
+function tandem(a,b,t,u){
+ if(!a.run||!b.run||a===b||a.run.f!==b.run.r||a.run.r!==b.run.f||![t,u].every(z=>Number.isFinite(z)&&z>=0&&z<=1))return false;
+ let {f,r}=a.run;
+ const l=drive(a,t),h=drive(b,u);
+ l.linked=h.linked=l.boost&&h.boost;
+ if(l.linked){
+  if(!a.links.includes(f*8+r))a.links.push(f*8+r);
+  if(!b.links.includes(r*8+f))b.links.push(r*8+f)
+ }
+ return [l,h]
+}
+return {fresh,fuse,drive,order,project,buy,metal,costs,job,tandem}
+})();
+</script>
+<script>
+'use strict';
+const $=id=>document.getElementById(id),cv=$('vat'),ctx=cv.getContext('2d'),{fresh,project,drive,fuse,buy,costs,metal,job,order}=Lab;
+ctx.scale(2,2);
+const colors=['#8af537','#fb522d','#42dcff','#ffd33a','#6fd4b3','#ef5aff','#ff963b','#7196ff'],names=['Monster','Jet','Shark','Drill','Tank','Rocket','Sub','Plough'],tags=['Rocks','Ramp','River','Ice'],tails=['Hills','Gap','Lake','Sand'],ink='#101426',white='#f1feff',mint='#69ffcb',gold='#ffdf4d';
+const players=[fresh(0),fresh(1)],day=Math.floor(Date.now()/86400000),noMotion=matchMedia('(prefers-reduced-motion:reduce)').matches;
+let c=ctx,ix=0,f=0,r=1,mode='bench',friend=false,daily=false,phase='idle',base=0,hit=null,hit2=null,run=null,last=0,result=null;
+const me=()=>players[ix],them=()=>players[1-ix],who=()=>ix?'Orange':'Blue',other=()=>ix?'Blue':'Orange',now=()=>performance.now();
+const rect=(x,y,w,h,fill,z=0)=>{c.beginPath();c.roundRect(x,y,w,h,z);c.fillStyle=fill;c.fill()};
+function disk(x,y,r,fill){c.beginPath();c.arc(x,y,r,0,2*Math.PI);c.fillStyle=fill;c.fill()}
+function shape(path,color,stroke=ink,lw=4){let p=new Path2D(path);c.fillStyle=color;c.fill(p);if(stroke){c.lineWidth=lw;c.strokeStyle=stroke;c.stroke(p)}}
+function line(x,y,u,v,w,col){c.beginPath();c.moveTo(x,y);c.lineTo(u,v);c.lineWidth=w;c.strokeStyle=col;c.stroke()}
+function text(str,x,y,sz,col=white){c.fillStyle=col;c.font='900 '+sz+'px system-ui';c.textAlign='center';c.textBaseline='middle';c.fillText(str,x,y)}
+function local(x,y,z=1,a=0){c.save();c.translate(x,y);c.scale(z,z);c.rotate(a)}
+function wheel(x,y,size,accent,spin,track=false){
+ local(x,y,size/28,spin);disk(0,0,27,ink);
+ for(let i=0;i<12;i++){c.rotate(Math.PI/6);rect(-4,-29,9,7,'#263043',2)}
+ disk(0,0,21,'#070e1c');disk(0,0,17,'#59637b');disk(0,0,14,ink);
+ for(let i=0;i<5;i++){c.rotate(Math.PI*.4);rect(-2,-13,5,13,accent,2)}
+ disk(0,0,6,'#dee9f2');disk(0,0,3,ink);c.restore()
+}
+function half(k,nose,spin,sheen){
+ const p=colors[k],rim=sheen||p;
+ c.save();if(nose)c.scale(-1,1);
+ rect(-1,-30,108,38,ink,6);rect(0,-23,105,23,p,4);
+ if(k===0){
+  shape('M0 -64H40L58 -40H103L116 -26V-3H0Z',p);
+  shape('M4 -59H35L50 -40H4Z','#2d5678');
+  rect(54,-35,43,5,'#dcff88');rect(97,-28,16,9,white,2);rect(105,-10,19,10,ink,2);
+  if(!nose){rect(82,-67,11,30,ink);rect(79,-69,18,7,'#acb5cb');rect(0,-59,78,18,p,4)}
+ }else if(k===1){
+  shape('M0 -34L12 -54Q32 -54 66 -31L120 -11L118 0H0Z',p);
+  shape('M3 -49Q32 -49 48 -32H3Z','#4377ab');
+  if(!nose){shape('M40 -30L87 -73H109L96 -18Z',p);rect(95,-34,33,30,ink,4);rect(110,-29,18,20,gold,2);shape('M128 -29L157 -19L128 -8Z','#ff6f22',null)}
+  shape('M6 -20L90 -13L55 -8H6Z',white,null)
+ }else if(k===2){
+  shape('M0 -38L40 -61L64 -43Q100 -41 120 -23L104 -3H0Z',p);
+  if(nose){
+   shape('M56 -23H118L106 -7H70Z',ink);for(let j=0;j<5;j++)shape('M'+(64+j*9)+' -22l9 0 -4 9Z',white,null);
+   disk(68,-34,6,ink);disk(70,-36,2,white)
+  }else shape('M76 -29Q100 -40 113 -66L120 -31L135 -5L96 -19Z',p);
+  rect(4,-13,46,6,white,2)
+ }else if(k===3){
+  shape('M0 -62H48L64 -37H86V-3H0Z',p);rect(6,-54,34,25,'#285472',2);
+  if(nose){shape('M69 -48L147 -20L69 4Z','#96abc2');for(let i=0;i<4;i++)line(83+13*i,-39+i*5,75+13*i,0-i*4,5,'#344161')}
+  else {rect(46,-36,62,30,ink);for(let j=0;j<4;j++)rect(53+j*13,-33,7,24,p)}
+ }else if(k===4){
+  shape('M0 -42H89L107 -10L88 1H0Z',p);rect(-1,-59,54,20,ink,4);rect(0,-56,51,14,p,3);
+  rect(50,-55,80,12,ink,2);rect(116,-59,22,21,'#445866',4);rect(11,-33,40,10,'#306c6b')
+ }else if(k===5){
+  shape('M0 -57H35L95 -42L128 -17L91 -4H0Z',p);
+  disk(51,-33,17,ink);disk(51,-33,12,'#51d7ff');disk(55,-38,4,white);
+  if(!nose){rect(80,-46,31,40,ink,6);shape('M105 -45L157 -29L133 -21L149 -8L105 -6Z','#ff672a');shape('M107 -37L137 -26L107 -14Z',gold,null)}
+ }else if(k===6){
+  shape('M0 -50H76Q125 -47 115 -17Q109 6 71 3H0Z',p);rect(13,-72,9,26,ink);rect(13,-72,26,10,ink);
+  for(let j=0;j<3;j++){disk(21+j*29,-24,12,ink);disk(21+j*29,-24,8,'#71ecf9')}
+ }else{
+  shape('M0 -69H46L60 -40H98L103 -3H0Z',p);rect(4,-61,38,25,'#1e395a',4);
+  shape('M72 -11L107 -24L98 -47L120 -46L140 3H117L109 -7L72 2Z','#c4def5');rect(13,-78,18,9,gold,2)
+ }
+ rect(0,-6,100,7,ink);rect(3,-11,26,4,rim,2);
+ if(k===3||k===4){rect(18,-11,89,47,ink,21);rect(23,-6,79,37,'#435770',18);for(let j=0;j<3;j++)wheel(37+25*j,13,13,rim,spin)}
+ else{let radius=k===0?38:k===1?20:26;wheel(61,35-radius,radius,rim,spin)}
+ c.restore()
+}
+function car(x,y,z,n,b,space=0,spin=0,grade='',tilt=0){
+ const effect={Gold:'#ffe632',Diamond:'#68ffe8',Cosmic:'#ff85fd'}[grade];local(x,y,z,tilt);c.lineJoin='round';
+ for(let s of [-1,1]){
+  local(s*space,0);half(s===-1?n:b,s===-1,s*spin,effect);
+  rect(s===-1?-6:0,-44,7,48,ink);rect(s===-1?-4:0,-41,4,41,effect||white);c.restore()
+ }
+ if(!space){disk(0,-19,14,ink);disk(0,-19,10,effect||gold);shape('M0 -28L-6 -17H-1L-3 -10L7 -22H2L4 -28Z',ink,null)}
+ c.restore()
+}
+function glow(cx,cy,r,col){const fill=c.createRadialGradient(cx,cy,0,cx,cy,r);fill.addColorStop(0,col);fill.addColorStop(1,'#06101b00');rect(cx-r,cy-r,2*r,2*r,fill)}
+function lab(ms,t,preview){
+ const paired=friend?'DUO FUSION':'FUSION REACTOR';
+ rect(0,0,500,338,'#0b1828');glow(248,155,260,'#12739c');
+ for(let x=0;x<501;x+=22)line(x,28,x,280,1,'#64cdff12');
+ for(let y=40;y<281;y+=22)line(0,y,500,y,1,'#64cdff12');
+ const split=t===null?preview?0:47:Math.max(0,47*(1-Math.pow(Math.min(1,t*1.6),3)));
+ const p=t===null?0:Math.max(0,Math.sin((t-.55)*Math.PI*2.4));
+ local(250,148,1,noMotion?0:ms/2100);
+ for(let j=0;j<36;j++){c.rotate(Math.PI/18);rect(-4,107,8,j%3===0?14:8,j%3===0?mint:'#41799d',2)}
+ c.restore();
+ for(let s of [-1,1]){
+  let x=s<0?0:451,col=s<0?'#54ebfb':'#ff9c4e';
+  rect(x,38,49,219,'#35506a',5);rect(x+5,44,39,203,ink,4);
+  for(let i=0;i<9;i++)rect(x+9,53+i*21,31,13,i<4+Math.sin(ms*.004)*2?col:'#304666',3);
+  rect(s<0?0:252,211,248,24,'#253e50',5);rect(s<0?0:252,212,248,5,col);
+  for(let j=0;j<9;j++)line(x+(s<0?4:-162)+j*23,223,x+(s<0?10:-156)+j*23,230,6,'#61809b')
+ }
+ rect(122,10,256,32,ink,15);text(paired,250,26,15,mint);
+ for(let j=0;j<2;j++){let x=j?338:162,k=j?r:f;rect(x-72,52,144,27,ink,8);text(names[k].toUpperCase(),x,65,15,colors[k])}
+ const finish=metal(me().book[8*f+r]);
+ if(!split&&me().links.includes(8*f+r)){
+  glow(250,151,170,'#dd55ffb3');rect(80,206,340,5,'#ff9bf8',2);
+  for(let i=0;i<8;i++)disk(102+i*42,192+Math.sin((noMotion?0:ms/135)+i)*8,3,white)
+ }car(250,171,1.09,f,r,split,0,finish);
+ if(p>0&&!noMotion){glow(250,147,160*p,'#94fff8');for(let j=0;j<26;j++){let k=j*2.4,l=27+90*(1-p);line(250+l*Math.cos(k),144+l*Math.sin(k),250+(l+14)*Math.cos(k),144+(l+14)*Math.sin(k),3,j%2?gold:white)}}
+ let target=run?.route||(daily?order(day):job(me())),q=project(f,r,target);
+ rect(0,241,500,97,'#0c1628');
+ text(daily?'DAILY  •  '+names[target[0]]+' + '+names[target[1]]:'NEXT TRACK  •  TWO BONUS GATES',250,258,14,'#9bbcd3');
+ for(let i=0;i<2;i++){
+  const x=i?374:126,good=i?q.tail:q.nose;
+  rect(x-115,274,230,51,good?'#13463f':'#23374f',12);
+  const hue=good?mint:(i?'#ff9c4e':'#54ebfb');
+  rect(x-105,280,40,39,ink,9);local(x-86,306,.21);half(target[i],!i,0,hue);c.restore();
+  text((i?'REAR':'FRONT')+'   '+(good?'+$5':'—'),x+15,288,13,hue);
+  text((i?tails[target[1]%4]:tags[target[0]%4])+(good?'  ✓':''),x+15,308,18,white)
+ }
+}
+
+function road(t){
+ const q=project(f,r,run.route),jolt=noMotion?0:Math.sin(Math.max(0,Math.min(1,(t-.28)*3))*Math.PI),gate=(u,k,ok,label)=>{
+   let x=210+(u-t)*825;
+   if(x<-90||x>590)return;
+   const done=t>=u;
+   rect(x-5,68,10,175,'#20293b');rect(x-53,60,106,35,ink,6);
+   text(done?(ok?'+$5':'Pass'):label,x,78,15,ok?mint:white);
+   if(!done){
+    const col=['#9c7261','#edb741','#1bb4ff','#9efbff'][k%4];
+    if(k===0)shape('M'+(x-22)+' 242l0 -35 25 -16 23 26 5 25Z',col);
+    else if(k===1)shape('M'+(x-45)+' 243l90 -39v39Z',col);
+    else for(let i=0;i<4;i++)rect(x-45+i*22,215+(i%2)*7,22,28,col,6)
+   }else if(ok&&!noMotion)for(let i=0;i<13;i++)rect(x-50+i*9,126+(17*i)%85,6,11,i%2?mint:gold,2)
+ };
+ rect(0,0,500,338,'#7ccce5');disk(390,60,42,'#fdf4ac');
+ for(let x=-200;x<700;x+=130){let v=x-(noMotion?0:t*260%130);shape('M'+v+' 200l115 -121 88 121Z','#528dae',null)}
+ rect(0,185,500,49,'#65bf77');rect(0,233,500,65,'#334158');
+ for(let x=0;x<550;x+=62)rect(x-(noMotion?0:t*1550%62),255,35,5,white);
+ gate(.24,run.route[0]%4,q.nose,tags[run.route[0]%4]);gate(.78,run.route[1]%4,q.tail,tails[run.route[1]%4]);
+ car(210,207-51*jolt,1.06,f,r,0,noMotion?0:t*25,metal(me().book[8*f+r]),.13*jolt);
+ rect(102,9,296,38,ink,14);text(friend?'BOTH TAP ON GREEN':hit===null?'BOOST ON GREEN':hit>=.35&&hit<=.65?'BOOST!  +$5':'MISSED BOOST',250,28,17,mint);
+ rect(0,275,500,63,'#0c1425');rect(18,292,464,26,'#3c465d',9);rect(18+464*.35,292,464*.30,26,mint,6);
+ rect(14+(friend?t:hit??t)*464,282,8,46,white,4);if(friend&&hit!==null)disk(18+hit*464,288,7,'#349aff');if(friend&&hit2!==null)disk(18+hit2*464,321,7,'#ffad66')
+}
+function button(id,name,sub=''){
+ const el=$(id);el.textContent=name;
+ if(sub){const info=document.createElement('small');info.textContent=sub;el.append(info)}
+}
+function ui(note){
+ let s=me(),busy=phase!=='idle';
+ $('labapp').dataset.state=phase;
+ $('owner').textContent=who()+' garage'+(friend?' + '+other():'');
+ $('cash').textContent='$'+s.cash;$('owned').textContent=s.book.filter(Boolean).length+'/56';
+ button('nose',names[f],'Front · '+tags[f%4]);
+ button('rear',names[r],(friend?other():'Rear')+' · '+tails[r%4]);
+ button('book','Garage',s.cash>=costs[s.parts.length]?'Buy car!':s.parts.length+'/8 cars');$('book').classList.toggle('good',s.cash>=costs[s.parts.length]);button('pair','Friends',friend?'Paired':'2 players');
+ button('today','Daily',s.badges.includes(day)?'Won':daily?'On':'+$25');
+ button('second','Reactor',s.twin?'Twin':'Try 2×');
+ for(let el of document.querySelectorAll('.pair button,nav button'))el.disabled=busy||el.id==='swap'&&friend;
+ button('fire',phase==='fuse'?'FUSING…':phase==='run'?hit===null?'BOOST!':'LOCKED':friend?'FUSE TOGETHER':'⚡ FUSE CARS');
+ const dual=friend&&phase==='run';$('other').hidden=!dual;
+ if(dual){button('fire',hit===null?who()+' boost':'Locked');button('other',hit2===null?other()+' boost':'Locked');$('other').disabled=hit2!==null}
+ $('fire').className=phase==='run'?dual?'run duo':'run':'';$('fire').disabled=phase==='fuse'||phase==='run'&&hit!==null;
+ $('brief').textContent=note||('Fuse the '+names[f]+' front with the '+names[r]+' rear. Keep both originals.');
+}
+function draw(ms){
+ if(phase==='idle'){if(ms-last>75){lab(ms,null,mode==='built');last=ms}}
+ else if(phase==='fuse'){
+  const t=(ms-base)/1050;lab(ms,t,false);
+  if(t>=1){phase='run';base=ms;ui(friend?'Both tap your boost in green for a neon underglow.':'Tap BOOST inside the green strip for $5 extra.')}
+ }else{
+  const t=Math.min(1,(ms-base)/2100);road(t);
+  if(t===1){
+   const [paid,partner]=friend?Lab.tandem(me(),them(),hit??1,hit2??1):[drive(me(),hit??1),null];
+   phase='idle';run=null;mode='built';result=paid;
+   let n=me().book[f*8+r],rank=metal(n);
+   const earned=paid.linked?'Neon! ':paid.stamp?'Daily trophy! ':paid.freshPrint?'New! ':'';
+   ui(earned+rank+' '+names[f]+' × '+names[r]+'  +$'+paid.pay+' · '+(partner?other()+' got '+names[r]+' × '+names[f]:me().twin?'Both copies saved':paid.matches+'/2 gates')+(me().cash>=costs[me().parts.length]?' · Buy a car in Garage':''));
+   last=0
+  }
+ }
+ requestAnimationFrame(draw)
+}
+function activate(){
+ if(phase==='idle'){
+  if(!fuse(me(),f,r,friend?them():null,daily?day:null))return;
+  phase='fuse';base=now();hit=hit2=null;run=me().run;ui('The halves lock together. Get ready to boost.')
+ }else if(phase==='run'&&hit===null){
+  hit=Math.max(0,Math.min(1,(now()-base)/2100));ui(friend?'Both buttons must land in green to unlock neon.':hit>=.35&&hit<=.65?'Perfect boost!':'Try again when the marker hits green.')
+ }
+}
+function secondHit(){if(friend&&phase==='run'&&hit2===null){hit2=Math.max(0,Math.min(1,(now()-base)/2100));ui('Both buttons must land in green to unlock neon.')}}
+$('other').onpointerdown=e=>{if(e.button===0)secondHit()};$('other').onclick=e=>{if(!e.detail)secondHit()};
+$('fire').onpointerdown=e=>{if(e.button===0&&(e.isPrimary||phase==='run'))activate()};$('fire').onclick=e=>{if(e.detail===0)activate()};
+$('dismiss').onclick=()=>$('panel').close();
+function modal(title,desc,list){
+ $('title').textContent=title;$('desc').textContent=desc;$('tray').replaceChildren();
+ for(let [name,sub,fn,cls='',off=false,k] of list){
+  let el=document.createElement('button');el.className=cls;el.disabled=off;
+  if(k!==undefined){
+   let art=document.createElement('canvas');art.width=300;art.height=126;c=art.getContext('2d');
+   car(150,82,1.02,Array.isArray(k)?k[0]:k,Array.isArray(k)?k[1]:k,0,0,Array.isArray(k)?metal(me().book[8*k[0]+k[1]]):'');c=ctx;el.append(art)
+  }
+  el.append(document.createTextNode(name));let info=document.createElement('small');info.textContent=sub;el.append(info);
+  el.onclick=()=>{$('panel').close();fn()};$('tray').append(el)
+ }
+ $('panel').showModal()
+}
+function choose(front){
+ const pool=front||!friend?me():them();
+ modal(front?'Choose the front':'Choose the rear','Match the track for a gate bonus. You need two different cars.',pool.parts.map(k=>[names[k],front?tags[k%4]:tails[k%4],()=>{
+  if(!friend&&k===(front?r:f)){[f,r]=[r,f]}else if(front)f=k;else r=k;mode='bench';ui()
+ },k===(front?f:r)?'good':'',k===(front?r:f)&&friend,k]))
+}
+$('nose').onclick=()=>choose(true);$('rear').onclick=()=>choose(false);
+$('swap').onclick=()=>{[f,r]=[r,f];mode='bench';ui()};
+function shelf(){
+ let s=me(),list=[];
+ for(let id=0;id<64;id++)if(s.book[id]){
+  const a=Math.floor(id/8),b=id%8,n=s.book[id];list.push([names[a]+' × '+names[b],(s.links.includes(id)?'Neon · ':'')+metal(n)+' · '+n+' copies',()=>{if(!s.parts.includes(a)||!s.parts.includes(b)){modal('Borrowed design','This car is yours. Pair up again to print another copy until you own both originals.',[['View garage','',garage,'wide',false,[a,b]]]);return}f=a;r=b;friend=false;mode='built';ui('Selected from your collection. Fuse again to upgrade it.')},'',false,[a,b]])
+ }
+ modal('Your hybrids','Copies upgrade the trim at 3, 9 and 27. A borrowed design stays in your collection. Original cars are never spent.',list.length?list:[['No hybrids yet','Fuse two cars',()=>{},'wide']])
+}
+function garage(){
+ let s=me(),price=costs[s.parts.length],rows=[['See all hybrids',s.book.filter(Boolean).length+' / 56 · View copies',shelf,'wide good']];
+ for(let k=0;k<8;k++){
+  let have=s.parts.includes(k);rows.push([names[k],have?tags[k%4]+' · '+tails[k%4]:'Unlock · $'+price,()=>{
+   if(!have&&!buy(s,k))return;
+   if(k===r)r=s.parts.find(v=>v!==k);f=k;friend=false;
+   if(!s.parts.includes(r))r=s.parts.find(v=>v!==f);
+   mode='bench';ui(have?'Front fitted. Tap the rear to choose the other half.':names[k]+' unlocked! Try it in the reactor.')
+  },have?'':s.cash>=price?'good':'',!have&&s.cash<price,k])
+ }
+ modal('Garage  •  $'+s.cash,'Tap an owned car to fit its front. Buy any new model for the price shown. Earn $10 extra on the first test drive of each hybrid.',rows)
+}
+$('book').onclick=garage;
+$('pair').onclick=()=>{
+ const alt=them().parts.find(v=>v!==f);
+ modal('Two garages, one phone','Park a second car here. You get your front and their rear. They get the opposite car and its track payout. Each keeps both original cars in their own garage. Tap both boost buttons in green to earn neon underglow on both hybrids. This demo resets on refresh.',[
+ [friend?'Back to solo':'Pair with '+other(),friend?'Use my own parts':names[f]+' + '+names[alt],()=>{friend=!friend;r=friend?alt:me().parts.find(v=>v!==f);mode='bench';ui(friend?'Choose the other garage’s rear. One fusion pays both of you.':'Solo reactor.')},'good wide'],
+ ['Switch to '+other(),them().book.filter(Boolean).length+' hybrids · $'+them().cash,()=>{ix=1-ix;friend=false;daily=false;[f,r]=me().parts;mode='bench';ui()},'wide']
+ ])
+};
+$('today').onclick=()=>{
+ let [a,b]=order(day);modal('Daily build','Fit the exact car shown and land the boost for the daily trophy and $25 once. Blueprints cycle every day. Gate bonuses still apply for similar parts. This browser test resets when closed.',[
+  [names[a]+' × '+names[b],daily?'Back to normal jobs':'Track this build',()=>{daily=!daily;mode='bench';ui(daily?'Choose both exact parts. Hit boost for the trophy.':'Standard track restored.')},'wide good',false,[a,b]]])
+};
+$('second').onclick=()=>modal('Twin reactor','The preview saves the reverse hybrid too on every fusion. It gives no extra cash or speed. Your friend still earns their own copy. No Robux or checkout. The garage resets on refresh.',[
+ [me().twin?'Return to one output':'Test two outputs','Free preview',()=>{me().twin=!me().twin;ui(me().twin?'Next print saves both hybrids. Only the chosen one runs.':'One output selected.')},'wide good']
+]);
+let pausedAt=0;document.addEventListener('visibilitychange',()=>{if(document.hidden)pausedAt=now();else if(pausedAt){base+=now()-pausedAt;pausedAt=0}});
+ui();requestAnimationFrame(draw);
+</script></body></html>
