@@ -30,6 +30,20 @@ canvas:focus-visible{outline:2px solid #77edf5;outline-offset:-3px}
 .meter{flex:0 0 clamp(74px,18vw,220px);height:9px;background:#233c49;border-radius:9px;overflow:hidden}
 .meter i{display:block;width:0;height:100%;background:#74f8ff;box-shadow:0 0 14px #63eeff}
 @media(max-width:630px){main{padding:12px;gap:9px}.intro{display:block}.intro p{margin-top:6px}.status strong{font-size:14px}.status p{font-size:12px}.marker span{font-size:9px;padding:3px 5px}.stage{border-radius:9px}}
+[hidden]{display:none!important}
+#manifest{position:absolute;inset:10px 11px auto;display:grid;grid-template-columns:1fr auto 1fr;gap:12px;align-items:center;border:1px solid #44687b;border-radius:10px;padding:9px 14px;background:#081725ef;font-size:12px;color:#bcd8e2;font-weight:700;pointer-events:none}
+#manifest strong{color:#ffde9e;text-align:center;font-size:13px;white-space:nowrap}
+#manifest .rail{display:flex;align-items:center;gap:9px}
+#manifest .rail:last-child{justify-content:flex-end}
+.cells{display:flex;gap:3px}.cells i{display:block;width:14px;height:19px;background:#183445;border:1px solid #7291a0;border-radius:3px}
+.cells i.full{background:#ffe095;border-color:#fff4c4;box-shadow:0 0 10px #ffb2315c}
+#dispatch{background:#f7cb77;color:#2b1f09;white-space:nowrap;min-height:40px;border-radius:9px;border-color:#ffdfb4}
+#dispatch:hover,#dispatch:focus-visible{background:#ffe8ba}
+main.freight .marker span{color:#87f3ff;border-color:#388ca4;background:#091827}
+main.freight .marker.done span{color:#ffdea1;border-color:#be8241}
+@media(max-width:640px){#manifest{inset:7px 6px auto;padding:7px 8px;gap:5px;font-size:11px}#manifest strong{font-size:11px}#manifest .rail{display:grid;gap:4px}#manifest .rail:last-child{text-align:right}.cells i{width:12px;height:13px}#dispatch{padding:7px 11px;font-size:12px}.status{gap:7px}.status strong{font-size:13px}}
+@media(max-height:600px){main{min-height:0;padding:7px 10px;gap:6px}h1{font-size:20px}button{padding:5px 9px}.intro p{font-size:11px}.status{padding:1px 0;min-height:34px}.status p,.status strong{font-size:12px}.marker span{bottom:18px;font-size:9px;padding:3px 5px}#manifest{inset:4px 6px auto;padding:5px 8px;font-size:10px}#manifest strong{font-size:11px}.cells i{width:9px;height:10px}}
+@media(max-height:450px){main{grid-template-rows:auto minmax(0,1fr) auto}.intro{display:none}#manifest .rail{display:flex;gap:6px}}
 </style>
 </head>
 <body>
@@ -37,6 +51,7 @@ canvas:focus-visible{outline:2px solid #77edf5;outline-offset:-3px}
 <header><a href="../index.html#idea/e102">Play Shelf</a><button id="restart">Restart</button></header>
 <div class="intro"><h1>Turn On the Reactor</h1><p id="controls">Drag the beam and hold on a receiver. Arrow keys and Space also work.</p></div>
 <div class="stage" id="stage">
+<div id="manifest" hidden aria-label="Train batteries"><div class="rail"><span id="liftLoad">Lift</span><div class="cells" id="liftCells"></div></div><strong id="order"></strong><div class="rail"><span id="dockLoad">Harbor</span><div class="cells" id="dockCells"></div></div></div>
 <canvas tabindex="0" aria-label="Reactor and city. Use arrow keys to aim and hold Space to charge."></canvas>
 <div class="marker" data-site="station"><span>Station</span></div>
 <div class="marker" data-site="dock" hidden><span>Harbor crane</span></div>
@@ -44,7 +59,7 @@ canvas:focus-visible{outline:2px solid #77edf5;outline-offset:-3px}
 <div class="marker" data-site="split" hidden><span>Split receiver</span></div>
 <div class="marker" data-site="final" hidden><span>Relay</span></div>
 </div>
-<div class="status"><div><strong id="goal" role="status">Bring the station online</strong><p id="tip">Line up with the ring above the station.</p></div><button id="upgrade" hidden>Install tower splitter</button><div class="meter" role="progressbar" aria-label="Receiver charge" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i></div></div>
+<div class="status"><div><strong id="goal" role="status">Bring the station online</strong><p id="tip">Line up with the ring above the station.</p></div><button id="dispatch" hidden>Run trains</button><button id="upgrade" hidden>Install tower splitter</button><div class="meter" role="progressbar" aria-label="Receiver charge" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i></div></div>
 </main>
 <script>
 'use strict';
@@ -59,6 +74,80 @@ const lit = {};
 const pressed = new Set();
 let w, h, compact, origin, scale;
 let phase, branch, active, angle, target, charge, locked, pointer, latched, clock, towerAt, previous = 0;
+const dispatch=document.querySelector('#dispatch'),manifest=document.querySelector('#manifest');
+let load=null;
+const stations=['lift','dock'];
+const names={lift:'Lift',dock:'Harbor',split:'Split'};
+const labels={lift:'Freight lift',dock:'Harbor crane',split:'Split receiver'};
+const currentControls=()=>phase>=6?'Hold on a ring, then lift off. Choose one train for +2 or split for +1 each.':compact?'Drag the beam. Hold on a receiver to charge it.':'Drag the beam and hold on a receiver. Arrow keys and Space also work.';
+function clearLoad(){
+ load=null;
+ document.querySelector('main').classList.remove('freight');
+ manifest.hidden=dispatch.hidden=true;
+ for(const id of ['dock','lift','split']){
+  markers[id].classList.remove('done');
+  markers[id].firstElementChild.textContent=labels[id];
+ }
+}
+function startOrder(n=0){
+ if(phase<5 || n<0 || n>2)return;
+ const head=branch==='lift'?3:1;
+ const demand=[head,4-head,2][n];
+ load={n,need:{lift:demand,dock:4-demand},have:{lift:0,dock:0},used:0,left:{},success:false,loss:0,history:[]};
+ phase=6;latched=false;locked=null;charge=0;pressed.clear();active=false;pointer=null;
+ document.querySelector('main').classList.add('freight');
+ manifest.hidden=false;dispatch.hidden=true;
+ updateSites();
+ target=angle=aimAt(sites.split);
+ renderLoad();
+ canvas.focus({preventScroll:true});
+}
+function renderLoad(){
+ for(const id of stations){
+  const count=load.have[id], capacity=load.need[id], ready=count===capacity;
+  const label=names[id]+' '+count+'/'+capacity;
+  document.getElementById(id+'Load').textContent=label;
+  document.getElementById(id+'Cells').innerHTML=Array.from({length:capacity},(_,i)=>'<i'+(i<count?' class="full"':'')+'></i>').join('');
+  markers[id].classList.toggle('done',ready);
+  markers[id].firstElementChild.textContent=ready?names[id]+' ✓':names[id]+' +2';
+ }
+ markers.split.firstElementChild.textContent='Split +1 each';
+ document.getElementById('order').textContent='Train pair '+(load.n+1)+'/3';
+ const text=load.used===0?'Two bursts left':'One burst left';
+ if(phase===6){
+   status(text,load.loss?'Some charge spilled. Finish to retry.':'Fill both trains. Hold a ring, release, then aim again.');
+ }else if(load.success){
+   dispatch.hidden=false;
+   dispatch.textContent=load.n===2?'New shift':'Next pair';
+   status(load.n===2?'Six trains away!':'Both trains away!',load.history.map(id=>names[id]).join(' → ')+' · No charge wasted.');
+ }else{
+   const missing=stations.find(id=>load.have[id]<load.need[id]);
+   status('One train is waiting',names[missing]+' needs '+(load.need[missing]-load.have[missing])+' more. Full trains waste extra charge.');
+   dispatch.hidden=false;
+   dispatch.textContent='Retry pair';
+ }
+}
+function chargeLoad(id){
+ if(phase!==6||!['lift','dock','split'].includes(id))return;
+ latched=true;charge=0;locked=null;
+ load.used++;load.history.push(id);
+ for(const dest of stations){
+  const units=id==='split'?1:id===dest?2:0;
+  if(!units)continue;
+  lit[dest]=clock;
+  const newTotal=load.have[dest]+units;
+  load.loss+=Math.max(0,newTotal-load.need[dest]);
+  load.have[dest]=Math.min(load.need[dest],newTotal);
+  if(load.have[dest]===load.need[dest] && !(dest in load.left))load.left[dest]=clock;
+ }
+ if(load.used===2){
+  phase=7;
+  load.success=stations.every(id=>load.have[id]===load.need[id]);
+  meter.hidden=true;
+ }
+ renderLoad();
+}
+dispatch.onclick=()=>startOrder(!load?0:load.success?(load.n+1)%3:load.n);
 const TAU = 2 * Math.PI;
 const wrap = angle => Math.atan2(Math.sin(angle), Math.cos(angle));
 const aimAt = site => Math.atan2(site.y-origin.y, site.x-origin.x);
@@ -76,28 +165,39 @@ function resize() {
   origin={x:w*(compact?.25:.19),y:h*(compact?.75:.63)};
   updateSites();
   if (phase===0 && !active) angle=target=aimAt(sites.station);
-  document.querySelector('#controls').textContent=compact ? 'Drag the beam. Hold on a receiver to charge it.' : 'Drag the beam and hold on a receiver. Arrow keys and Space also work.';
+  document.querySelector('#controls').textContent=currentControls();
 }
 
 function updateSites() {
   const field=compact ? {station:[.68,.49],dock:[.85,.32],lift:[.48,.25],split:[.70,.21],final:branch==='lift'?[.35,.13]:[.76,.14]}
     : {station:[.56,.49],dock:[.86,.43],lift:[.64,.26],split:[.75,.25],final:branch==='lift'?[.49,.18]:[.90,.18]};
+  if(phase>=6){
+    const low=h<370;
+    Object.assign(field,{
+      station:compact?[.68,.60]:[.68,.69],
+      lift:compact?[.37,low?.36:.30]:[.39,low?.34:.26],
+      split:compact?[.63,low?.44:.31]:[.62,low?.4:.30],
+      dock:compact?[.84,low?.60:.47]:[.85,.54]
+    });
+  }
+  document.querySelector('#controls').textContent=currentControls();
   for (const [id,[x,y]] of Object.entries(field)) {
     sites[id]={x:w*x,y:h*y};
     markers[id].style.left=w*x+'px';
     markers[id].style.top=h*y+'px';
     const visible = id==='station' || (id==='split' ? phase>=4 : id==='final' ? phase>=2 : phase===1 || phase>=4 || branch===id);
-    markers[id].hidden=!visible;
+    markers[id].hidden=phase>=6?!['lift','split','dock'].includes(id):!visible;
     markers[id].classList.toggle('live',id in lit);
   }
   upgrade.hidden=phase!==3;
-  meter.hidden=phase===3 || phase===5;
+  meter.hidden=phase===3 || phase===5 || phase===7;
 }
 function status(goal, tip) {
   document.querySelector('#goal').textContent=goal;
   document.querySelector('#tip').textContent=tip;
 }
 function restart() {
+  clearLoad();
   for(const id of Object.keys(lit)) delete lit[id];
   pressed.clear();
   phase=0; branch=null; canvas.dataset.rig='starter'; active=false; pointer=null; charge=0; locked=null; latched=false;
@@ -113,7 +213,8 @@ function connect(id) {
   if (id==='split') {
     lit.dock=clock;
     lit.lift=clock;
-    status('Whole city online','Both districts and the skyline are running.');
+    dispatch.hidden=false;dispatch.textContent='Run trains';
+    status('Whole city online','Use the tower to charge two trains.');
   } else if (id==='station') {
     canvas.dataset.rig='ring';
     status('Ring installed','Lift off, then aim at the crane or lift.');
@@ -319,6 +420,20 @@ function ring(id) {
   dot(color,0,0,on?3.5:2.2);ctx.restore();
 }
 function beam(firing) {
+  if(phase>=6){
+    const start=[origin.x,origin.y-158*scale],live=locked||(load.history.length&&latched?load.history.at(-1):null);
+    if(live){
+      const s=sites[live],c=latched?'#ffda84':'#78f8ff';
+      ctx.save();ctx.shadowColor=c;ctx.shadowBlur=13;
+      line(c,4*scale,start,[s.x,s.y]);
+      if(live==='split')for(const id of stations)line(c,3*scale,[s.x,s.y],[sites[id].x,sites[id].y]);
+      ctx.restore();
+    }else if(phase===6){
+      ctx.save();ctx.setLineDash([5,8]);
+      line('#7df9ff99',1.7,start,[origin.x+Math.cos(angle)*w,origin.y+Math.sin(angle)*w]);ctx.restore();
+    }
+    return;
+  }
   if(phase>=4) {
     splitBeam(firing);
     return;
@@ -375,6 +490,20 @@ function splitBeam(firing) {
   }
   ctx.restore();
 }
+function trainRun(id){
+ const a=sites[id],b=sites.station, c=id==='lift'?'#ffd375':'#8be7f0';
+ const sx=a.x,sy=a.y+47*scale,tx=b.x,ty=b.y+43*scale;
+ line('#102128',9*scale,[sx,sy],[tx,ty]);
+ line(c,2*scale,[sx,sy],[tx,ty]);
+ const t=id in load.left?clamp((clock-load.left[id])/1.7,0,1):0;
+ if(t>=1)return;
+ const x=mix(sx,tx,t), y=mix(sy,ty,t)-8*scale;
+ ctx.save();ctx.translate(x,y);ctx.scale(scale,scale);
+ ctx.fillStyle='#122533';ctx.fillRect(-27,-12,54,23);
+ ctx.fillStyle=c;ctx.fillRect(-25,-10,50,16);ctx.fillStyle='#254455';ctx.fillRect(11,-8,10,10);
+ for(let i=0;i<3;i++){ctx.fillStyle=i<load.have[id]?'#fff8cb':'#30434c';ctx.fillRect(-22+i*10,-7,8,9);}
+ dot('#051522',-15,9,4);dot('#051522',15,9,4);ctx.restore();
+}
 function frame(ms) {
   clock=ms/1000;
   const dt=Math.min(.04,Math.max(0,(ms-previous)/1000));previous=ms;
@@ -384,16 +513,16 @@ function frame(ms) {
   const held=active||pressed.has('Space');
   if(!held) latched=false;
   const firing=held&&!latched;
-  const candidates=phase===0?['station']:phase===1?['dock','lift']:phase===2?['final']:phase===4?['split']:[];
+  const candidates=phase===0?['station']:phase===1?['dock','lift']:phase===2?['final']:phase===4?['split']:phase===6?['lift','split','dock']:[];
   let nearest=null,gap=Infinity;
   for(const id of candidates){
     const diff=Math.abs(wrap(aimAt(sites[id])-angle));
     if(diff<gap){nearest=id;gap=diff;}
   }
-  if(firing && nearest && gap<(phase===0?.085:.059)) {
+  if(firing && nearest && gap<(phase===0?.085:phase===6?.052:.059)) {
     if(locked!==nearest) charge=0;
-    locked=nearest;charge+=dt/(phase===0?.57:phase===1?.72:.83);
-    if(charge>=1) connect(nearest);
+    locked=nearest;charge+=dt/(phase===0?.57:phase===1?.72:phase===6?.42:.83);
+    if(charge>=1){if(phase===6)chargeLoad(nearest);else connect(nearest);}
   }else{
     charge=Math.max(0,charge-dt*2.8);
     if(charge===0) locked=null;
@@ -402,14 +531,15 @@ function frame(ms) {
   meter.firstElementChild.style.width=amount+'%';
   meter.setAttribute('aria-valuenow',amount);
   ground();
-  if(phase>=1) track(sites.station,{x:w*.99,y:h*.55},true);
-  if(branch) track(sites.station,sites[branch],true);
-  if(phase>=3) track(sites[branch],sites.final,true);
+  if(phase>=1&&phase<6) track(sites.station,{x:w*.99,y:h*.55},true);
+  if(branch&&phase<6) track(sites.station,sites[branch],true);
+  if(phase>=3&&phase<6) track(sites[branch],sites.final,true);
   if(phase===5) {
     track(sites.station,sites[branch==='lift'?'dock':'lift'],true);
     track(sites.dock,sites.lift,true);
   }
   for(const id of Object.keys(sites)) if(id!=='split' && !markers[id].hidden) district(id);
+  if(phase>=6){district('station');for(const id of stations)trainRun(id);}
   reactor();beam(firing);
   for(const [id,connectedAt] of Object.entries(lit)) {
     const age=clock-connectedAt;

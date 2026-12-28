@@ -110,7 +110,7 @@ const activeRows=priv?ideas:[...fresh.filter(q=>q.status!=='Hold'),...studioList
 let showFilters=false,returnPage='#home',modalOrigin=null
 for(let g of ideas){
  const loose=[g.title,g.formula,g.genre,g.keywords,...g.titles,g.status].filter(Boolean).join(' ')
- g.search=norm(loose+' '+g.hook+' '+[g.contrast,g.preview?.name,g.preview?.cta,...(g.early||[]).map(s=>s.label),...(DATA.period||[]).filter(s=>s.idea===g.id).map(s=>s.label),...DATA.studies.filter(s=>s.id===g.id).map(s=>s.source),...(g.rivals||[]).map(s=>s.title),...(g.climb||[]).flat(),g.demo?'playable demo':'',g.hot?'trending':''].join(' '))
+ g.search=norm(loose+' '+g.hook+' '+[g.contrast,g.preview?.name,g.preview?.cta,g.proof?.tag,...(g.early||[]).map(s=>s.label),...(DATA.period||[]).filter(s=>s.idea===g.id).map(s=>s.label),...DATA.studies.filter(s=>s.id===g.id).map(s=>s.source),...(g.rivals||[]).map(s=>s.title),...(g.climb||[]).flat(),g.demo?'playable demo':'',g.hot?'trending':''].join(' '))
  g.facets=Object.entries(groups).filter(([k,r])=>r.test(norm(loose+' '+g.hook))).map(([k])=>k)
  if(g.genre==='Physics'||['k031','b061','e142','k051','b151'].includes(g.id))g.facets=[...new Set(['Physics',...g.facets])]
 }
@@ -137,11 +137,57 @@ const stamp=(v,choices)=>choices.map(([k,t])=>`<option value="${esc(k)}"${v===k?
 const smallLabel=(label,key,opts,v)=>`<label class="drop"><span>${esc(label)}</span><select id="${key}">${stamp(v,opts)}</select>${ic('more')}</label>`
 const blindButton=()=>`<button data-blind class="btn ${blind?'lime':'soft'}" aria-pressed="${blind}">${ic('blind')}${blind?'Show grades':'Hide grades'}</button>`
 const shareButton=()=>`<button class="btn lime" data-share-list>${ic('share')}${priv?'Copy titles':'Share list'}</button>`
+function trialStrip(){
+ if(blind||phrase||genre||filter||onlyGrade)return ''
+ const games=['b061','b081','e142','e102'].map(id=>index.get(id)).filter(g=>g?.proof)
+ if(!games.length)return ''
+ return `<section class="trial-line"><div class="line"><h3>What changed after the upgrade?</h3><span class="counter">Interactive</span></div>
+ <div class="try-strip">${games.map(g=>`<a href="#idea/${g.id}/build"><img loading="lazy" src="${esc(g.art)}" alt=""><span><b>${esc(g.proof.tag)}</b><small>${esc(g.title)}</small></span>${ic('next')}</a>`).join('')}</div></section>`
+}
+function movePanel(g){
+ const q=g.proof
+ if(!q||blind)return ''
+ return `<section class="outcomes" data-check="${g.id}">
+  <div class="move-head"><div><span class="overline">${esc(q.tag)} · Browser test</span><h3>${esc(q.title)}</h3></div>
+    <a class="btn lime" href="#try/${g.id}">${ic('play')}Play</a></div>
+  <p>${esc(q.caption)}</p>
+  <div class="move-lab"><div class="move-controls">${q.controls.map(({label,opts},i)=>`<div role="group" aria-label="${esc(label)}" class="move-row"><b>${esc(label)}</b>
+   <div>${Object.entries(opts).map(([key,value],j)=>`<button type="button" data-pick="${key}" data-row="${i}" aria-pressed="${!j}">${esc(value)}</button>`).join('')}</div>
+   </div>`).join('')}</div>
+   <div class="move-output" aria-live="polite" aria-atomic="true"></div>
+  </div>
+  <div class="move-learn"><p>${esc(q.explain)}</p>${q.example?`<a class="small-link" href="${esc(q.example)}">${ic('play')}Face this shared set</a>`:''}</div>
+  <details><summary>How we checked ${ic('more')}</summary>
+    <p>${esc(q.again)}</p><p><b>Still to test with players</b> ${esc(q.action)}</p>
+  </details>
+  <small>Scripted results from the game code. No player sessions or sales measured.</small>
+ </section>`
+}
+function bindMoves(g,container){
+ const card=container.querySelector('.outcomes')
+ if(!card||!g.proof)return
+ const q=g.proof
+ function paint(){
+  const code=Array.from(card.querySelectorAll('button[aria-pressed=true]'),b=>b.dataset.pick).join('')
+  card.querySelector('.move-output').innerHTML=q.rows[code].map((res,i)=>`<article class="move-result ${res.ok?'solved':''}">
+   <span>${esc(q.situations[i])}</span><b>${esc(res.label)}</b>
+   <div class="move-slots" aria-hidden="true">${res.marks.map(n=>`<i class="${n?'hit':''}"></i>`).join('')}</div><small>${esc(res.detail)}</small>
+   </article>`).join('')
+ }
+ card.querySelector('.move-controls').onclick=e=>{
+  const b=e.target.closest('button[data-pick]');if(!b)return
+  b.parentNode.querySelectorAll('button').forEach(other=>other.setAttribute('aria-pressed',String(b===other)))
+  paint()
+ }
+ paint()
+}
+
 function listScreen(){
  let page='',buttons='',title=routesMenu[route]||'Games',focus=route==='home'
  const arr=rowsFor(),count=arr.length
  if(route==='playable'){
   page=navHeader('Play before you score','Arcade',priv?'Browser sketches include private tests. The full designs describe what could come next.':'Short browser tests of one choice. Try a test, mark whether you would play again, then share your verdicts.',blindButton()+(!priv&&Object.keys(feedback).length?'<button class="btn soft" data-results>'+ic('share')+'Share reactions</button>':''))
+  page+=trialStrip()
   title='Pick a test'
  }else if(route==='saved'||route==='list'){
   const self=route==='saved'
@@ -261,6 +307,7 @@ function playPlan(g){
  ${block('What changes the formula',g.contrast)}
  ${block('In this browser test',g.slice,'tint')}
  ${tryLink(g)}
+ ${g.proof&&!blind?'<button class="small-link kit-link" data-tab="build">'+ic('chart')+'Compare the moves '+ic('next')+'</button>':''}
  ${g.control?'<div class="group"><button class="btn soft" data-control="'+g.id+'">'+ic('game')+'Try auto crew</button>'+(priv?'':'<a class="small-link" href="#idea/mowcrew">Earlier build '+ic('next')+'</a>')+'</div>':''}
  <section class="textblock names"><h3>Three title options</h3>${tags(g.titles)}</section></div></div>
  ${!blind&&g.axes?'<div class="summaryrating"><div class="line"><h3>Reviewer scores</h3><button data-tab="critics" class="small-link">See all '+ic('next')+'</button></div>'+ratingRows(g,['Progression','Paid value','Social','Return'])+graphHint(g)+'</div>':''}`
@@ -335,7 +382,7 @@ document.addEventListener('change',e=>{
 })
 
 function criteria(g){
- return `${deckStudy(g)}<div class="duo"><div>
+ return `${movePanel(g)}${deckStudy(g)}<div class="duo"><div>
  ${block('Start with this build',g.scope)}
  ${block('Technical limits',g.safety)}
  ${block('If the player stays',g.repeat)}
@@ -353,6 +400,7 @@ function drawTab(tab,focus=false){
  activeTab=tab
  const b=$('panels')
  b.innerHTML=({game:playPlan,market:market,critics:criticism,build:criteria,business})[tab](g)
+ if(tab==='build')bindMoves(g,b)
  if(tab==='business'){b.insertAdjacentHTML('beforeend',whatIf(g));estimate()}
  for(let x of document.querySelectorAll('#sheet .tabs [data-tab]'))x.setAttribute('aria-pressed',String(x.dataset.tab===tab))
  if(focus){
@@ -445,20 +493,20 @@ function recentRead(row){
 }
 function earlyWindow(g){
  if(!g.early)return ''
- const peak=Math.max(...g.early.flatMap(s=>s.daily))
- return `<section class="periodPanel early-window"><span class="overline">Early readings · same name, different games</span>
- <h3>What makes a secret room grow?</h3>
+ const peak=Math.max(...g.early.flatMap(s=>s.daily)),start=g.earlyTitle?18:22
+ return `<section class="periodPanel early-window"><span class="overline">${esc(g.earlyLabel||'Early readings · same name, different games')}</span>
+ <h3>${esc(g.earlyTitle||'What makes a secret room grow?')}</h3>
  <p>These games have fewer than 14 days of readings. Bars show average concurrent players on one shared scale. Empty dates have no reading.</p>
  <div class="early-group">${g.early.map(s=>`<article class="early-compare">
  <h4>${esc(s.label)}</h4>
  <p>${esc(s.mechanic)}</p>
- <div class="early-bars">${Array.from({length:6},(_,i)=>{
-  const day=22+i,idx=s.dates.indexOf('2026-12-'+day),v=s.daily[idx]
+ <div class="early-bars${start===18?' extended':''}">${Array.from({length:28-start},(_,i)=>{
+  const day=start+i,idx=s.dates.indexOf('2026-12-'+day),v=s.daily[idx]
   return idx<0?`<span><small>${day}</small><i></i><em>—</em></span>`:`<span data-day="${day}"><small>${day}</small><i><u style="height:${Math.max(v*100/peak,1)}%"></u></i><b>${fmt(v)}</b></span>`
- }).join('')}</div><small>22–27 Dec 2026 · daily average</small>
+ }).join('')}</div><small>${start}–27 Dec 2026 · daily average</small>
  <p>${esc(s.offer)}</p><div class="group">${official(gameLink(s.place),'Game')}${official(s.url,'Daily data')}${official(s.shopURL,'Listed pass')}</div>
  </article>`).join('')}</div>
- <p><b>Test the second booking.</b> Give the host a folding bench and two more guests. See who makes space for four. A rise for these rooms cannot tell us whether players would return for a seating puzzle.</p></section>`
+ <p>${g.earlyNote?esc(g.earlyNote):'<b>Test the second booking.</b> Give the host a folding bench and two more guests. See who makes space for four. A rise for these rooms cannot tell us whether players would return for a seating puzzle.'}</p></section>`
 }
 
 function showWeeks(id){
@@ -482,7 +530,7 @@ function showWeeks(id){
  <a class="weekGame" href="#idea/${g.id}/market"><img width="84" height="50" src="${g.art}" alt=""><span>${esc(g.title)}<small>Market check</small></span>${ic('next')}</a></div>
  </article>
  ${related.length?'<div class="weekRelated"><span>Also compare</span>'+related.map(q=>`<a class="chip" href="#charts/weeks/${q.id}">${esc(q.label)} ${percent(twoWeeks(q)[2])}</a>`).join('')+'</div>':''}
- <details class="peer weekMethod"><summary>How to read the chart ${ic('more')}</summary><p>Of 70 selected comparisons, 19 had a complete run of averages for 14–27 December. We excluded every game with a missing day. Each column starts at zero and the scale adapts to the selected game. The short comparison uses 22–24 and 25–27 December. It is sensitive to holidays and day of the week. The seven small marks compare each day with the same weekday one week earlier. Both full weeks contain seven days, with equal weight for each daily average from RBLXStat. Changes use the original values before rounding.</p><p>This holiday window includes releases and updates. The sample favours games with available history. A change in concurrent players cannot tell us how many individuals came back, paid or played because of one feature.</p></details>
+ <details class="peer weekMethod"><summary>How to read the chart ${ic('more')}</summary><p>Of 83 selected comparisons, 29 had a complete run of averages for 14–27 December. We excluded every game with a missing day. Each column starts at zero and the scale adapts to the selected game. The short comparison uses 22–24 and 25–27 December. It is sensitive to holidays and day of the week. The seven small marks compare each day with the same weekday one week earlier. Both full weeks contain seven days, with equal weight for each daily average from RBLXStat. Changes use the original values before rounding.</p><p>This holiday window includes releases and updates. The sample favours games with available history. A change in concurrent players cannot tell us how many individuals came back, paid or played because of one feature.</p></details>
  </div>
  <aside class="weekPeers"><h3>Compare games</h3><p class="tiny">Week over week · each chart has its own scale</p>
  ${histories.map(q=>`<a class="weekItem" href="#charts/weeks/${q.id}" ${row===q?'aria-current="page"':''}><span>${esc(q.label)}</span>${sparkline(q)}${percent(twoWeeks(q)[2])}</a>`).join('')}</aside></section>`
@@ -617,7 +665,7 @@ function methods(){
  ${block('What is on this site',priv?'This local research edition includes weak and rejected designs. The same codes identify the public finalists, but the rest of this file should stay private.':'The latest selection is mixed with earlier Studio tests and the original 315 designs. The latter retain the original concept grades and older assessment methods. Scores across groups are approximate comparisons.')}
  </div><div>
  ${block('The market check',fmt(m.queries)+' Roblox searches across '+fmt(m.terms)+' distinct phrases returned '+fmt(m.found)+' different games. Direct checks brought the total to '+fmt(m.details)+'. We matched public listings to their game identifiers, sampled pass catalogues and used public evidence from other markets. No search can establish that an idea is unique.')}
- ${block('Two complete weeks','RBLXStat had 14 consecutive daily readings for 19 of 70 selected games. Weekly means include every day from 14 to 27 December 2026. Missing days were never filled with zero. The two original Roblox snapshots still determine the rising indicator.')}
+ ${block('Two complete weeks','RBLXStat had 14 consecutive daily readings for 29 of 83 selected games. Weekly means include every day from 14 to 27 December 2026. Missing days were never filled with zero. The two original Roblox snapshots still determine the rising indicator.')}
  ${block('What to measure first','Compare equally rewarding versions with new players. Track first-action success, immediate exits, voluntary second tasks and intentional play with friends. Check days 1 and 7 by cohort. Measure unique buyers, repeat usage and free-player retention before projecting revenue.')}
  ${block('Art and data','Original AI-generated concept art illustrates the target fantasy. Browser sketches use simpler shapes and may simulate the physics. Market data are dated public observations. Saved picks and test reactions stay in this browser until you copy a link.')}
  </div></div>
@@ -734,9 +782,10 @@ function share(fragment,heading,local=''){
   if(valid){$('copyURL').innerHTML=ic('check')+' Copied'}else{f.focus();f.select();notify('Copy the selected text from this box.')}
  }
 }
-function showTrial(g,control=false,extras=false){
+function showTrial(g,control=false,extras=false,code=''){
  if(!g?.demo)return
  let src=extras?g.demo+'#extras':control&&g.control?g.control:g.demo
+ if(g.id==='b081'&&/^[LRAB]{3}$/.test(code)&&new Set(code).size===3)src=g.demo+'#set-'+code
  selected=g;activeTrial={id:g.id,control:!!control,extras}
  sheet.className='playerWin'
  sheet.innerHTML=`<div class="pToolbar"><b>${esc(extras?g.preview.name:g.title)}${control?' · Automatic':''}</b><div class="group"><a target="_blank" rel="noopener" class="round" href="${src}" aria-label="Open full screen">${ic('ext')}</a><button class="btn lime" data-end-play>Finish ${ic('check')}</button></div></div>
@@ -809,7 +858,7 @@ function resolve(){
   if(!g||key==='try'&&!g.demo){history.replaceState(null,'','#home');resolve();notify('This game is missing from this edition.');return}
   if(!routeStamp){route='home';refresh();routeStamp='#home'}
   if(!sheet.open){modalOrigin=document.activeElement;returnPage=routeStamp}
-  if(key==='try')showTrial(g,variant==='auto'&&!!g.control,variant==='extras'&&!!g.preview)
+  if(key==='try')showTrial(g,variant==='auto'&&!!g.control,variant==='extras'&&!!g.preview,hash.match(/^#try\/b081\/set-([LRAB]{3})$/)?.[1])
   else{activeTrial=null;detail(g,['market','business','critics','build'].includes(variant)?variant:'game')}
   document.title=g.title+' · Play Shelf';return
  }

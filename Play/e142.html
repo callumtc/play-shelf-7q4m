@@ -60,6 +60,24 @@ button:disabled{cursor:default;opacity:.42}
  #cue{min-height:0}
  .controls button{min-height:34px;padding:3px 8px}
 }
+#chooser{display:flex;align-items:center;justify-content:center;gap:10px}
+#course{padding:11px 12px;color:#cae7ff;background:#262649}
+#practice{background:#18162bf2;padding:12px;border:1px solid #5a5281;border-radius:14px;display:grid;grid-template-columns:repeat(3,minmax(58px,1fr));gap:6px;max-width:340px;width:100%}
+#practice[hidden],#course[hidden]{display:none}
+#practice strong{grid-column:1/-1;color:var(--cyan);font-size:12px;letter-spacing:.015em}
+#practice button{font-size:12px;font-weight:600;padding:7px 2px;display:grid;gap:3px}
+#practice span{font-size:11px;color:var(--muted);font-weight:700;font-variant-numeric:tabular-nums}
+#practice span.loss{color:#ffbb99}
+#practice span.gain{color:#c6ff9e}
+#launch{background:linear-gradient(0deg,#13122870,#131228ed 42%,#131228ed 58%,#13122870)}
+#launch p{font-size:13px;line-height:1.35;color:#eee9ff}
+#launch b{font-variant-numeric:tabular-nums}
+#launch button:hover:not(:disabled){border-color:var(--cyan)}
+#launch :is(#go,#course){font-size:14px;white-space:nowrap}
+#clock{color:#e4ddff}
+@media(max-width:470px){#launch{padding:9px}#chooser{gap:7px}#launch :is(#go,#course){font-size:13px;padding:11px 12px}.intro h1{font-size:clamp(22px,6vw,29px)}#best{font-size:11px}.intro p{font-size:11px;max-width:38ch}}
+@media(max-height:610px){#launch{gap:7px;padding:5px 10px}.launch b{font-size:22px}#launch p{font-size:11px;max-width:46ch}#practice{padding:6px}#practice button{padding:3px}#practice strong{font-size:11px}#launch :is(#go,#course){padding:6px 11px;font-size:12px}#launch{align-content:safe center;overflow:auto}}
+@media(max-height:460px){main{gap:4px;grid-template-rows:auto minmax(0,1fr) auto auto}.intro{display:none}#launch{grid-template-columns:minmax(128px, .9fr) minmax(200px,1fr);padding:5px 16px;column-gap:8px}#practice{grid-column:2;grid-row:1/4}#launch:has(#practice[hidden]){grid-template-columns:1fr}#launch p{max-width:42ch}.stage-head{font-size:10px}.footer{min-height:18px}.controls button{min-height:30px}.controls small{display:none}#cue{font-size:11px}}
 </style>
 </head>
 <body>
@@ -71,11 +89,12 @@ button:disabled{cursor:default;opacity:.42}
   </section>
   <section class="stage" aria-label="Three-stage marble race track">
     <canvas id="track" aria-hidden="true"></canvas>
-    <div class="stage-head"><span>You · Lime</span><span id="clock">3 gates · 2 bots</span></div>
+    <div class="stage-head"><span id="line">Day line · You in lime</span><span id="clock">3 gates · 2 bots</span></div>
     <div id="launch" class="launch">
       <b id="result">Catch the lift</b>
-      <p id="result-note">The shortcut saves time when the lift is ready. Take the outside chute when it’s away.</p>
-      <button id="go" class="primary" type="button">Start race</button>
+      <p id="result-note">Tap Shortcut if you’ll meet the lift. Stay outside if it will be gone. Beat both bots to win.</p>
+      <div id="chooser"><button id="go" class="primary" type="button">Start race</button><button id="course" type="button" hidden>Night line</button></div>
+      <div id="practice" hidden><strong>Practice launcher · Retry a gate</strong><button data-gate="0">Gate 1<span></span></button><button data-gate="1">Gate 2<span></span></button><button data-gate="2">Gate 3<span></span></button></div>
     </div>
   </section>
   <section class="control-block" aria-label="Gate controls">
@@ -108,13 +127,17 @@ const stages = [
   { approach: 2150, phase: 8150 },
   { approach: 2100, phase: 10400 }
 ];
-const rivals = [
-  { color: '#70baff', delay: 90, routes: [false, true, false] },
-  { color: '#ffac79', delay: 230, routes: [false, false, true] }
+const courses = [
+  {name:'Day line',phases:[2440,8150,10400],lead:[true,false,true],other:[true,false,false]},
+  {name:'Night line',phases:[1000,6900,10700],lead:[false,true,true],other:[false,true,false]}
 ];
+const board = byId('practice'), nextLine = byId('course');
+const records = courses.map(()=>({best:Infinity,recent:null}));
+let lineIndex=0, training=null, ghost=null;
+const stamp = ms => (ms/1000).toFixed(2)+'s';
 const routeNames = { caught:'Lift caught', missed:'Lift missed', outside:'Outside' };
 let width = 760, height = 490;
-let startTime = 0, elapsed = 0, best = Infinity;
+let startTime = 0, elapsed = 0;
 let selected = false, playing = false, lastCue = '';
 let racers = [];
 
@@ -125,14 +148,21 @@ const liftReady = (index, arrival) => liftPhase(index, arrival + 600) < 1350;
 function newRace() {
   racers = [
     { color:'#bbff75', delay:0, routes:null },
-    ...rivals
+    {color:'#70baff',delay:350,routes:courses[lineIndex].lead},
+    {color:'#ffac79',delay:90,routes:courses[lineIndex].other}
   ].map(racer => ({
     ...racer, index:0, entry:racer.delay, fork:null, finish:Infinity, history:[]
   }));
 }
 
 function start() {
+  training=null;
+  ghost=null;
+  const line=courses[lineIndex];
+  stages.forEach((s,i)=>s.phase=line.phases[i]);
   newRace();
+  byId('line').textContent=line.name+' · You in lime';
+  bestLabel.textContent='Best '+(records[lineIndex].recent?stamp(records[lineIndex].best):'—');
   startTime = performance.now();
   elapsed = 0;
   playing = true;
@@ -165,7 +195,7 @@ function moveRacer(racer, now) {
     if (!racer.fork) {
       const usesLift = racer.routes ? racer.routes[racer.index] : selected;
       const outcome = usesLift ? (liftReady(racer.index, gate) ? 'caught' : 'missed') : 'outside';
-      const duration = { caught:1300, missed:3450, outside:2400 }[outcome];
+      const duration = durationOf(outcome);
       racer.fork = { gate, outcome, end:gate + duration };
       racer.history.push(outcome);
     }
@@ -180,34 +210,74 @@ function moveRacer(racer, now) {
 
 function syncInfo() {
   const player = racers[0];
-  const message = player.index === stages.length ? 'Across the line' :
+  const message = training && player.index<training.index+1 && !player.fork ?
+    'Gate '+(training.index+1)+' · Try the other lane against your ghost.' : player.index === stages.length ? 'Across the line' :
     player.fork ? routeNames[player.fork.outcome] + ' · next gate ahead' :
-    'Gate ' + (player.index + 1) + ' · lift ' +
-      (liftReady(player.index, player.entry + stages[player.index].approach) ? 'ready on arrival' : 'away on arrival');
+    'Gate ' + (player.index + 1) + ' · ' +
+      (lineIndex===0 ? (liftReady(player.index, player.entry + stages[player.index].approach) ? 'The lift will be there.' : 'The lift will be away.') : 'Take the shortcut if the dot lands in green.');
   if (message !== lastCue) {
     lastCue = message;
     cue.textContent = message;
     syncButtons();
   }
-  const written = player.history.map(value => routeNames[value]).join(' · ');
+  const written = player.history.slice(training?training.index:0).map(value => routeNames[value]).join(' · ');
   if (written && splits.textContent !== written) splits.textContent = written;
-  clock.textContent = '2 bots · ' + (Math.min(elapsed, player.finish) / 1000).toFixed(1) + 's';
+  clock.textContent = training ? 'Practice · No record' : '2 bots · ' + (Math.min(elapsed, player.finish) / 1000).toFixed(1) + 's';
 }
 
-function endRace() {
-  playing = false;
-  const player = racers[0];
-  const place = racers.filter(racer => racer.finish < player.finish).length + 1;
-  const time = (player.finish / 1000).toFixed(1) + 's';
-  const improved = player.finish < best;
-  best = Math.min(best, player.finish);
-  bestLabel.textContent = 'Best ' + (best / 1000).toFixed(1) + 's';
-  result.textContent = ['1st','2nd','3rd'][place-1] + ' · ' + time;
-  note.textContent = improved ? 'New best. Can you beat your next split?' : 'Same track. Try a different chute at a fork.';
-  go.textContent = 'Race again';
-  launch.hidden = false;
+const durationOf = result => ({caught:1300,missed:3450,outside:2400})[result];
+function finishPanel() {
+  board.hidden=false;
+  const lap=records[lineIndex].recent;
+  board.querySelectorAll('button').forEach((el,i)=>{
+    const delta=durationOf(lap[i])-2400, tag=el.querySelector('span');
+    tag.textContent=delta===0?'Outside':(delta>0?'+':'−')+stamp(Math.abs(delta));
+    tag.className=delta===0?'':delta>0?'loss':'gain';
+    el.setAttribute('aria-label','Practice gate '+(i+1)+' · '+routeNames[lap[i]]);
+  });
+  go.textContent='Race again';
+  nextLine.hidden=false;
+  nextLine.textContent=courses[1-lineIndex].name+' →';
+  launch.hidden=false;
   syncButtons();
 }
+function endRace() {
+  playing=false;
+  const player=racers[0],saved=records[lineIndex];
+  const place=racers.filter(r=>r.finish<player.finish).length+1;
+  const improved=player.finish<saved.best;
+  saved.best=Math.min(saved.best,player.finish);
+  saved.recent=[...player.history];
+  bestLabel.textContent='Best '+stamp(saved.best);
+  result.textContent=['1st','2nd','3rd'][place-1]+' · '+stamp(player.finish);
+  note.textContent=(place===1?(improved?'New best! ':'You won! '):'')+'Practise one gate against your last run or switch to a new lift schedule.';
+  cue.textContent='Gate times compare your last route with the outside lane.';
+  finishPanel();
+}
+function practise(i) {
+  const lap=records[lineIndex].recent;
+  if(!lap||playing)return;
+  start();
+  const entry=lap.slice(0,i).reduce((t,r,k)=>t+stages[k].approach+durationOf(r),0);
+  const player=racers[0];
+  Object.assign(player,{index:i,entry,history:lap.slice(0,i)});
+  training={index:i,entry,expected:durationOf(lap[i])};
+  ghost={...player,color:'#8af5ec',routes:lap.map(v=>v!=='outside'),history:[...player.history]};
+  elapsed=entry; startTime-=entry;
+  byId('line').textContent='Lime vs last run';
+  syncInfo();
+  shortcut.focus({preventScroll:true});
+}
+function finishPractice() {
+  playing=false;
+  const i=training.index,actual=racers[0].history[i],delta=durationOf(actual)-training.expected;
+  result.textContent=delta===0?'Same time':(Math.abs(delta)/1000).toFixed(2)+' s '+(delta<0?'faster':'slower');
+  note.textContent='Gate '+(i+1)+' · '+routeNames[actual]+'. '+(delta<0?'Use that lane in your next race.':delta>0?'Your last route was quicker.':'Try the other lane to compare.')+' Practice keeps your best time.';
+  cue.textContent='Try another gate or put the whole run together.';
+  finishPanel();
+}
+board.querySelectorAll('button').forEach(el=>el.onclick=()=>practise(Number(el.dataset.gate)));
+nextLine.onclick=()=>{lineIndex=1-lineIndex;start();};
 
 function resize() {
   const box = canvas.getBoundingClientRect();
@@ -272,7 +342,7 @@ function label(value,x,y,color,size=11,align='left') {
 
 function drawCourse(now) {
   const gradient = ctx.createLinearGradient(0,0,width,height);
-  gradient.addColorStop(0,'#262145');
+  gradient.addColorStop(0,lineIndex?'#163557':'#262145');
   gradient.addColorStop(1,'#14142a');
   ctx.fillStyle = gradient;
   ctx.fillRect(0,0,width,height);
@@ -324,6 +394,21 @@ function drawCourse(now) {
       const meterX = width-22-meterWidth;
       rounded(meterX,base-g.band*.38-5,meterWidth,4,2,'#64577e');
       if (remain > 0) rounded(meterX,base-g.band*.38-5,meterWidth*remain,4,2,'#c2fb84');
+    }
+    if(current && !player.fork){
+      const barW=Math.min(width*.31,170), cx=width/2, ly=base-g.band*.36;
+      const depart=liftPhase(i,player.entry+stages[i].approach+600);
+      rounded(cx-barW/2,ly-4,barW,8,4,'#171529');
+      rounded(cx-barW/2,ly-4,barW*1350/4200,8,4,'#79d465');
+      const land=cx-barW/2+barW*depart/4200;
+      ctx.beginPath();ctx.arc(land,ly,4,0,Math.PI*2);
+      ctx.fillStyle='white';ctx.fill();ctx.strokeStyle='#191634';ctx.lineWidth=1.6;ctx.stroke();
+      if(training){
+        const [x,y]=trackPoint(g,0);
+        ctx.save();ctx.translate(x,y);ctx.scale(g.side,1);
+        for(let j=0;j<4;j++)stroke([[-16+j*4,4],[-14+j*4,-9],[-12+j*4,4]],'#7ef6eb',2);
+        rounded(-21,-12,5,20,2,'#ffa86d');ctx.restore();
+      }
     }
     if (g.band > 85) {
       const [outsideX,outsideY] = trackPoint(g,.65,1);
@@ -420,12 +505,24 @@ function marble(racer,index,now) {
 function frame(now) {
   if (playing) {
     elapsed = now-startTime;
-    racers.forEach(racer => moveRacer(racer,elapsed));
-    syncInfo();
-    if (racers.every(racer => Number.isFinite(racer.finish))) endRace();
+    if(training){
+      const end=training.entry+stages[training.index].approach;
+      moveRacer(racers[0],Math.min(elapsed,end+3449));
+      moveRacer(ghost,Math.min(elapsed,end+training.expected));
+      syncInfo();
+      if(racers[0].history.length>training.index && elapsed>=end+durationOf(racers[0].history[training.index]))finishPractice();
+    } else {
+      racers.forEach(racer=>moveRacer(racer,elapsed));
+      syncInfo();
+      if(racers.every(racer=>Number.isFinite(racer.finish)))endRace();
+    }
   }
   drawCourse(playing ? elapsed : now*.55);
-  for (let i=racers.length-1;i>=0;i--) marble(racers[i],i,elapsed);
+  if(training){
+    ctx.save();ctx.globalAlpha=.62;
+    marble(ghost,2,Math.min(elapsed,training.entry+stages[training.index].approach+training.expected));
+    ctx.restore();marble(racers[0],0,elapsed);
+  }else for (let i=racers.length-1;i>=0;i--) marble(racers[i],i,elapsed);
   requestAnimationFrame(frame);
 }
 

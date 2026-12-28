@@ -52,12 +52,38 @@ button:disabled{opacity:.58;cursor:default;transform:none}
  .signal{padding:4px 6px;font-size:.65rem}
  .overlay{padding:2px 4px 5px}
 }
+#rig{display:flex;align-items:center;gap:8px;margin-top:12px;flex-wrap:wrap}
+#rig button{background:#fff9e9;border-color:#bcb8a4;color:#385653;box-shadow:none;display:flex;align-items:center;justify-content:center;gap:8px;min-height:42px}
+#rig svg{width:32px;height:24px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+#rig button[aria-pressed=true]{background:#174840;color:#fff4cb;border-color:#174840}
+#rig button[aria-pressed=true] svg{color:#ffdb70}
+#rig label{display:flex;align-items:center;gap:5px;font-size:.76rem;font-weight:800;cursor:pointer}
+#ghost{accent-color:#0a746b;width:17px;height:17px;margin:0}
+@media(max-width:650px){#rig{margin-top:9px;gap:6px}#rig button{flex:1;font-size:.78rem;padding:5px;gap:5px}#rig svg{width:26px}#rig label{font-size:.72rem}#rig button:disabled{opacity:.76}}
+@media(max-height:610px){canvas{max-height:43vh}.controls{margin-top:8px;gap:6px}.buttons button{min-height:38px}#rig button{min-height:35px}#rig svg{height:18px}header{margin-bottom:3px}h1{font-size:1.5rem;margin-bottom:6px}}
+@media(max-height:460px) and (min-width:575px){main{display:grid;grid-template-columns:1.65fr 1fr;column-gap:12px;row-gap:6px;padding:6px 12px;align-items:center}main header{grid-column:1/-1;margin:0}h1{font-size:1.3rem;margin:0}canvas{max-height:68vh}.board{grid-row:2/5;grid-column:1;padding:5px}.controls{align-self:start;display:grid;grid-template-columns:1fr}.buttons{justify-content:flex-start}.status h2{font-size:1rem}#rig{margin-top:0;gap:7px}#rig button{padding:4px 7px;font-size:12px}#rig svg{width:21px}.key{display:none}#rig label{font-size:.71rem}.overlay{padding:2px 2px 5px}}
+#extras{display:grid;gap:7px;margin-bottom:10px}
+#extras>div{display:flex;gap:6px;align-items:center;justify-content:space-between}
+#extras b{font-size:.88rem}#reuses{font-size:.78rem;font-weight:700}
+#extras button{flex:1;box-shadow:none;padding:5px 7px;min-height:37px;border-color:#73998e;color:#1f4f44;background:#f4f7e8;font-size:.79rem}
+#extras button[aria-pressed=true]{background:#15594f;color:white}
+#extras #pin{background:#ffca50;color:#302010;border-color:#ba8f40}
+main.album h1{font-size:1.6rem}
+main.album canvas{max-height:48vh}
+main.album .controls{gap:7px}
+@media(max-width:650px){#extras button{font-size:11px;padding:6px 4px}main.album canvas{max-height:41vh}main.album #rig{gap:4px}main.album #rig button{min-height:37px}main.album .controls{margin-top:9px}main.album #hint{font-size:12px}main.album h1{font-size:1.4rem;margin:2px 0 6px}}
+@media(max-height:635px){main.album{padding-top:5px;padding-bottom:6px}main.album #extras{gap:5px;margin-bottom:7px}main.album header{margin-bottom:0}main.album #rig{margin-top:5px}main.album #extras button{min-height:33px}main.album canvas{max-height:37vh}main.album h1{font-size:1.2rem}main.album h2{font-size:1rem}main.album #rig label{font-size:.65rem}}
+@media(max-height:460px) and (min-width:575px){main.album{grid-template-columns:1.4fr 1fr}main.album canvas{max-height:65vh}main.album h1{display:none}main.album #extras{margin-bottom:0}main.album #extras button{font-size:10px}main.album #reuses{font-size:11px}main.album #rig{margin-top:0}main.album #hint{font-size:11px}main.album .controls{margin-top:0}main.album #extras b{font-size:12px}}
 </style>
 </head>
 <body>
 <main>
 <header><span class="brand">Play Shelf</span><a href="../index.html#idea/b061">Back to the idea</a></header>
 <h1>Eject the Driver!</h1>
+<section id="extras" hidden aria-label="Free stunt album preview">
+  <div><b>Stunt album · Free trial</b><span id="reuses">Pinned runs used 0</span></div>
+  <div><button id="bank">Far bank</button><button id="tower">Tower</button><button id="pin" hidden>Pin run</button><button id="usepin" aria-pressed="false" disabled>Use pin</button></div>
+</section>
 <section class="board" aria-label="Bell course">
   <div class="overlay">
     <span class="label" id="card">Card 1 · Stock seat</span>
@@ -65,6 +91,11 @@ button:disabled{opacity:.58;cursor:default;transform:none}
   </div>
   <canvas id="track" tabindex="0" aria-label="Rolling toy cart. Tap to eject the driver. Ring both bells."></canvas>
 </section>
+<div id="rig" role="group" aria-label="Spring seat angle" hidden>
+  <button id="high" aria-pressed="true"><svg viewBox="0 0 36 24" aria-hidden="true"><path d="M3 21Q12 -15 28 11M23 11L28 11L29 5"/></svg>High</button>
+  <button id="long" aria-pressed="false"><svg viewBox="0 0 36 24" aria-hidden="true"><path d="M2 20Q15 2 33 16M26 18L33 16L31 9"/></svg>Long</button>
+  <label id="trace" hidden><input type="checkbox" id="ghost" checked>Last paths</label>
+</div>
 <div class="controls">
   <div class="status" aria-live="polite">
     <h2 id="status">One jump. Two bells.</h2>
@@ -82,7 +113,9 @@ button:disabled{opacity:.58;cursor:default;transform:none}
 const W=800, H=450, LIP=316;
 const cards=[
   {driver:{x:470,y:174}, cart:{x:510,y:320}, label:'Stock seat', launch:-314, forward:204},
-  {driver:{x:472,y:125}, cart:{x:519,y:327}, label:'Spring seat', launch:-374, forward:188}
+  {driver:{x:472,y:125}, cart:{x:519,y:327}, label:'Spring seat', launch:-374, forward:188},
+  {driver:{x:707,y:290}, cart:{x:578,y:340}, label:'Far bank', launch:-374, forward:188},
+  {driver:{x:448,y:118}, cart:{x:500,y:316}, label:'High tower', launch:-374, forward:188}
 ];
 const main=document.querySelector('main');
 const get=id=>document.getElementById(id);
@@ -91,7 +124,8 @@ const ctx=track.getContext('2d');
 const scenery=document.createElement('canvas');
 scenery.width=W; scenery.height=H;
 const bg=scenery.getContext('2d');
-let sx=1, sy=1, state, time=0, previous=0;
+let sx=1, sy=1, state, time=0, previous=0, carried=0;
+const TICK=1/240;
 const random=n=>((Math.sin(n*87.73+42)*41743.625)%1+1)%1;
 const grade=x=>240+(x-80)*.28-7*Math.exp(-((x-LIP)**2)/370);
 const speed=x=>155+(x-100)*.154;
@@ -190,11 +224,49 @@ function makeScenery() {
     path(bg,[[x,grade(x)-7],[x+5,grade(x)+2]],'#f8ce65',3.4);
   }
 }
+const trying=location.hash==='#extras',album={};
+let reuses=0,usingPin=false;
+function albumUI(){
+  if(!trying)return;
+  const idle=state.phase==='setup'||state.phase==='result';
+  for(const [id,i]of [['bank',2],['tower',3]]){
+    const b=get(id);
+    b.disabled=!idle;
+    b.setAttribute('aria-pressed',String(state.index===i));
+    b.textContent=(i===2?'Far bank':'Tower')+(album[i]?' ★':'');
+  }
+  const ref=album[state.index],same=ref&&ref.owner===state.cart;
+  const pin=get('pin'),use=get('usepin');
+  pin.hidden=state.phase!=='result'||!!state.rollOff;
+  pin.disabled=Boolean(same);
+  pin.textContent=same?'Pinned':ref?'Replace pin':'Pin run';
+  use.hidden=state.phase!=='setup';use.disabled=!ref;
+  use.setAttribute('aria-pressed',String(usingPin));
+  use.textContent=usingPin?'Pin on':'Use pin';
+  get('reuses').textContent='Pinned runs used '+reuses;
+  if(state.phase==='setup'){
+    get('hint').textContent=usingPin?'Showing your pinned '+ref.profile+' arc. A new launch keeps this pin.':ref?'Use pin to compare with your saved launch. Last paths stays free.':'Roll and eject, then pin either a miss or a hit. Pins last until you leave.';
+    if(usingPin)get('trace').hidden=true;
+  }
+  if(same)get('hint').textContent='Pinned for this card. Retry and choose Use pin to line up both paths.';
+}
+get('usepin').onclick=()=>{
+  if(!album[state.index]||state.phase!=='setup')return;
+  usingPin=!usingPin;publish();
+};
+get('pin').onclick=()=>{
+  if(state.phase!=='result'||state.rollOff)return;
+  album[state.index]={cart:[...state.cart.trail],driver:[...state.driver.trail],release:state.release,profile:state.profile,owner:state.cart};
+  publish();
+};
+get('bank').onclick=()=>start(2);
+get('tower').onclick=()=>start(3);
+if(trying){get('extras').hidden=false;main.classList.add('album');}
 function publish() {
   const card=cards[state.index];
   Object.assign(main.dataset,{
     phase:state.phase, x:Math.round(state.cart.x), cart:Number(state.hit.cart), release:state.release===null?'' : Math.round(state.release),
-    driver:Number(state.hit.driver), card:state.index+1, seat:state.index?'spring':'stock'
+    driver:Number(state.hit.driver), card:state.index+1, seat:state.index?'spring':'stock',profile:state.profile
   });
   get('card').textContent='Card '+(state.index+1)+' · '+card.label;
   for(const name of ['cart','driver']) {
@@ -203,25 +275,53 @@ function publish() {
     chip.textContent=(hit?'✓ ':miss?'× ':'○ ')+(name==='cart'?'Cart bell':'Sky bell');
   }
   const both=state.hit.cart&&state.hit.driver;
-  get('launch').disabled=state.phase!=='roll';
-  get('launch').hidden=state.phase==='result';
-  get('next').hidden=!(state.phase==='result' && both && state.index===0);
-  get('retry').textContent='Retry';
-  if(state.phase==='roll'){
-    get('status').textContent=state.index?'Reach the higher bell':'One jump. Two bells.';
-    get('hint').textContent=state.index?'The Spring Seat kicks higher. Tap on the striped bump.':'Tap Eject as the wheels reach the striped bump.';
-  }else if(state.phase==='air'){
-    get('status').textContent='Split!';
-    get('hint').textContent='The cart and the driver each have a bell.';
-  }else{
-    get('status').textContent=both?(state.index?'High pair cleared!':'Both bells! Spring Seat earned.'):state.hit.cart?'Cart rang. Driver missed.':state.hit.driver?'Driver rang. Cart missed.':'Both bells missed.';
-    get('hint').textContent=both?(state.index?'Retry for another clean pair.':'Try the Spring Seat on a higher sky bell.'):state.release<LIP-14?'You jumped early. Try nearer the stripes.':state.release>LIP+15?'You jumped late. Try nearer the stripes.':'Small timing changes send both arcs somewhere new.';
+  const setup=state.phase==='setup',result=state.phase==='result',last=state.index===cards.length-1;
+  get('rig').hidden=state.index<2;
+  for(const id of ['high','long']){
+    get(id).setAttribute('aria-pressed',String(state.profile===id));
+    get(id).disabled=!setup;
   }
+  get('trace').hidden=!state.trace;
+  get('launch').disabled=state.phase==='air';
+  get('launch').hidden=result;
+  get('launch').firstChild.nodeValue=setup?'Roll cart ':'Eject ';
+  get('launch').setAttribute('aria-label',setup?'Roll cart':'Eject');
+  get('retry').hidden=setup;
+  get('next').hidden=!(result&&both);
+  get('next').textContent=last?'New run ↺':'Next card ↗';
+  let title,hint;
+  if(setup){
+    title=state.profile==='high'?'High arc ready':'Long arc ready';
+    hint=state.trace?'Dotted paths show your last try. Change the seat or the timing.':'Pick the seat angle for these bells. Roll, then tap to eject.';
+  }else if(state.phase==='roll'){
+    title=state.index===0?'One jump. Two bells.':state.index===1?'Reach the higher bell':(state.profile==='high'?'High':'Long')+' arc · Tap to eject';
+    hint=state.index<2?(state.index?'The spring kicks higher. Eject on the striped bump.':'Tap Eject as the wheels reach the striped bump.'):'Eject on the stripes for height or near the end for distance.';
+  }else if(state.phase==='air'){
+    title='Split!';
+    hint='The cart and driver each have a bell.';
+  }else if(both){
+    title=['Both bells! Spring Seat earned.','Angle control unlocked!','Far pair cleared!','Four pairs cleared!'][state.index];
+    hint=['Try the Spring Seat on a higher bell.','Tip the seat forward to trade height for distance.','The next pair hangs high over the hill.','Use the same cart to try a different release.'][state.index];
+  }else{
+    title=state.hit.cart?'Cart rang. Driver missed.':state.hit.driver?'Driver rang. Cart missed.':'Both bells missed.';
+    if(state.rollOff)hint='The cart left the rails. Tap Eject before the end.';
+    else if(state.index===2 && state.profile==='high')hint='The driver fell short. Tilt the seat forward for distance.';
+    else if(state.index===3 && state.profile==='long')hint='The driver flew under the bell. Try a steeper angle.';
+    else if(state.index===2)hint='Let the cart roll past the stripes, almost to the end.';
+    else hint=state.release<LIP?'Too early. Wait until the wheels reach the stripes.':'Too late. Eject as the wheels reach the stripes.';
+  }
+  get('status').textContent=title;get('hint').textContent=hint;
+  if(trying&&last)get('next').textContent='Far bank ↺';
+  albumUI();
 }
 function start(index=0) {
-  const x=88;
+  const x=88,repeat=state?.index===index;
+  const trace=repeat&&index>=2&&state.release!==null&&!state.rollOff?
+    {cart:[...state.cart.trail],driver:[...state.driver.trail],release:state.release}:(repeat?state.trace:null);
+  const profile=index<1?'stock':index===1?'high':state?.profile||'high';
+  carried=0;usingPin=false;
   state={
-    index, phase:'roll', age:0, release:null, particles:[],
+    index, phase:index>=2?'setup':'roll',trace,profile, age:0, release:null, particles:[],
     cart:{x,y:grade(x)-14,angle:.275,vx:0,vy:0,trail:[]},
     driver:{x,y:grade(x)-48,angle:0,vx:0,vy:0,trail:[]},
     hit:{cart:false,driver:false}, flash:{cart:0,driver:0}, lastTrace:0
@@ -231,10 +331,11 @@ function start(index=0) {
 function launch(forceRollOff=false) {
   if(state.phase!=='roll') return;
   const {cart,driver,index}=state;
-  const spec=cards[index], onLip=Math.exp(-((cart.x-LIP)**2)/1340);
+  const spec=state.profile==='long'?{forward:340,launch:-308}:cards[index], onLip=Math.exp(-((cart.x-LIP)**2)/1340);
   const v=speed(cart.x);
+  if(trying&&usingPin&&!forceRollOff)reuses++;
   state.phase='air';
-  state.release=cart.x;
+  state.release=cart.x;state.rollOff=forceRollOff;
   cart.vx=v;
   cart.vy=forceRollOff?65:-60-onLip*59;
   driver.vx=forceRollOff?v:spec.forward+(cart.x-LIP)*.22;
@@ -357,7 +458,14 @@ function drawCart(b) {
   path(ctx,[[-21,-9],[8,-9],[10,-5],[-19,-5]],'#1a5a82');
   path(ctx,[[14,-11],[23,-7],[21,-5],[12,-9]],'#f4e7a7');
   if(state.index) {
-    path(ctx,[[-9,-8],[-12,-11],[-4,-13],[-11,-15],[-4,-18]],'#faad61',2.5);
+    const boost=state.phase==='air'||state.phase==='result';
+    ctx.save();ctx.translate(-12,-9);ctx.rotate(state.profile==='long'?.93:.08);
+    const ladder=boost?5:2.6;
+    const coils=Array.from({length:7},(_,i)=>[i%2?6:-6,-i*ladder]);
+    path(ctx,coils,'#683c33',5.4);path(ctx,coils,'#ffc545',3.1);
+    path(ctx,[[-11,-6*ladder],[10,-6*ladder]],'#8d3525',6);
+    path(ctx,[[-11,-6*ladder-2],[10,-6*ladder-2]],'#ff7850',3.3);
+    ctx.restore();
   }
   ctx.restore();
 }
@@ -397,7 +505,7 @@ function trajectory(name) {
 }
 function drawCue() {
   if(state.phase!=='roll') return;
-  const x=LIP,y=grade(x)-56;
+  const x=state.index===2?418:LIP,y=grade(x)-56;
   const ease=.5+.5*Math.sin(time*8);
   path(ctx,[[x-8,y+ease*5],[x,y+9+ease*5],[x+8,y+ease*5]],'#183c3c',4.6);
   path(ctx,[[x-8,y+ease*5],[x,y+9+ease*5],[x+8,y+ease*5]],'#fff1aa',2.4);
@@ -405,6 +513,13 @@ function drawCue() {
 function draw() {
   ctx.setTransform(sx,0,0,sy,0,0);
   ctx.drawImage(scenery,0,0);
+  const shadow=trying&&usingPin?album[state.index]:get('ghost').checked?state.trace:null;
+  if(shadow){
+    ctx.save();ctx.setLineDash([3.5,7]);ctx.globalAlpha=.78;
+    for(const key of ['cart','driver'])path(ctx,shadow[key],key==='cart'?'#1b3864':'#943659',3.5);
+    ctx.setLineDash([]);const x=shadow.release;
+    path(ctx,[[x,grade(x)-34],[x,grade(x)+6]],'#943659',3);ctx.restore();
+  }
   trajectory('cart');trajectory('driver');
   bell('cart');bell('driver');drawCue();
   drawCart(state.cart);drawDriver(state.driver);
@@ -422,24 +537,27 @@ function resize() {
   draw();
 }
 function frame(now) {
-  const dt=previous?Math.min((now-previous)/1000,.026):0;
+  const dt=previous?Math.min(Math.max((now-previous)/1000,0),.15):0;
   previous=now;
   time=now/1000;
-  update(dt);
+  carried+=dt;
+  while(carried+1e-10>=TICK){update(TICK);carried-=TICK;}
   draw();
   requestAnimationFrame(frame);
 }
 function act() {
-  if(state.phase==='roll') launch();
+  if(state.phase==='setup'){state.phase='roll';publish();}
+  else if(state.phase==='roll') launch();
   else if(state.phase==='result') start(state.index);
 }
-get('launch').addEventListener('click',()=>launch());
+get('launch').addEventListener('click',act);
+for(const id of ['high','long'])get(id).onclick=()=>{if(state.phase==='setup'){state.profile=id;publish();}};
 get('retry').addEventListener('click',()=>{
   start(state.index);
   track.focus({preventScroll:true});
 });
 get('next').addEventListener('click',()=>{
-  start(1);
+  start(trying&&state.index===3?2:(state.index+1)%cards.length);
   track.focus({preventScroll:true});
 });
 track.addEventListener('pointerdown',e=>{if(e.isPrimary && e.button===0)act();});
@@ -449,7 +567,7 @@ window.addEventListener('keydown',e=>{
   if(e.key.toLowerCase()==='r') start(state.index);
 });
 makeScenery();
-start();
+start(trying?2:0);
 new ResizeObserver(resize).observe(track);
 requestAnimationFrame(frame);
 </script>

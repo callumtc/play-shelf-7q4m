@@ -30,6 +30,39 @@ button{min-height:41px;padding:7px 11px;border-radius:8px;border:1px solid #246a
 button.secondary{background:#172b3a;color:#ebf7f8;border-color:#4e7181}
 :focus-visible{outline:3px solid #fff;outline-offset:2px}
 [hidden]{display:none!important}
+#rack{position:absolute;inset:auto 3% 4%;border:1px solid #549891;border-radius:14px;background:linear-gradient(145deg,#0c2a35fa,#071422fc);padding:12px;box-shadow:0 9px 20px #02152080;display:grid;gap:9px}
+.racktop,.rackend,#balls{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.racktop b{font-size:15px;letter-spacing:-.02em;color:#90ffdc}
+#picknote,#legend{font-size:12px;color:#d9e8ec;margin:0}
+#balls button{position:relative;flex:1;min-width:0;background:#132f42;color:#dbf9ff;border-color:#45728b;display:grid;justify-items:center;gap:4px;padding:7px 0;font-size:11px}
+#balls svg{display:block;width:46px;height:34px;overflow:visible}
+#balls button[aria-pressed=true]{color:#96ffca;background:#123d3a;border-color:#77efbd}
+#balls button[data-slot]::before{content:attr(data-slot);position:absolute;left:3px;top:3px;color:#173239;background:#86f6c2;font-size:11px;width:16px;height:16px;line-height:16px;border-radius:50%}
+#balls button:disabled,#tryset:disabled{opacity:.52;cursor:default}
+#rack button,#send{min-height:37px}
+#rack #clearset{background:none;border:none;min-height:26px;font-size:12px;color:#ecf5fc;padding:0 4px;text-decoration:underline}
+.rackend{justify-content:flex-start}
+.rackend button,#send{font-size:12px;padding:7px 11px}
+#send{display:inline-flex;align-items:center;font-weight:700}
+#fallback{width:100%;font-size:12px;background:#132e38;color:#a5ffe6;min-height:27px}
+#feedback{max-width:96%;text-overflow:ellipsis;overflow:hidden}
+#guide{min-height:2.8em}
+#accept{background:#ffe498;border-color:#ffd878}
+button{touch-action:manipulation}
+@media(max-width:455px){.controls button{font-size:12px;min-height:38px;padding:7px 9px}#rack{padding:9px;gap:6px}#picknote{font-size:11px}.racktop b{font-size:13px}#balls{gap:4px}#balls svg{width:39px;height:29px}#balls button{font-size:10px}.rackend{gap:4px}.rackend button,#send{font-size:11px;padding:6px 8px}}
+@media(max-width:358px),(max-height:660px){main{padding:5px 10px}h1{margin:6px 0 4px;font-size:1.28rem}#mode{margin-bottom:4px;font-size:11px}.score{padding:4px 8px;min-height:28px}#guide{font-size:11px;margin:6px 0 5px}.controls button{font-size:11px;min-height:35px;padding:5px 8px}#feedback{font-size:14px}#rack{gap:5px;padding:7px}#rack #clearset{min-height:23px}#rack button,#send{min-height:33px}}
+@media(max-height:480px) and (min-width:598px){main{display:grid;height:100dvh;width:min(100%,940px);padding:7px 12px;grid-template-columns:minmax(310px,1.5fr) 1fr;grid-template-rows:auto auto auto auto auto 1fr;gap:6px 12px}header,h1,#mode,.score,#guide,.controls{grid-column:2;align-self:start;margin:0}header{grid-row:1}.arena{grid-column:1;grid-row:1/7}canvas{height:100%;min-height:0}.controls{align-self:start}.controls button{font-size:12px;min-height:33px;padding:6px 8px}#rack{padding:7px;gap:5px}.racktop b{font-size:13px}#balls svg{height:27px}#guide{margin:0}}
+#extras{background:#122530;border:1px solid #2c5864;border-radius:12px;display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-bottom:8px;padding:8px}
+#extras .kitHeader{grid-column:1/-1;display:flex;justify-content:space-between;color:#9feedf;font-size:12px}
+#extras button{border-color:#3d596b;background:#13202f;color:#cddaea;min-height:36px;font-size:13px;padding:5px;border-radius:9px;display:flex;align-items:center;justify-content:center;gap:7px}
+#extras button:disabled{cursor:default}
+#extras button[aria-pressed=true]{background:#29444a;color:#ecfff7;border-color:#83ecd9}
+#extras button i{display:inline-block;width:16px;height:15px;border-radius:5px 5px 8px 9px;transform:rotate(-14deg);background:linear-gradient(135deg,#fc7 40%,#c53 42%)}
+#extras button#aurora i{background:linear-gradient(135deg,#6fffcf 40%,#9a6bff 42%);box-shadow:0 0 12px #83ecd988}
+main.trial canvas{height:min(48dvh,465px);min-height:180px}
+main.trial #mode{min-height:1.5em;margin-bottom:6px}
+@media(max-height:710px){main.trial canvas{height:43dvh}main.trial #extras{margin-bottom:5px;padding:5px;gap:4px}main.trial #mode{font-size:11px;margin-bottom:4px}main.trial #extras button{min-height:32px}main.trial h1{font-size:20px}}
+@media(max-height:480px) and (min-width:598px){main.trial .arena{grid-row:1/8}main.trial canvas{height:100%}main.trial{grid-template-rows:auto auto auto auto auto auto 1fr}main.trial #extras{grid-column:2;margin:0;padding:4px}main.trial #mode{margin:0}main.trial #guide{font-size:11px}main.trial .kitHeader{font-size:10px}}
 </style>
 </head>
 <body>
@@ -37,14 +70,25 @@ button.secondary{background:#172b3a;color:#ebf7f8;border-color:#4e7181}
 <header><strong>Play Shelf</strong><a href="../index.html#idea/b081">Back to idea</a></header>
 <h1>Penalty Catch Academy</h1>
 <p id="mode">Five shots against a scripted striker</p>
+<section id="extras" aria-label="Preview the keeper kit for free" hidden>
+ <div class="kitHeader"><b>Free kit trial</b><span id="uses">Aurora sets 0</span></div>
+ <button id="house" aria-pressed="true"><i></i>Standard</button><button id="aurora" aria-pressed="false"><i></i>Aurora</button>
+</section>
 <div class="score"><span id="score">0 of 5 saved</span><span id="pips" aria-hidden="true"></span></div>
 <div class="arena">
 <canvas width="480" height="520" aria-label="Penalty practice pitch"></canvas>
 <p id="feedback" role="status">Ready in goal</p>
+<section id="rack" hidden aria-label="Make a three-shot challenge">
+ <div class="racktop"><b>Dipper rack</b><button id="clearset">Clear</button></div>
+ <p id="picknote" role="status">Tap three different shots in your order.</p>
+ <div id="balls"></div>
+ <div class="rackend"><button id="tryset" disabled>Play my set</button><button class="secondary" id="copyset" hidden>Copy link</button><a id="send" target="_blank" rel="noopener noreferrer" hidden>Open set ↗</a></div>
+ <input id="fallback" type="text" readonly hidden aria-label="Challenge link">
+</section>
 </div>
 <p id="guide">Swipe from the gloves toward the ring. Short catches. Long dives. Keys ← ↓ → or Shift to dive.</p>
 <div class="controls">
-<button id="start">Start five shots</button>
+<button id="accept" hidden>Play shared set</button><button id="start">Start five shots</button>
 <button class="secondary" id="practice" hidden>Practice with Dipper</button>
 </div>
 </main>
@@ -71,8 +115,81 @@ const match = [
 const flightTime = 1560;
 const dipReveal = .38;
 const storageKey = 'play-shelf-b081-dipper';
-let ballEarned = false;
-try { ballEarned = localStorage.getItem(storageKey) === 'yes'; } catch {}
+const book={
+ L:{dx:-.12,dy:-.12,type:'dip',name:'Drop left'},R:{...dipper,name:'Drop right'},
+ A:{dx:-.37,dy:-.37,type:'dip',name:'Dive left'},B:{dx:.37,dy:-.37,type:'dip',name:'Dive right'}
+};
+const el=id=>document.getElementById(id);
+const trying=location.hash==='#extras';
+let kit=false,kitSets=0;
+function showKit(wear,finished=false){
+  if(!trying)return;
+  kit=wear;
+  el('aurora').setAttribute('aria-pressed',String(wear));
+  el('house').setAttribute('aria-pressed',String(!wear));
+  el('uses').textContent='Aurora sets '+kitSets;
+  modeLabel.textContent=wear?'Aurora · Clean catches light the net.':finished?'Standard gloves are back. Pick a kit for another set.':'Try Aurora for five shots. All shots stay the same.';
+}
+if(trying){
+  el('extras').hidden=false;document.querySelector('main').classList.add('trial');
+  el('house').onclick=()=>showKit(false);
+  el('aurora').onclick=()=>showKit(true);
+}
+const validSet=code=>/^[LRAB]{3}$/.test(code)&&new Set(code).size===3;
+const received=location.hash.slice(1).match(/^set-([LRAB]{3})$/)?.[1]||'';
+const invited=validSet(received);
+let picks='',ballEarned=false;
+const tipText=el('guide').textContent;
+for(const [id,shot] of Object.entries(book)){
+ const b=document.createElement('button');
+ b.dataset.ball=id;
+ const left=shot.dx<0,wide=Math.abs(shot.dx)>.3;
+ const x=left?(wide?4:16):(wide?56:44), y=wide?11:31;
+ b.innerHTML=`<svg viewBox="0 0 60 40" aria-hidden="true"><path d="M2 36V6H58V36" stroke="#5993a0" stroke-width="1.4" fill="none"/><path d="M30 11 Q${x} -3 ${x} ${y}" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="3 2"/><circle cx="${x}" cy="${y}" r="6" fill="#7af5e6" stroke="#112233"/><path d="M${x} ${y-3}l3 2 -1 3h-4l-1 -3z" fill="#0e4656"/></svg>`+shot.name;
+ b.onclick=()=>{
+  picks=picks.includes(id)?picks.replace(id,''):picks.length<3?picks+id:picks;
+  refreshRack();
+ };
+ el('balls').append(b);
+}
+function refreshRack(){
+ const complete=validSet(picks);
+ for(const b of el('balls').children){
+  const pos=picks.indexOf(b.dataset.ball);
+  b.setAttribute('aria-pressed',String(pos>=0));
+  b.disabled=complete&&pos<0;
+  if(pos<0) delete b.dataset.slot;else b.dataset.slot=pos+1;
+ }
+ el('picknote').textContent=picks?Array.from(picks,k=>book[k].name).join('  →  '):'Tap three different shots in your order.';
+ el('tryset').disabled=!complete;
+ el('send').hidden=!complete;
+ el('copyset').hidden=!complete||!/^https?:$/.test(location.protocol);
+ el('copyset').textContent='Copy link';
+ el('fallback').hidden=true;
+ if(complete){
+  const link=new URL('../index.html',location.href);
+  link.hash='try/b081/set-'+picks;
+  el('send').href=link.href;
+ }else el('send').removeAttribute('href');
+}
+el('clearset').onclick=()=>{picks='';refreshRack();};
+el('tryset').onclick=()=>{if(validSet(picks))begin('set',picks);};
+el('accept').onclick=()=>{if(invited)begin('set',received);};
+el('copyset').onclick=async()=>{
+ if(!validSet(picks))return;
+ const href=el('send').href;
+ try{
+  await navigator.clipboard.writeText(href);
+  if(el('send').href===href){el('copyset').textContent='Copied';el('fallback').hidden=true;}
+ }catch{
+  if(el('send').href!==href)return;
+  el('copyset').textContent='Copy link';
+  const input=el('fallback');
+  input.value=href;input.hidden=false;input.select();
+ }
+};
+refreshRack();
+if(!trying)try { ballEarned = localStorage.getItem(storageKey) === 'yes'; } catch {}
 let sequence = match;
 let mode = 'match';
 let index = 0;
@@ -104,17 +221,26 @@ function updateScore() {
     dot.className = 'pip ' + (outcomes[position] || '');
     return dot;
   }));
-  practice.hidden = !ballEarned || (phase !== 'ready' && phase !== 'finished');
+  const idle=phase==='ready'||phase==='finished';
+  if(trying)el('house').disabled=el('aurora').disabled=!idle;
+  const rackAvailable=!trying&&idle&&ballEarned&&!(phase==='ready'&&invited);
+  practice.hidden=!rackAvailable;
+  el('rack').hidden=!rackAvailable;
+  el('accept').hidden=!(idle&&invited);
+  if(idle && invited)el('accept').textContent=phase==='ready'?'Play shared set':'Retry shared set';
 }
 
-function begin(nextMode) {
+function begin(nextMode,code='') {
+  if(nextMode==='set'&&!validSet(code))return;
   clearTimeout(timer);
   mode = nextMode;
-  sequence = mode === 'practice' ? [dipper, dipper, dipper] : match;
+  sequence = mode==='set'?Array.from(code,k=>book[k]):mode==='practice'?[book.R,book.A,book.L]:match;
+  el('guide').textContent=tipText;
   index = 0;
   outcomes = [];
   start.textContent = 'Restart five shots';
-  modeLabel.textContent = mode === 'practice' ? 'Dipper practice' : 'Five shots against a scripted striker';
+  modeLabel.textContent = mode === 'set' ? 'Three-shot challenge' : mode === 'practice' ? 'Dipper practice' : 'Five shots against a scripted striker';
+  if(trying)modeLabel.textContent=kit?'Aurora · Clean catches light the net.':'Standard gloves · Five shots';
   prepare();
 }
 
@@ -124,6 +250,7 @@ function prepare() {
   gesture = null;
   committed = null;
   updateScore();
+  el('guide').textContent=tipText;
   announce('Shot ' + (index + 1) + ' of ' + sequence.length);
   timer = setTimeout(() => {
     setPhase('flight');
@@ -147,7 +274,12 @@ function resolve() {
   gesture = null;
   result = setOutcome();
   outcomes.push(result);
-  if (mode === 'match' && index === match.length - 1 && result === 'catch') {
+  if(result==='goal'){
+    const near=Math.hypot(sequence[index].dx,sequence[index].dy)<.34;
+    const attempt=committed?Math.hypot(committed.dx,committed.dy):0;
+    el('guide').textContent=!committed?'No swipe registered. Start between the gloves and release before contact.':near&&attempt>=.34?'Too far. A short swipe catches that ball.':!near&&attempt<.34?'Out of reach. Swipe farther to dive or hold Shift with the arrow.':'The pink line shows the gap between your gloves and the shot.';
+  }
+  if (!trying && mode === 'match' && index === match.length - 1 && result === 'catch') {
     ballEarned = true;
     try { localStorage.setItem(storageKey, 'yes'); } catch {}
   }
@@ -164,13 +296,17 @@ function resolve() {
     updateScore();
     start.textContent = 'Play five again';
     const wins = outcomes.filter(outcome => outcome !== 'goal').length >= 3;
-    announce(mode === 'practice' ? 'Practice complete' : wins ? 'Match won' : 'Match lost');
-    if (ballEarned && mode === 'match') modeLabel.textContent = 'Dipper unlocked · replay its late dip in practice';
+    const saved=outcomes.filter(x=>x!=='goal').length;
+    announce(mode==='set'?(wins?'Perfect set!':saved+' of 3 stopped'):mode==='practice'?'Practice complete':wins?'Match won':'Match lost');
+    el('guide').textContent=tipText;
+    if(trying){if(kit)kitSets++;showKit(false,true);return;}
+    if(ballEarned)modeLabel.textContent='Dipper unlocked · Try a new shot order.';
+    else modeLabel.textContent=mode==='set'?'Catch shot five in a match to build your own set.':'Catch the final dipping shot to unlock your rack.';
   }, 1250);
 }
 
 function canAim() {
-  return phase === 'flight' && (sequence[index].type !== 'dip' || performance.now() - phaseAt >= flightTime * dipReveal);
+  return phase==='flight';
 }
 
 function point(event) {
@@ -211,6 +347,10 @@ document.addEventListener('keydown', event => {
 });
 start.onclick = () => begin('match');
 practice.onclick = () => begin('practice');
+if(invited){sequence=Array.from(received,k=>book[k]);modeLabel.textContent='A friend set three dipping shots. Can you save all three?';announce('Three-shot challenge');}
+else if(ballEarned)modeLabel.textContent='Dipper unlocked · Build a set or practise.';
+else modeLabel.textContent='Catch shot five to unlock the Dipper rack.';
+showKit(false);
 updateScore();
 setPhase('ready');
 
@@ -293,16 +433,20 @@ function glove(x, y, angle) {
   ctx.save();
   ctx.translate(x, y);
   ctx.rotate(angle);
-  ctx.fillStyle = '#b9551f';
+  ctx.fillStyle=kit?'#6b49d2':'#b9551f';
   ctx.fillRect(-13, 5, 26, 17);
-  ctx.fillStyle = '#ffb350';
+  ctx.fillStyle=kit?'#77ffe0':'#ffb350';
   ctx.beginPath();
   ctx.roundRect(-18, -18, 36, 32, 10);
   ctx.fill();
   for (let finger = 0; finger < 4; finger++) {
-    line(-12 + finger * 8, -16, -12 + finger * 8, -5, '#d66f31', 2);
+    line(-12 + finger * 8, -16, -12 + finger * 8, -5, kit?'#168980':'#d66f31', 2);
   }
-  disk(-15, 3, 7, '#ffce75');
+  disk(-15, 3, 7, kit?'#d0fff1':'#ffce75');
+  if(kit){
+    polygon([[-12,4],[-1,-4],[12,4],[12,11],[0,4],[-12,11]],'#794de3');
+    line(-11,16,10,16,'#c3fff9',3);
+  }
   ctx.restore();
 }
 
@@ -325,6 +469,29 @@ function arrival(shot, t) {
   const curve = Math.sin(t * Math.PI) * (shot.type === 'curl' ? shot.dx * -105 : 0);
   const dip = shot.type === 'dip' ? -65 * Math.sin(t * Math.PI) * t : -36 * Math.sin(t * Math.PI);
   return [240 + (endX - 240) * t ** 1.38 + curve, 157 + (endY - 157) * t + dip];
+}
+
+function netRipple(now,x,y){
+  const age=Math.min(1,(now-phaseAt)/960);
+  if(age>=1)return;
+  ctx.save();
+  ctx.beginPath();ctx.rect(7,155,466,273);ctx.clip();
+  const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const spread=reduce?120:22+age*430;
+  ctx.globalAlpha=.9*(1-age);
+  const g=ctx.createRadialGradient(x,y,0,x,y,spread);
+  g.addColorStop(0,'#76fff316');g.addColorStop(.7,'#965fff56');g.addColorStop(1,'#6bffef00');
+  ctx.fillStyle=g;ctx.fillRect(7,155,466,273);
+  for(let i=0;i<2;i++){
+    ctx.lineWidth=i?2:4;ctx.strokeStyle=i?'#bf9bff':'#73ffdd';
+    ctx.beginPath();ctx.arc(x,y,spread*(i?.72:1),0,Math.PI*2);ctx.stroke();
+  }
+  for(let r=157;r<427;r+=26)for(let c=11;c<470;c+=29){
+    const gap=Math.abs(Math.hypot(c-x,r-y)-spread);
+    if(gap>44)continue;
+    disk(c,r,3.6*(1-gap/50),'#e9ffff');
+  }
+  ctx.restore();
 }
 
 function draw(now) {
@@ -353,7 +520,14 @@ function draw(now) {
     const [x, y] = arrival(shot, progress);
     football(x, y, 5 + progress ** 2 * 20, shot.type === 'dip');
   }
+  if(phase==='result' && result==='goal'){
+    ctx.save();ctx.lineWidth=3;ctx.strokeStyle='#ffa1bb';
+    ctx.beginPath();ctx.arc(endX,endY,25,0,Math.PI*2);ctx.stroke();
+    if(committed){ctx.setLineDash([5,5]);ctx.beginPath();ctx.moveTo(handX,handY);ctx.lineTo(endX,endY);ctx.stroke();}
+    ctx.restore();
+  }
   const catchPose = result === 'catch' && phase === 'result';
+  if(kit&&catchPose)netRipple(now,endX,endY);
   if (catchPose) {
     handX = endX;
     handY = endY;
