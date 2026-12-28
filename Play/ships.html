@@ -1,0 +1,531 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#101f26">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23101f26'/%3E%3Cpath d='M12 35h40l-9 12H21zM29 18h14v13H29z' fill='%23ffce86'/%3E%3Cpath d='M11 51q10-5 21 0t21 0' fill='none' stroke='%236ae5d4' stroke-width='3'/%3E%3C/svg%3E">
+<title>Raise Sunken Ships! · Play Shelf</title>
+<style>
+:root{color-scheme:dark;--paper:#fff2dc;--muted:#a8c3bd;--mint:#89ebd2;--cream:#ffca80;--edge:#3c5c5f;--panel:#142a32}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at 55% 0,#193840,#101e25 63%);color:var(--paper);font:15px/1.45 system-ui,sans-serif;min-height:100vh}
+main{width:min(100% - 36px,1060px);margin:auto;padding:18px 0 34px}
+header{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin-bottom:16px}
+a,.eyebrow{color:var(--mint);font-size:.72rem;letter-spacing:.17em;text-transform:uppercase;font-weight:800}
+a{text-decoration:none}a:hover{text-decoration:underline}
+h1,h2,p{margin:0}h1{font:700 clamp(2rem,5.6vw,4rem)/.98 Georgia,serif;letter-spacing:-.045em;margin-top:8px;text-wrap:balance}
+button{font:inherit;color:inherit;cursor:pointer;border:1px solid var(--edge);background:#1c343a;border-radius:8px;padding:9px 13px;font-weight:750}
+button:hover{background:#28484d}button:focus-visible,[tabindex]:focus-visible,a:focus-visible{outline:2px solid var(--cream);outline-offset:3px}
+#reset{background:transparent;font-size:.81rem;flex-shrink:0}
+.stage{position:relative;overflow:hidden;border:1px solid #547377;border-radius:16px;background:#245e68;box-shadow:0 10px 40px #07161c85;isolation:isolate}
+.stage canvas{display:block;width:100%;aspect-ratio:960/495}
+.hud{pointer-events:none;position:absolute;inset:12px 12px auto;display:flex;justify-content:space-between;align-items:flex-start;gap:7px}
+.tag{background:#10282bdf;color:#faefd8;border:1px solid #83a7a094;border-radius:6px;padding:5px 9px;font:750 .7rem system-ui;letter-spacing:.09em;text-transform:uppercase}
+.readout{display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end}
+.readout b{color:var(--cream)}
+.stage-caption{position:absolute;bottom:9px;left:12px;font-size:.69rem;color:#def6ed;background:#0a2d37d9;padding:3px 6px;border-radius:4px;pointer-events:none}
+.console{padding:14px 0;display:grid;grid-template-columns:minmax(215px,1fr) minmax(260px,1.12fr);gap:12px 22px;align-items:center}
+#job{font:700 clamp(1.28rem,3vw,2rem)/1.15 Georgia,serif;margin:2px 0 4px}
+#hint{color:#c4d8d3;font-size:.91rem;max-width:33rem}
+#controls{min-width:0}
+#rig{position:relative;height:48px;touch-action:none;user-select:none;cursor:ew-resize;border-radius:9px;border:1px solid #5b7978;background:#102329;box-shadow:inset 0 2px 7px #071516}
+#rig::before{content:"";position:absolute;height:3px;top:50%;left:8%;right:8%;background:#4a706d;border-radius:3px}
+.zone{position:absolute;top:6px;bottom:6px;width:22%;border:1px solid #68877e49;border-radius:6px;display:grid;place-items:center;font-size:.69rem;font-weight:780;letter-spacing:.09em;color:#b5cbc4}
+.zone{font-size:clamp(.51rem,2.5vw,.69rem)}.zone:first-child{left:6%}.zone:nth-child(2){right:6%}.zone.hot{background:#dd9b4652;color:#ffe7b8;border-color:#f2be72}
+#handle{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:36px;height:32px;border:1px solid #ffdca4;border-radius:7px;background:repeating-linear-gradient(90deg,#c98543 0 4px,#ffd191 4px 7px,#e5a35c 7px 9px);box-shadow:0 2px 4px #0009;pointer-events:none}
+.alternatives{display:flex;gap:5px;margin-top:6px;align-items:center;color:var(--muted);font-size:.74rem}
+.alternatives button{padding:4px 10px;min-height:38px;min-width:42px;touch-action:none}
+.alternatives span{margin-left:4px}
+#actionbar{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+.primary{background:var(--cream);border-color:#f9d79e;color:#28241f}
+.primary:hover{background:#ffdda9}
+.harbor{display:flex;justify-content:space-between;gap:10px;align-items:center;border-top:1px solid #3a5559;padding-top:12px}
+.harbor p{color:#a9c1bd;font-size:.78rem}
+.fleet{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.fleet span{font-size:.76rem;font-weight:750;background:#1e3740;border:1px solid #4e6a69;border-radius:4px;padding:3px 7px;color:var(--mint)}
+[hidden]{display:none!important}
+@media(max-width:620px){main{width:calc(100% - 22px);padding-top:12px}header{margin-bottom:11px}.console{grid-template-columns:1fr;gap:10px;padding:11px 0}.hud{inset:6px 6px auto}.tag{padding:4px 5px;font-size:.56rem}.stage{border-radius:10px}.stage-caption{bottom:4px;left:6px;font-size:.59rem}.harbor{align-items:flex-start}}
+</style>
+<meta name="robots" content="noindex,nofollow"></head>
+<body>
+<main data-lifts="0" data-contract="active" data-tugs="0">
+<header>
+  <div><a href="studio.html#ships">← Play Shelf</a><h1>Raise Sunken Ships!</h1></div>
+  <button type="button" id="reset">Reset</button>
+</header>
+<section class="stage" aria-label="Harbor salvage scene">
+  <canvas id="sea" width="960" height="495" aria-label="Cross-section of the harbor showing the wreck, salvage cables, and working boats"></canvas>
+  <div class="hud">
+    <span id="stage-tag" class="tag">Lift 1 / 4</span>
+    <div class="readout"><span class="tag"><b id="coins">0</b> coins</span><span class="tag"><b id="line-count">1</b> <span id="line-label">line</span></span><span class="tag"><b id="flood">100%</b> flooded</span></div>
+  </div>
+  <p class="stage-caption" id="scene-caption">Rook Inlet · Salvage berth</p>
+</section>
+<section class="console" aria-label="Salvage controls">
+  <div aria-live="polite">
+    <p class="eyebrow" id="dispatch">Harbor contract</p>
+    <h2 id="job">Raise the dinghy</h2>
+    <p id="hint">Drag the winch right and hold until the dinghy drains.</p>
+  </div>
+  <div id="controls">
+    <div id="rig" tabindex="0" role="slider" aria-label="Winch pull" aria-valuemin="-100" aria-valuemax="100" aria-valuenow="0" aria-describedby="hint">
+      <span class="zone" aria-hidden="true">PORT</span><span class="zone hot" aria-hidden="true">STARBOARD</span><span id="handle" aria-hidden="true"></span>
+    </div>
+    <div class="alternatives">
+      <button type="button" id="port" aria-label="Pull left">←</button>
+      <button type="button" id="starboard" aria-label="Pull right">→</button>
+      <span>Drag or hold an arrow key</span>
+    </div>
+  </div>
+  <div id="actionbar" hidden><button type="button" class="primary" id="advance"></button><button type="button" id="replay">Replay contract</button></div>
+</section>
+<section class="harbor" aria-label="Your working fleet">
+  <div><p class="eyebrow">Your dock</p><p id="dock-note">Rescued tugs join your next lift.</p></div>
+  <div class="fleet" id="fleet"></div>
+</section>
+</main>
+<script>
+'use strict';
+const byId = id => document.getElementById(id);
+const root = document.querySelector('main');
+const rig = byId('rig');
+const controlPanel = byId('controls');
+const advance = byId('advance');
+const replay = byId('replay');
+const canvas = byId('sea');
+const ctx = canvas.getContext('2d');
+const jobs = [
+  { name:'Dinghy', title:'Raise the dinghy', pulls:[1], size:83, depth:65, cash:30, color:'#f3ac57', type:'dinghy' },
+  { name:'Midge', title:'Recover the tug Midge', pulls:[-1], size:115, depth:87, cash:40, color:'#ec905e', type:'tug', trait:'Takes the bow line' },
+  { name:'Kestrel', title:'Recover the tug Kestrel', pulls:[1,-1], size:131, depth:92, cash:50, color:'#a0d9a1', type:'tug', trait:'Takes the stern line' },
+  { name:'Northlight', title:'Raise the Northlight ferry', pulls:[-1,1], size:306, depth:107, cash:120, color:'#e7c89a', type:'ferry' },
+  { name:'Breakwater', title:'Free the Breakwater', pulls:[1,-1,1], size:334, depth:113, cash:150, color:'#dcd897', type:'ferry' }
+];
+const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+let index, job, phase, phaseWork, water, pull, tilt, lift, hoisting, mode, coins, lines, tugs, lifts, pointer, elapsed, startTime;
+const spray = [];
+const keys = new Set();
+function setPull(value) {
+  pull = value;
+  byId('handle').style.left = `${50 + value * 36}%`;
+  rig.setAttribute('aria-valuenow', String(Math.round(value * 100)));
+}
+function prompt() {
+  const dir = job.pulls[phase] < 0 ? 'left' : 'right';
+  const options = ['Tip the dinghy', 'Roll Midge clear of the sand', 'Spill the forward tank', 'Spill the stern tank', 'Flush the last tank'];
+  const task = index < 2 ? options[index] : options[2 + phase];
+  byId('hint').textContent = `${task}. Drag ${dir} and hold${job.pulls.length > 1 ? ` · Tank ${phase + 1} of ${job.pulls.length}` : ' until the water runs out'}.`;
+  rig.firstElementChild.classList.toggle('hot', dir === 'left');
+  rig.children[1].classList.toggle('hot', dir === 'right');
+}
+function updateFleet() {
+  byId('fleet').replaceChildren(...tugs.map(tug => {
+    const tag = document.createElement('span');
+    tag.textContent = tug.name;
+    tag.title = tug.trait;
+    return tag;
+  }));
+  byId('dock-note').textContent = ['Rescued tugs join your next lift.', 'Midge is on your bow line.', 'Midge on the bow · Kestrel on the stern'][tugs.length];
+  root.dataset.tugs = String(tugs.length);
+}
+function startJob(i) {
+  index = i;
+  job = jobs[index];
+  phase = phaseWork = tilt = lift = hoisting = elapsed = 0;
+  water = 1;
+  pointer = null;
+  keys.clear();
+  spray.length = 0;
+  setPull(0);
+  mode = 'work';
+  byId('job').textContent = job.title;
+  byId('dispatch').textContent = i === 4 ? 'Bonus lift' : 'Harbor contract';
+  byId('stage-tag').textContent = i === 4 ? 'Bonus lift' : `Lift ${i + 1} / 4`;
+  byId('scene-caption').textContent = i === 4 ? 'Outer berth · Offshore swell' : 'Rook Inlet · Salvage berth';
+  byId('flood').textContent = '100%';
+  controlPanel.hidden = false;
+  byId('actionbar').hidden = true;
+  prompt();
+}
+function reset() {
+  coins = lifts = 0;
+  lines = 1;
+  tugs = [];
+  byId('coins').textContent = '0';
+  byId('line-count').textContent = '1';
+  byId('line-label').textContent = 'line';
+  root.dataset.lifts = '0';
+  root.dataset.contract = 'active';
+  updateFleet();
+  startJob(0);
+}
+function completeLift() {
+  mode = 'landed';
+  lifts++;
+  coins += job.cash;
+  if (job.type === 'tug') tugs.push(job);
+  root.dataset.lifts = String(lifts);
+  if (index === 3) root.dataset.contract = 'complete';
+  updateFleet();
+  byId('coins').textContent = String(coins);
+  byId('job').textContent = index === 3 ? 'Contract complete' : `${job.name} recovered`;
+  byId('hint').textContent = [
+    '+30 coins. Rig a second line for 30 to reach Midge.',
+    '+40 coins. Midge joins your bow line on the next job.',
+    '+50 coins. Kestrel joins the stern line. Both tugs can now raise Northlight.',
+    '+120 coins. Your fleet raised Northlight. Take an optional lift offshore.',
+    '+150 coins. Both tugs are back at your dock.'
+  ][index];
+  controlPanel.hidden = true;
+  byId('actionbar').hidden = false;
+  replay.hidden = index < 3;
+  advance.hidden = index === 4;
+  advance.textContent = ['Rig line two · 30 coins','Next lift','Next lift','Bonus lift',''][index];
+  if (document.activeElement === document.body || controlPanel.contains(document.activeElement)) {
+    (index === 4 ? replay : advance).focus({preventScroll:true});
+  }
+}
+advance.addEventListener('click', () => {
+  if (mode !== 'landed' || index >= 4) return;
+  if (index === 0) {
+    coins -= 30;
+    lines = 2;
+    byId('coins').textContent = String(coins);
+    byId('line-count').textContent = '2';
+    byId('line-label').textContent = 'lines';
+  }
+  startJob(index + 1);
+  rig.focus({preventScroll:true});
+});
+replay.addEventListener('click', () => { reset(); rig.focus({preventScroll:true}); });
+byId('reset').addEventListener('click', () => { reset(); rig.focus({preventScroll:true}); });
+function pointerPull(e) {
+  const bounds = rig.getBoundingClientRect();
+  setPull(Math.max(-1, Math.min(1, (e.clientX - bounds.left - bounds.width / 2) / (bounds.width * .36))));
+}
+rig.addEventListener('pointerdown', e => {
+  if (mode !== 'work' || pointer !== null || e.button > 0) return;
+  pointer = e.pointerId;
+  rig.setPointerCapture(pointer);
+  pointerPull(e);
+});
+rig.addEventListener('pointermove', e => { if (pointer === e.pointerId) pointerPull(e); });
+function release(e) { if (pointer === e.pointerId) { pointer = null; setPull(0); } }
+for (const event of ['pointerup','pointercancel','lostpointercapture']) rig.addEventListener(event, release);
+const directions = {ArrowLeft:-1, ArrowRight:1};
+function updateKeyboard() { setPull((keys.has('ArrowRight') ? 1 : 0) - (keys.has('ArrowLeft') ? 1 : 0)); }
+window.addEventListener('keydown', e => {
+  if (mode !== 'work' || !directions[e.key] || e.altKey || e.ctrlKey || e.metaKey) return;
+  e.preventDefault();
+  keys.add(e.key);
+  updateKeyboard();
+});
+window.addEventListener('keyup', e => {
+  if (keys.delete(e.key)) updateKeyboard();
+});
+window.addEventListener('blur', () => { pointer = null; keys.clear(); setPull(0); });
+for (const [id,dir] of [['port',-1],['starboard',1]]) {
+  const button = byId(id);
+  let heldByPointer = false;
+  button.addEventListener('pointerdown', e => { if (e.button > 0) return; heldByPointer = true; button.setPointerCapture(e.pointerId); setPull(dir); });
+  for (const ev of ['pointerup','pointercancel','lostpointercapture']) button.addEventListener(ev, () => setPull(0));
+  button.addEventListener('click', () => {
+    if (heldByPointer) { heldByPointer = false; return; }
+    setPull(dir);
+    window.setTimeout(() => { if (pull === dir) setPull(0); }, 1080);
+  });
+}
+function physics(dt) {
+  if (mode === 'work') {
+    elapsed += dt;
+    const direction = job.pulls[phase];
+    tilt += (pull * .55 - tilt) * Math.min(1, dt * 9);
+    const spilling = direction * tilt > .34 && direction * pull >= .56;
+    if (spilling) {
+      phaseWork += dt / .62;
+      water = Math.max(0, (job.pulls.length - phase - Math.min(1, phaseWork)) / job.pulls.length);
+      byId('flood').textContent = `${Math.round(water * 100)}%`;
+      if (!reduced && spray.length < 115) {
+        const outlet = hullPoint(direction * job.size * .45, -job.size * .12);
+        for (let k = 0; k < 4; k++) spray.push({x:outlet.x,y:outlet.y,vx:direction*(20+Math.random()*110),vy:Math.random()*90-20,life:.38+Math.random()*.34,max:.72});
+      }
+      if (phaseWork >= 1) {
+        phase++;
+        phaseWork = 0;
+        if (phase === job.pulls.length) {
+          mode = 'hoist';
+          setPull(0);
+          byId('hint').textContent = 'Load is light. Hold clear while the lines bring her up.';
+        } else { elapsed = 0; prompt(); }
+      }
+    } else if (elapsed > 5 && elapsed < 5 + dt) {
+      byId('hint').textContent = `Hold the lever all the way ${direction < 0 ? 'left' : 'right'} in the lit zone and wait for the tank to empty.`;
+    }
+  }
+  if (mode === 'hoist') {
+    hoisting += dt;
+    const p = Math.min(1, hoisting / .68);
+    lift = p * p * (3 - 2 * p);
+    tilt += (0 - tilt) * Math.min(1, dt * 3.8);
+    if (p >= 1) completeLift();
+  }
+  if (mode === 'landed') tilt *= Math.max(0, 1 - dt * 6);
+}
+const W = 960, H = 495, surface = 222, wreckX = 485;
+function poly(points, fill, stroke, weight = 1) {
+  ctx.beginPath();
+  points.forEach(([x,y],i) => i === 0 ? ctx.moveTo(x,y) : ctx.lineTo(x,y));
+  ctx.closePath();
+  if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+  if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = weight; ctx.stroke(); }
+}
+function path(color, width, draw) {
+  ctx.beginPath();
+  draw(ctx);
+  ctx.strokeStyle = color;
+  ctx.lineWidth = width;
+  ctx.stroke();
+}
+function ellipse(x,y,rx,ry,color) {
+  ctx.beginPath();
+  ctx.ellipse(x,y,rx,ry,0,0,Math.PI*2);
+  ctx.fillStyle = color;
+  ctx.fill();
+}
+function box(x,y,w,h,color) { ctx.fillStyle=color; ctx.fillRect(x,y,w,h); }
+function wash(y1,y2,stops) {
+  const gradient = ctx.createLinearGradient(0,y1,0,y2);
+  for (const [offset,color] of stops) gradient.addColorStop(offset,color);
+  return gradient;
+}
+function wave(x,time) {
+  const strength = index === 4 ? 1.7 : 1;
+  return surface + (Math.sin(x*.027 - time*1.45)*2.7 + Math.sin(x*.011 + time*1.08)*2.4)*strength;
+}
+function waterEdge(time) {
+  ctx.moveTo(0, wave(0,time));
+  for (let x=8;x<=W;x+=8) ctx.lineTo(x,wave(x,time));
+}
+function background(time) {
+  box(0,0,W,H,wash(0,193,[[0,'#304d67'],[.47,'#8a8592'],[.82,'#e3a081'],[1,'#ffbe86']]));
+  const glow = ctx.createRadialGradient(688,99,9,688,99,115);
+  glow.addColorStop(0,'#ffd59a'); glow.addColorStop(.63,'#ffcda299'); glow.addColorStop(1,'#ffcda200');
+  box(560,0,253,215,glow);
+  ellipse(688,99,42,42,'#ffe1a7');
+  for (let i=0;i<15;i++) {
+    const x=(i*173+31)%W, y=38+i%5*23;
+    path(i%2 ? '#e2af9a55' : '#ffcfab70',i%3+1, p=>{p.moveTo(x,y);p.lineTo(x+47+i*5,y);});
+  }
+  poly([[0,145],[46,135],[90,139],[139,109],[168,106],[210,123],[268,121],[316,142],[360,144],[435,165],[550,155],[606,153],[643,133],[704,145],[785,128],[810,119],[838,132],[876,105],[920,91],[960,110],[960,203],[0,203]],'#665d71');
+  poly([[0,149],[45,140],[100,159],[167,162],[192,174],[243,169],[271,158],[321,159],[339,172],[414,179],[530,185],[607,170],[660,170],[718,150],[778,152],[826,163],[861,139],[906,143],[960,127],[960,209],[0,209]],'#3c5064');
+  box(0,170,W,70,wash(170,229,[[0,'#416f7d'],[.75,'#297d88'],[1,'#37aeb0']]));
+  for (let i=0;i<51;i++) {
+    const y=173+(i*11%49), x=(i*173+23)%W;
+    const shimmer = Math.abs(x-688)<65+(y-173)*.8;
+    path(shimmer ? '#ffc58d81' : '#ade1d03d',i%5===0?2:1,p=>{
+      const dx=Math.sin(i+time)*7;
+      p.moveTo(x+dx,y);p.lineTo(x+dx+14+i%7*9,y);
+    });
+  }
+  poly([[0,159],[73,161],[111,176],[159,184],[157,194],[0,195]],'#273f49');
+  poly([[772,180],[832,154],[885,148],[915,147],[960,145],[960,183],[865,186]],'#283f4a');
+  const tower = [[847,156],[853,91],[866,91],[873,156]];
+  poly(tower,'#dbc6a9','#37525b',2);
+  ctx.save();
+  poly(tower,'#dbc6a9');ctx.clip();
+  box(847,103,27,13,'#aa5d56');box(847,132,27,11,'#aa5d56');
+  ctx.restore();
+  box(850,80,18,13,'#eccc84');box(857,80,3,13,'#76594c');box(848,78,22,3,'#364957');
+  poly([[846,78],[859,67],[872,78]],'#3c4a57');
+  for(let i=0;i<5;i++){
+    const x=32+i*19;
+    box(x,160-i%2*5,12,12,'#39555b');
+    poly([[x-2,160-i%2*5],[x+6,153-i%2*5],[x+14,160-i%2*5]],'#574c56');
+  }
+  path('#634c5b',1.3,p=>{
+    for(const [x,y] of [[123,76],[145,84],[172,66],[759,54],[781,61]]){
+      p.moveTo(x-8,y+1);p.quadraticCurveTo(x-3,y-3,x,y+2);p.quadraticCurveTo(x+4,y-4,x+8,y-2);
+    }
+  });
+}
+function deep(time) {
+  ctx.beginPath();waterEdge(time);ctx.lineTo(W,H);ctx.lineTo(0,H);ctx.closePath();
+  ctx.fillStyle=wash(218,H,[[0,'#317f89'],[.18,'#1c6476'],[.63,'#12394f'],[1,'#0a2738']]);ctx.fill();
+  ctx.save();ctx.clip();
+  for(let i=0;i<6;i++){
+    const x=i*133+149, drift=Math.sin(i+time*.52)*26;
+    poly([[x,surface],[x+36,surface],[x-89+drift,465],[x-146+drift,465]],'#a3ece219');
+  }
+  for(let i=0;i<105;i++){
+    const x=(i*841+19)%W, y=232+(i*67%237);
+    ellipse(x+Math.sin(time*.7+i)*3,y,(i%3+1)*.46,(i%3+1)*.45,i%5?'#98d2ca4d':'#f9df9870');
+  }
+  poly([[0,397],[56,421],[127,425],[193,455],[268,450],[321,474],[425,474],[512,469],[613,478],[743,451],[782,437],[858,432],[924,396],[960,399],[960,H],[0,H]],'#142d3c');
+  poly([[0,426],[65,450],[158,449],[222,481],[332,474],[416,487],[537,481],[675,487],[790,458],[870,459],[960,419],[960,H],[0,H]],'#102532');
+  for(let i=0;i<34;i++){
+    const left=i<18, x=left?i*13:W-(i-18)*13, y=left?430+i*2.2:425+(i-18)*2.75;
+    path(i%2?'#315858':'#274444',2,p=>{
+      p.moveTo(x,y);p.quadraticCurveTo(x+11,y-11,x+Math.sin(i+time)*8,y-18-i%4*5);
+    });
+  }
+  ctx.restore();
+}
+function pier(x,y,width) {
+  box(x,y,width,11,'#aa8164');box(x,y+7,width,8,'#5e5149');
+  for(let i=10;i<width;i+=27) {
+    box(x+i,y-4,7,61,'#5d5147');box(x+i,y-4,2,61,'#a1855c');
+    box(x+i-1,y-4,9,4,'#d1a575');box(x+i,y+41,7,15,'#33617165');
+  }
+}
+function boat(x,y,size,color,type,label='',time=0) {
+  ctx.save();ctx.translate(x,y);ctx.scale(size/150,size/150);ctx.lineJoin='round';
+  const isFerry=type==='ferry', isOpen=type==='dinghy';
+  const deck = isFerry ? -15 : -10;
+  if (!isOpen) {
+    poly([[-57,deck],[-54,deck-13],[-42,deck-13],[-42,deck-30],[isFerry?48:16,deck-30],[isFerry?58:30,deck-17],[59,deck-17],[62,deck]],color,'#223b46',2);
+    if(isFerry){
+      box(-28,-63,68,17,'#f7e6be');box(-29,-64,70,3,'#fef2d3');
+      for(let i=0;i<7;i++){box(-24+i*9,-58,6,8,'#3c5e68');box(-23+i*9,-57,2,5,'#bed6cf');}
+      box(-52,-63,11,20,'#6c5554');box(-54,-65,15,3,'#ae735a');
+      for(let i=0;i<10;i++) box(-45+i*9,-39,6,9,'#4b6971');
+    } else {
+      box(-36,deck-27,14,10,'#365a66');box(-18,deck-27,15,10,'#365a66');box(1,deck-27,13,10,'#365a66');
+      box(-35,deck-26,3,7,'#b8dacf');box(-17,deck-26,3,7,'#b8dacf');
+      box(-47,deck-43,9,18,'#604f51');box(-49,deck-43,13,4,'#cb7959');
+      box(-44,deck-45,23,4,'#ffe5b6');
+    }
+    path('#304a55',1.4,p=>{p.moveTo(17,deck-31);p.lineTo(17,deck-49);p.lineTo(30,deck-49);});
+    poly([[18,deck-48],[32,deck-44+Math.sin(time*4)*1.7],[18,deck-42]],'#f3a766');
+  }
+  poly([[-76,deck],[-69,10],[-52,22],[48,22],[64,12],[77,deck-3],[59,deck],[24,deck+2],[-28,deck+2]],'#203a47','#102a39',3);
+  poly([[-74,deck],[-67,8],[53,8],[66,1],[75,deck-3],[57,deck],[21,deck+2],[-29,deck+2]],color);
+  path('#f9ddb0',2,p=>{p.moveTo(-74,deck);p.lineTo(-29,deck+2);p.lineTo(23,deck+2);p.lineTo(59,deck);p.lineTo(76,deck-3);});
+  path('#c56f55',3,p=>{p.moveTo(-64,13);p.lineTo(58,13);});
+  if(isOpen){
+    ctx.save();ctx.globalAlpha=.5;
+    for(let i=0;i<4;i++) box(-46+i*25,deck+3,4,9,'#3e4e53');
+    ctx.restore();
+  } else if(type==='tug') {
+    for(const n of [-51,-30,45]){ellipse(n,8,5.2,7.3,'#162c36');ellipse(n,8,2.1,3.3,'#51636a');}
+  }
+  if(label){
+    ctx.fillStyle='#102932';ctx.font='800 8px system-ui';
+    ctx.textAlign='center';ctx.fillText(label,5,6);
+  }
+  ctx.restore();
+}
+function hullY() { return surface + job.depth - lift*(job.depth+9); }
+function hullPoint(x,y) {
+  return {x:wreckX + x*Math.cos(tilt)-y*Math.sin(tilt),y:hullY()+x*Math.sin(tilt)+y*Math.cos(tilt)};
+}
+function line(x,y,end,time,accent) {
+  const sag=9+Math.sin(time*8)*1.3+(mode==='landed'?19:0)+(mode==='work'?8*(1-Math.abs(pull)):0);
+  const route = p => { p.moveTo(x,y);p.quadraticCurveTo((x+end.x)/2,(y+end.y)/2+sag,end.x,end.y); };
+  path('#172b39bc',4,route);path(accent,1.65,route);
+  ellipse(end.x,end.y,4.5,4.5,'#233646');ellipse(end.x,end.y,2.4,2.4,accent);
+}
+function drawWorkboats(time) {
+  const bob=reduced?0:Math.sin(time*1.8)*2.2;
+  boat(243,212+bob,122,'#e4bb79','tug','ROOK',time);
+  const boomX=304+pull*6, boomY=118+bob+Math.abs(pull)*3;
+  const arm=p=>{p.moveTo(256,205+bob);p.lineTo(266,158+bob);p.lineTo(boomX,boomY);};
+  path('#26353f',9,arm);path('#eeb771',5,arm);
+  path('#f0cf87',2,p=>{p.moveTo(255,202+bob);p.lineTo(boomX,boomY);});
+  ellipse(boomX,boomY,4.7,4.7,'#f6cd82');
+  line(boomX,boomY,hullPoint(-job.size*.29,-job.size*.07),time,'#f0ce89');
+  if (lines===2 && !tugs.length) line(boomX+12,boomY+7,hullPoint(job.size*.25,-job.size*.075),time,'#97e4ca');
+  for(const [n,tug] of tugs.entries()){
+    if (tug === job) continue;
+    const x=n?734:353, y=214-bob*(n?1:.6);
+    boat(x,y,n?108:92,tug.color,'tug',tug.name.toUpperCase(),time);
+    const winchX=x-31,winchY=y-17;
+    path('#c6ddd1',3,p=>{p.moveTo(x-10,y-3);p.lineTo(winchX,winchY);});
+    ellipse(winchX,winchY,3.8,3.8,'#f5dda6');
+    line(winchX,winchY,hullPoint(job.size*(n?.32:-.42),-job.size*.068),time,n?'#a8edb8':'#ffb686');
+  }
+}
+function drawWreck(time) {
+  ctx.save();ctx.translate(wreckX,hullY());ctx.rotate(tilt);
+  boat(0,0,job.size,job.color,job.type,job.name.toUpperCase(),time);
+  if(water>0) {
+    const k=job.size/150;
+    ctx.save();ctx.scale(k,k);
+    const basin = job.type==='dinghy' ? [[-65,-8],[66,-9],[56,11],[-54,12]] : [[-43,-34],[44,-34],[56,11],[-55,11]];
+    poly(basin,'#122f47ab');ctx.clip();
+    ctx.rotate(-tilt);
+    const top = 13 - water*(job.type==='dinghy'?23:51);
+    ctx.beginPath();ctx.moveTo(-110,top);
+    for(let i=-110;i<=110;i+=5)ctx.lineTo(i,top+Math.sin(i*.17+time*7)*1.8);
+    ctx.lineTo(110,95);ctx.lineTo(-110,95);ctx.closePath();
+    ctx.fillStyle='#64e7e0b8';ctx.fill();
+    path('#d1fff3',1.5,p=>{p.moveTo(-120,top);for(let i=-110;i<=110;i+=5)p.lineTo(i,top+Math.sin(i*.17+time*7)*1.8);});
+    ctx.restore();
+  }
+  ctx.restore();
+}
+function spillage(dt,time) {
+  const spilling=mode==='work' && job.pulls[phase]*tilt>.34 && job.pulls[phase]*pull>=.56;
+  if(spilling) {
+    const edge=job.pulls[phase], at=hullPoint(edge*job.size*.45,-job.size*.12), extent=job.size*.26;
+    for(let i=0;i<4;i++) {
+      const swell=Math.sin(time*15+i*2)*7;
+      path(['#59caca87','#8ff4e3a9','#baffecda','#e2fff0d9'][i],10-i*2,p=>{
+        p.moveTo(at.x,at.y+i);
+        p.bezierCurveTo(at.x+edge*extent*.93,at.y+1+swell,at.x+edge*extent,at.y+28+swell,at.x+edge*(extent*.72+i*3),at.y+51+i*2+swell);
+      });
+    }
+  }
+  for(let i=spray.length-1;i>=0;i--){
+    const dot=spray[i];
+    dot.life-=dt;
+    if(dot.life<=0){spray.splice(i,1);continue;}
+    dot.x+=dot.vx*dt;dot.y+=dot.vy*dt;dot.vy+=155*dt;
+    ctx.globalAlpha=dot.life/dot.max;
+    ellipse(dot.x,dot.y,1.8,2.7,i%4?'#aaf5e4':'#f2fff3');
+  }
+  ctx.globalAlpha=1;
+}
+function gauge(time) {
+  path('#b2eff0ab',2, p=>waterEdge(time));
+  path('#56cfce52',5,p=>{
+    for(let x=0;x<W;x+=9) { const y=wave(x,time)+5; if(!x)p.moveTo(x,y);else p.lineTo(x,y); }
+  });
+  if(mode==='hoist' || mode==='landed'){
+    for(let i=0;i<3;i++){
+      const age = lift*(i+1);
+      if(hoisting>=.68 && mode==='landed') continue;
+      const radius=Math.max(2,age*(42+i*8));
+      ellipse(wreckX+15*i,surface+7*i,radius,1.3,'#b6f8ea83');
+    }
+  }
+}
+function render(timestamp) {
+  if(startTime===undefined) startTime=timestamp;
+  const dt=Math.min(.035,Math.max(0,(timestamp-startTime)/1000));
+  startTime=timestamp;
+  const time=reduced?0:timestamp/1000;
+  physics(dt);
+  ctx.setTransform(canvas.width/W,0,0,canvas.height/H,0,0);
+  background(time);
+  deep(time);
+  pier(0,194,144);
+  pier(823,192,137);
+  drawWreck(time);
+  drawWorkboats(time);
+  spillage(dt,time);
+  gauge(time);
+  requestAnimationFrame(render);
+}
+const resizeCanvas = () => {
+  const bounds=canvas.getBoundingClientRect();
+  const scale=Math.min(2,window.devicePixelRatio||1);
+  canvas.width=Math.max(1,Math.round(bounds.width*scale));
+  canvas.height=Math.max(1,Math.round(bounds.height*scale));
+};
+new ResizeObserver(resizeCanvas).observe(canvas);
+reset();
+requestAnimationFrame(render);
+</script>
+</body>
+</html>

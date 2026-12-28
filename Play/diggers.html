@@ -1,0 +1,271 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#fff9ed">
+<link rel="icon" href="data:,">
+<title>Dig Up Bigger Diggers! · Play Shelf</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#faf5e8;color:#18363a;font:600 16px/1.4 system-ui,sans-serif}main{max-width:825px;margin:auto;padding:14px 16px 26px}
+nav,.status,footer,.actions,.haul{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}nav{font-size:.88em}a{color:inherit;text-decoration-thickness:2px;text-underline-offset:4px}
+button{color:inherit;font:inherit;cursor:pointer;min-height:44px;border:2px solid #224444;background:#fffcf2;border-radius:14px;padding:7px 14px;touch-action:manipulation;font-weight:800}
+button:active:enabled{transform:translateY(2px)}button:disabled{color:#607575;border-color:#b0bfb8;background:#eaeadd;cursor:default}button[aria-pressed=true]{background:#8ae5bc}
+:focus-visible{outline:3px solid #0e70c6;outline-offset:3px}#reset{border:none;background:none;padding-right:0}
+h1{font-size:clamp(22px,5.3vw,43px);line-height:1.06;margin:6px 0 15px;letter-spacing:-.05em;font-weight:950}
+.status{font-size:14px;margin:0 0 9px}.status span{padding:6px 11px;border-radius:20px;background:#18363a;color:#fff}.status #coins{background:#ffdb67;color:#18363a}.status #owned{margin-left:auto;background:#d3e5d6;color:inherit}
+canvas{display:block;width:100%;aspect-ratio:900/550;touch-action:none;cursor:crosshair;border-radius:16px;background:#92dee8;outline:2px solid #173537;outline-offset:-2px}
+.track{height:7px;background:#d3ded0;border-radius:10px;margin:12px 0 10px}.track div{height:100%;background:#137967;border-radius:inherit;transition:width .16s ease}
+#cue{margin:0;line-height:1.3;font-size:clamp(15px,2.5vw,21px);font-weight:850;letter-spacing:-.018em}
+.actions{margin-top:11px;align-items:stretch}.actions button{flex:1;background:#ffba36;font-size:1.1em;box-shadow:0 3px #163536}.actions button:active{box-shadow:0 1px #163536}
+.haul{padding:14px 0 0;font-size:14px}.haul button{flex:1}#load{font-size:.94em;text-align:center;margin:9px 0}.muted{font-weight:550;color:#49605e;font-size:.825em}
+footer{border-top:1px dashed #aab8ab;margin-top:15px;padding-top:10px}
+[hidden]{display:none!important}
+@media(max-width:550px){main{padding:5px 12px 12px}h1{margin:3px 0 12px}.status{gap:5px;font-size:12px}.status span{padding:5px 9px}.haul{gap:7px}.haul button{font-size:13px;padding:6px}#cue{min-height:40px}.actions{margin-top:6px}.actions button{font-size:16px}footer{font-size:14px}}
+@media(prefers-reduced-motion:reduce){.track div{transition:none}}
+</style>
+<meta name="robots" content="noindex,nofollow"></head>
+<body>
+<main>
+<nav><a href="studio.html#diggers">← Studio trials</a><button id="reset">↻ Restart</button></nav>
+<h1>Dig Up Bigger Diggers!</h1>
+<div class="status"><span id="site"></span><span id="owned"></span><span id="coins"></span></div>
+<canvas id="pit" width="900" height="550" aria-label="Quarry. Drag across the marked windscreen to clear it. The button below does the same work."></canvas>
+<div class="track" aria-hidden="true"><div id="fill"></div></div>
+<p id="cue" role="status"></p>
+<div class="actions"><button id="prime"></button><button id="next" hidden>Try the gold quarry →</button></div>
+<div class="haul" id="dock" hidden><button id="send"></button><button id="driver" aria-pressed="false">Try driver free</button></div>
+<p id="load" class="muted"></p>
+<footer><a href="studio.html#diggers">Read the critics</a><span class="muted">Interaction test · Session only · No purchases</span></footer>
+</main>
+<script>
+'use strict';
+const find=id=>document.getElementById(id),e=document.querySelector('main'),pit=find('pit'),x=pit.getContext('2d'),key=find('prime');
+const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const names=['Shovel','Loader','Excavator','Bucket wheel'],bodies=['','#ffc42e','#ff8029','#e7473e'],edge='#17353c';
+let scene,step,phase,coins,fleet,hauls,load,loan,rig,shape,blocks,total,spin,need,dust=[],down=null,stamp=0,secs=0,active=0,cursorX,cursorY,turn=0,lastMove=0,nextAt=0,ripple=0;
+const point=(c,r)=>[c*45+22.5,r*40+16],dist=(a,b,c,d)=>(a-c)**2+(b-d)**2,left=()=>blocks.filter(q=>q.mark).length;
+function site(n){
+ scene=n;step=1;coins=fleet=hauls=load=0;loan=false;down=null;begin();
+}
+function begin(){
+ phase='dig';spin=0;need=[0,3,4,5][step];dust=[];blocks=[];turn=0;active=0;ripple=0;
+ rig=[null,[585,408,1.03],[559,410,1.04],[559,405,.96]][step];
+ let cx=12+(scene===2?-1:0),cy=[0,7,6,5][step];if(scene===2)rig[0]-=45;shape={cx,cy};
+ for(let c=0;c<20;c++){
+  let top=Math.round(9+(Math.abs(c-cx)*.58)-step*.75-(scene===2&&c>cx?1:0));top=Math.max(cy+1,Math.min(11,top));
+  if(step===3&&c>14)top-=2;
+  for(let r=top;r<=13;r++)blocks.push({c,r,mark:false});
+ }
+ let h=[0,3,4,5][step],w=[0,4,6,8][step];
+ for(let dc=0;dc<w;dc++){
+  let c=cx-Math.floor(w/2)+dc;
+  for(let r=cy+(dc===0||dc===w-1?1:0);r<cy+h;r++){
+   const cell=blocks.find(q=>q.c===c&&q.r===r);if(cell)cell.mark=true;else blocks.push({c,r,mark:true});
+  }
+ }
+ total=left();cursorX=cx*45;cursorY=cy*40+20;render();
+}
+function render(){
+ let k=names[step],inPit=phase==='dig',complete=phase==='done',full=load>=6;
+ Object.assign(e.dataset,{phase,site:scene,step,left:left(),fleet,coins,full,hauls});
+ find('owned').textContent=fleet+'/3 rigs';find('site').textContent=(scene===1?'Red Mesa':'Gold Ridge')+' · '+step+'/3';find('coins').textContent=coins+' coins';
+ find('fill').style.width=(inPit?(1-left()/total)*60:phase==='found'?60:phase==='break'?60+40*spin/need:100)+'%';
+ find('cue').textContent=inPit?[
+  '', 'Drag over the striped dirt to uncover the loader cab.', 'Push a wide strip with the loader. Find the orange cab.', 'Reach over the ridge. Pull dirt down with the excavator.'
+ ][step]:phase==='found'?(step===1?'The windows are clear. Spend your first 10 coins to start it.':k+' exposed! Get in while it’s still buried.'):
+ phase==='break'?['','Spin the wheels and shove the dirt off your tyres.','Swing the bucket and pull the excavator free.','Spin the cutting wheel and chew through the ridge.'][step]:
+ phase==='advance'?k+' rescued!':scene===1?'All three machines are free. Try the other side of the ridge.':'Gold wheel recovered! You cleared both quarries.';
+ key.hidden=complete;key.disabled=phase==='advance';key.textContent=inPit?['','Dig with shovel','Push the blade','Scoop the ridge'][step]+' · '+left()+' left':
+ phase==='found'?(step===1?'Fit battery · 10 coins':'Take the controls'):phase==='break'?['','Drive out','Pull free','Cut through'][step]+' · '+(need-spin)+' left':'Moving on…';
+ find('next').hidden=!complete;find('next').textContent=scene===1?'Try the gold quarry →':'Play again';
+ find('dock').hidden=step===1||complete;
+ find('driver').disabled=!hauls;find('driver').setAttribute('aria-pressed',String(loan));find('driver').textContent=loan?'Driver on · Turn off':hauls?'Try driver free':'Send a load first';
+ find('send').disabled=!full||loan;find('send').textContent=full?'Send truck · +6':'Truck · '+load+'/6';
+ find('load').textContent=complete?hauls+' truck trips · '+coins+' coins · '+(scene===2?'Gold rig':'Red rig')+' rescued':step===1?'Drag, tap or use the button. Clear the cab to earn 10 coins.':loan?'Driver active. Every full truck earns 6 coins.':'Haul for bonus coins. A full truck never stops your cut.';
+}
+function haul(){
+ if(load<6)return;hauls++;load=0;coins+=6;ripple=performance.now();
+}
+function chip(cells){
+ for(let t of cells){
+  if(!reduced)for(let j=0;j<7;j++){
+   let [a,b]=point(t.c,t.r);dust.push({a,b,u:(Math.random()-.6)*410,v:-120-Math.random()*260,s:4+Math.random()*9,life:.65,col:['#ffc258','#9e442d','#ffe5a0'][j%3]});
+  }
+  if(step>1){load=Math.min(6,load+1);if(loan)haul()}
+ }
+ blocks=blocks.filter(q=>!cells.includes(q));
+}
+function act(a,b){
+ if(phase==='advance'||phase==='done')return;
+ active=performance.now();turn++;
+ if(phase==='dig'){
+  let todo=blocks.filter(t=>t.mark);
+  const metric=t=>a==null?step===3?100*t.c+t.r:100*t.r+t.c:dist(...point(t.c,t.r),a,b);
+  todo.sort((p,q)=>metric(p)-metric(q));let t=todo[0];
+  [cursorX,cursorY]=point(t.c,t.r);
+  const strip=step===1?[t]:step===2?todo.filter(z=>z.r===t.r).slice(0,4):todo.filter(z=>z.c===t.c);
+  chip(strip);if(!left()){phase='found';if(step===1)coins+=10;down=null}
+ }else if(phase==='found'){
+  if(step===1)coins-=10;phase='break';down=null
+ }else{
+  let order=blocks.filter(t=>t.r<12&&t.c>=shape.cx-4&&t.c<=shape.cx+6).sort((a,b)=>a.r-b.r||a.c-b.c);
+  spin++;chip(order.slice(0,Math.ceil(order.length/(need-spin+1))));
+  if(spin===need){phase='advance';down=null;fleet=step;nextAt=active+(reduced?130:850)}
+ }
+ render();
+}
+function tap(t){
+ let b=pit.getBoundingClientRect();act(900*(t.clientX-b.left)/b.width,550*(t.clientY-b.top)/b.height);
+}
+pit.addEventListener('pointerdown',t=>{
+ if(!t.isPrimary||t.button!==0)return;t.preventDefault();pit.setPointerCapture(t.pointerId);
+ down=t.pointerId;lastMove=t.timeStamp;tap(t);
+});
+pit.addEventListener('pointermove',t=>{
+ if(t.pointerId===down&&(phase==='dig'||phase==='break')&&t.timeStamp-lastMove>48){lastMove=t.timeStamp;tap(t)}
+});
+for(let k of ['lostpointercapture','pointercancel','pointerup'])pit.addEventListener(k,()=>down=null);
+key.onclick=()=>act();find('reset').onclick=()=>site(1);find('next').onclick=()=>{site(scene===1?2:1);key.focus({preventScroll:true})};
+find('send').onclick=()=>{haul();render()};find('driver').onclick=()=>{loan=!loan;if(loan)haul();render()};
+function ink(c,s){x.fillStyle=c;x.fill();if(s){x.lineWidth=s;x.strokeStyle=edge;x.stroke()}}
+function rect(a,b,w,h,c,r=0,s=0){x.beginPath();x.roundRect(a,b,w,h,r);ink(c,s)}
+function dot(a,b,r,c,s=0){x.beginPath();x.arc(a,b,r,0,6.284);ink(c,s)}
+function poly(c,s,...z){x.beginPath();x.moveTo(z[0],z[1]);for(let j=2;j<z.length;j+=2)x.lineTo(z[j],z[j+1]);x.closePath();ink(c,s)}
+function line(c,n,...z){x.beginPath();x.moveTo(z[0],z[1]);for(let j=2;j<z.length;j+=2)x.lineTo(z[j],z[j+1]);x.lineWidth=n;x.strokeStyle=c;x.stroke()}
+function label(s,a,b,size,c){x.fillStyle=c;x.font='900 '+size+'px system-ui';x.textAlign='center';x.fillText(s,a,b)}
+function background(){
+ let sky=x.createLinearGradient(0,0,0,430);sky.addColorStop(0,scene===1?'#5bcedd':'#9881db');sky.addColorStop(1,scene===1?'#f9e4aa':'#fed899');rect(0,0,900,550,sky);
+ dot(745,105,64,'#fff7bb');dot(745,105,52,'#ffe8a0');
+ for(let i=0;i<5;i++){let a=77+207*i,b=95+35*Math.cos(i*3);rect(a-80,b,163,18,'#fffada90',12);rect(a-25,b-15,74,20,'#fffada90',11)}
+ for(let i=0;i<10;i++){
+  let a=i*112-35,b=Math.floor(139+Math.abs(Math.sin(i*1.41))*112);poly('#dc9880',0,a,b+220,a+28,b+18,a+52,b+18,a+61,b,a+120,b,a+125,b+70,a+156,b+174,a+164,b+260);
+  rect(a+61,b,59,11,'#efb388');rect(a+43,b+46,79,11,'#de8f74');
+ }
+ for(let i=0;i<5;i++){
+  let a=205*i,b=205+68*Math.abs(Math.sin(i*.6));
+  poly('#b7664e',0,a-29,b+240,a,b,a+123,b,a+137,b+43,a+170,b+43,a+211,b+130,a+240,b+220);
+  rect(a,b,124,15,'#ec9558');rect(a-7,b+56,183,19,'#ce7751');
+ }
+ for(let i=0;i<11;i++){let a=i*91;rect(a,365+Math.cos(i)*24,108,191,'#894e40',11)}
+ x.save();x.globalAlpha=.78;
+ for(let j of [55,155,255]){let h=245+j*.32;line('#673e32',9,j,h,j,450);line('#673e32',6,j,h+12,j+78,437)}
+ line(edge,24,-14,219,336,340);line('#e2a255',10,-14,217,336,338);
+ for(let i=0;i<17;i++)dot(i*20,224+i*6.9,5,edge);
+ rect(12,150,103,76,'#a04f32',4,6);rect(24,160,78,17,'#ffd870');rect(12,140,104,13,'#fff0ac',4,5);x.restore();
+ rect(0,468,900,110,'#68382e');rect(0,463,900,18,'#e79754');
+}
+function wheel(a,b,r,angle){
+ x.save();x.translate(a,b);x.rotate(angle);dot(0,0,r,edge);
+ for(let j=0;j<14;j++){x.rotate(Math.PI/7);rect(-5,-r-3,11,8,'#263235',2)}
+ dot(0,0,r*.74,'#48616a');dot(0,0,r*.53,'#ffcd5e',3);dot(0,0,r*.24,edge);
+ for(let j=0;j<5;j++){x.rotate(Math.PI*.4);dot(0,r*.38,r*.07,'#fff9d8')}x.restore()
+}
+function cab(col,a,b,awake){
+ x.save();x.translate(a,b);
+ rect(-33,-16,66,20,col,4,5);rect(-12,-29,24,14,awake?'#ff5424':'#f3a947',4,4);
+ if(awake)dot(0,-21,22,'#fff77a5e');
+ poly(col,7,-52,82,-43,0,32,0,54,82);
+ poly('#085675',5,-37,63,-31,11,24,11,39,63);
+ poly('#76e8ee',0,-29,14,21,14,28,37,-32,37);
+ poly('#caffff',0,-26,14,-9,14,-30,42,-32,42);
+ if(awake){rect(-11,27,25,29,'#ffb75f',5,3);rect(-15,24,34,10,'#ffe879',4,2);dot(8,41,2,edge);line(edge,2,3,48,8,48)}
+ line(edge,5,5,12,9,63);rect(-58,-6,105,12,col,5,5);x.restore()
+}
+function boom(z,col){
+ line(edge,41,56,-76,145,-191,218,-71);line(col,29,56,-76,145,-191,218,-71);
+ line('#fff7c8',6,60,-82,144,-196,208,-85);line(edge,13,77,-60,148,-133,196,-87);line('#a2bcbe',7,77,-60,148,-133,196,-87);
+ dot(145,-191,12,edge);dot(145,-191,6,'#c8d7d5');
+ x.save();x.translate(218,-71);x.rotate(z*.8-.4);
+ poly('#425967',6,-17,5,18,-11,37,37,14,67,-50,64,-51,49,-14,42);line('#ffbb55',8,-27,53,12,53,27,36);
+ dot(0,0,9,edge);x.restore();
+}
+function machine(n,a,b,k,z,awake,face=1){
+ x.save();x.translate(a,b);x.scale(k*face,k);x.lineJoin='round';x.lineCap='round';
+ let col=n===3&&scene===2?'#ffc530':bodies[n],rot=turn*.3+z;
+ if(n===1){
+  line(edge,20,21,-72,164,-31-z*35);line(col,10,21,-72,164,-31-z*35);
+  x.save();x.translate(160,-31-z*35);poly(col,7,-19,-42,7,-42,16,10,64,14,70,31,-15,31);line('#fff3bd',7,-7,21,52,21);x.restore()
+ }else{
+  rect(-138,-64,267,72,edge,36,2);rect(-134,-59,258,61,'#3d555e',28,5);
+  for(let j=0;j<6;j++)wheel(-101+j*39,-27,19,rot);
+  if(n===2)boom(z,col);
+  else{
+   line(edge,57,40,-99,197,-131);line(col,42,40,-99,197,-131);line('#fef4c9',6,66,-111,177,-135);
+   x.save();x.translate(202,-129);x.rotate(rot+(awake&&!reduced?secs*1.4:0));dot(0,0,102,'#234751',7);
+   for(let j=0;j<12;j++){
+    x.rotate(Math.PI/6);line('#f99243',14,0,-92,0,-28);
+    poly('#fff3d6',5,-19,-101,6,-126,25,-119,19,-85,-16,-80)
+   }
+   dot(0,0,36,col,7);dot(0,0,14,edge);x.restore();
+   rect(-91,-172,96,91,edge,10);for(let j=0;j<4;j++)rect(-82,-162+j*16,70,7,'#96ab9f');
+  }
+ }
+ let height=n===1?-149:n===2?-170:-210;
+ rect(-111,height+20,21,70,'#43565c',6,4);rect(-117,height+12,30,15,edge,4);
+ cab(col,-8,height,awake);rect(-135,-106,208,63,col,11,7);
+ rect(-128,-96,77,34,edge,6);for(let j=0;j<4;j++)rect(-118+j*16,-91,6,24,'#68808b',2);
+ rect(-36,-92,60,37,edge,6);label('0'+n,-6,-64,26,'#fff4ce');rect(48,-92,20,23,awake?'#fff6a7':'#e9fbfa',5,4);
+ if(n===1)for(let h of [-83,61])wheel(h,-36,41,rot);
+ x.restore()
+}
+function dirt(o){
+ let [c,r]=[o.c,o.r],a=c*45,b=r*40-4,seed=(r+c*7+3)%4;
+ rect(a,b,46,41,['#aa5036','#954b35','#a65638','#ad5f37'][seed],3);
+ rect(a+1,b,44,8,o.mark?'#fff095':'#e78e47',3);
+ if(o.mark){rect(a+1,b+5,43,33,'#dc833a',3);poly('#fac159',0,a+6,b+32,a+25,b+10,a+38,b+10,a+20,b+32)}
+ else{rect(a+8,b+11+seed*4,7+seed*4,6,'#cf7642',3);rect(a+27,b+16+seed*5,7,5,'#7d392b',2)}
+}
+function truck(){
+ let move=ripple&&!reduced?Math.max(0,(1-(stamp-ripple)/900)):0;
+ x.save();x.translate(116-Math.sin(move*Math.PI)*245,507);
+ rect(-86,-37,174,31,'#275d60',6,4);rect(-86,-72,55,58,'#58c6ac',7,5);rect(-78,-63,31,24,'#9ae9fc',4,4);
+ for(let i=0;i<load;i++)dot(-1+i*14,-49-9*Math.sin(i*.62),13,'#f3ae54',3);
+ poly('#ffc139',4,-32,-54,92,-54,75,-21,-13,-21);
+ for(let j=0;j<4;j++)line('#cb731b',5,-7+j*21,-48,-4+j*21,-30);
+ for(let h of [-58,18,58])wheel(h,-6,15,move*10);
+ if(loan)rect(-78,-85,28,10,'#fffbb1',4,3);
+ x.restore()
+}
+function draw(t){
+ let dt=Math.min(.04,(t-stamp)/1000);stamp=t;secs=reduced?0:t/1000;
+ if(phase==='advance'&&t>=nextAt){
+  if(step===3){phase='done';render();if(document.activeElement===key)find('next').focus({preventScroll:true})}
+  else{step++;begin()}
+ }
+ let pulse=active&&!reduced?Math.max(0,1-(t-active)/320):0;
+ let z=Math.sin(pulse*Math.PI)*.84,free=phase==='advance'||phase==='done',awake=free||phase==='break';
+ x.lineCap='round';x.lineJoin='round';background();
+ let u=free?1:spin/need;
+ machine(step,rig[0]-(step===3?93:38)*u,rig[1]+26+u*(476-rig[1]-26-(step===1?4:10))-z*10,rig[2],awake?z:0,awake);
+ for(let q of blocks)dirt(q);
+ if(step>1)truck();
+ if(phase==='dig'){
+  if(step===1){
+   x.save();x.translate(cursorX-10,cursorY+12+14*z);x.rotate(-.79+z*.5);
+   rect(-9,-135,18,120,'#cf782f',7,5);rect(-30,-156,60,36,'#ffb829',12,6);rect(-17,-146,34,14,edge,5);
+   poly('#a8c0bf',5,-28,-36,28,-36,24,2,0,22,-24,2);line('#fff',5,15,-28,13,-1,1,9);x.restore()
+  }else{
+   const a=step===2?cursorX-133:cursorX-126,b=Math.min(406,cursorY+32);
+   machine(step-1,a-16+z*24,b,.64,z,true)
+  }
+  let a=rig[0]-10,b=rig[1]-[0,193,207,253][step]+Math.cos(secs*4)*6;
+  poly('#ffe44d',6,a-19,b-48,a+19,b-48,a+19,b-26,a+39,b-26,a,b+9,a-39,b-26,a-19,b-26)
+ }
+ if(!reduced){
+  for(let q of dust){q.a+=q.u*dt;q.b+=q.v*dt;q.v+=1100*dt;q.life-=dt;rect(q.a,q.b,q.s,q.s,q.col,2)}
+  dust=dust.filter(q=>q.life>0)
+ }
+ let word=phase==='found'?'CAB OPEN':phase==='break'?'POWER ON':phase==='advance'?'RIG FREE':phase==='done'?'FLEET COMPLETE':names[step-1].toUpperCase();
+ let wid=word.length*20+49;
+ rect(26,24,wid,57,edge,19);label(word,26+wid/2,63,31,'#fff6d6');
+ if(ripple&&t-ripple<830&&!reduced){rect(85,344-(t-ripple)/12,86,48,'#ffea9e',16,4);label('+6',128,379-(t-ripple)/12,30,edge)}
+ if(phase!=='done'||dust.length||ripple&&t-ripple<900){requestAnimationFrame(draw)}else running=false
+}
+let running=true;
+function wake(){if(!running){running=true;requestAnimationFrame(draw)}}
+find('next').addEventListener('click',wake);find('reset').addEventListener('click',wake);
+site(1);requestAnimationFrame(draw);
+</script>
+</body>
+</html>
