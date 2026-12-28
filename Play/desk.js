@@ -35,9 +35,10 @@ const oldSaved='play-shelf:roblox:v1',studioSaved='playshelf:trials:1'
 const saved=new Set(slugs([...array(storeKey+'saved'),...priv?[]:[...array(oldSaved),...array(studioSaved)]]))
 let versus=slugs(array(storeKey+'vs')).slice(0,3),blind=read(storeKey+'blind',false),feedback=read(storeKey+'votes',{}),scene=0,route='home',batch=20,sortBy='curated',genre='',filter='',phrase='',onlyGrade='',list=[],activeTab='game',selected=null
 const heroCopy={
+ b061:['#2c1c32','Launch from the moving cart. Can you ring one bell with the cart and the other with your flying driver?','Physics'],
  k051:['#182238','Crash your first car into a rail. Use the wreck to launch your next one.','Physics'],
  e071:['#382136','Build a bedroom for movie night. Watch guests pile in and try to reach the popcorn.','Social building'],
- r162:['#112e27','Upgrade your mower. Your clone takes the old one. Switch seats to cut two lawns at once.','Machinery'],
+ r162:['#112e27','Buy a ride-on. Your clone takes your old mower and cuts the second lawn beside you.','Machinery'],
  e102:['#122439','Turn a machine the size of a desk into a tower that powers the skyline.','Machinery'],
  b113:['#231945','Paint the stands. Watch thousands of fans flip their cards in the order you painted.','Creative sim'],
 }
@@ -70,7 +71,7 @@ function card(g){
  return '<article class="card" data-card="'+g.id+'"><div class="artwrap"><a class="tile" href="#idea/'+g.id+'" aria-label="View '+esc(g.title)+'"><img loading="lazy" width="1000" height="562" src="'+g.art+'" alt="">'+
  '</a><div class="meta">'+(g.demo?'<button class="flag play" type="button" data-play="'+g.id+'" aria-label="Play '+esc(g.title)+'">'+ic('play')+'Play</button>':'<span></span>')+(g.hot?'<span class="flag hot" title="Related Up-and-Coming game rose since 26 December">'+ic('chart')+'</span>':'')+'</div>'+
  '<div class="tools">'+action(g,'compare')+action(g,'save')+'</div></div>'+
- '<div class="rate">'+grade(g)+esc(g.genre)+(g.kind==='revision'?' · Revised':g.status==='Archive'?' · Archive':'')+'</div>'+
+ '<div class="rate">'+grade(g)+esc(g.genre)+(g.kind==='revision'?' · Revised':g.status==='Archive'?' · Archive':!blind&&g.status==='Hold'?' · On hold':'')+'</div>'+
  '<h3><a href="#idea/'+g.id+'">'+esc(g.title)+'</a></h3><p class="copy">'+esc(g.hook)+'</p></article>'
 }
 function goSlide(n,focus){
@@ -105,17 +106,17 @@ const groups={
 const trialList=ideas.filter(g=>g.demo)
 const studioList=ideas.filter(g=>g.kind==='studio')
 const fresh=DATA.fresh.map(id=>index.get(id)).filter(Boolean)
-const activeRows=priv?ideas:[...fresh,...studioList,...ideas.filter(s=>s.kind==='classic'&&s.status==='Earlier pick')]
+const activeRows=priv?ideas:[...fresh.filter(q=>q.status!=='Hold'),...studioList,...ideas.filter(s=>s.kind==='classic'&&s.status==='Earlier pick')]
 let showFilters=false,returnPage='#home',modalOrigin=null
 for(let g of ideas){
  const loose=[g.title,g.formula,g.genre,g.keywords,...g.titles,g.status].filter(Boolean).join(' ')
- g.search=norm(loose+' '+g.hook+' '+[g.contrast,...(g.climb||[]).flat(),g.demo?'playable demo':'',g.hot?'trending':''].join(' '))
+ g.search=norm(loose+' '+g.hook+' '+[g.contrast,...DATA.studies.filter(s=>s.id===g.id).map(s=>s.source),...(g.rivals||[]).map(s=>s.title),...(g.climb||[]).flat(),g.demo?'playable demo':'',g.hot?'trending':''].join(' '))
  g.facets=Object.entries(groups).filter(([k,r])=>r.test(norm(loose+' '+g.hook))).map(([k])=>k)
  if(g.genre==='Physics'||['k031','b061','e142','k051','b151'].includes(g.id))g.facets=[...new Set(['Physics',...g.facets])]
 }
 const official=(url,title,cls='out')=>{try{let h=new URL(url);if(h.protocol==='https:')return `<a href="${esc(h.href)}" target="_blank" rel="noopener noreferrer" class="${cls}">${esc(title)} ${ic('ext')}</a>`}catch{}return esc(title)}
 const rowsFor=()=>{
- const all=route==='saved'?Array.from(saved,g=>index.get(g)):route==='list'?list.map(k=>index.get(k)):route==='playable'?trialList:route==='collection'||route==='find'?ideas:activeRows
+ const all=route==='saved'?Array.from(saved,g=>index.get(g)):route==='list'?list.map(k=>index.get(k)):route==='playable'?trialList:route==='collection'||route==='find'||(route==='home'&&['closed','old','new','growth'].includes(filter))?ideas:activeRows
  let data=all.filter(Boolean)
  if(route==='home'&&!priv&&!genre&&!filter&&!onlyGrade&&sortBy==='curated')data=data.filter(g=>g.id!==DATA.hero[0])
  let word=norm(phrase)
@@ -251,7 +252,7 @@ function criticism(g){
  <p class="tiny">Scores describe the proposed game. Tests, trailers and player counts for other games cannot establish retention or sales here.</p></div>`
 }
 function playPlan(g){
- return `<div class="overview">
+ return `${g.veto&&!blind?evidenceBox(g):''}<div class="overview">
  <div>${levels(g)||block('Why play again?',g.progress)}
  ${g.climb?block('The next run',g.progress):''}
  ${g.kind==='classic'?'':block('With a friend',g.social)}
@@ -264,7 +265,7 @@ function playPlan(g){
  ${!blind&&g.axes?'<div class="summaryrating"><div class="line"><h3>Reviewer scores</h3><button data-tab="critics" class="small-link">See all '+ic('next')+'</button></div>'+ratingRows(g,['Progression','Paid value','Social','Return'])+graphHint(g)+'</div>':''}`
 }
 function business(g){
- let offers=(g.rivals||[]).flatMap(s=>(s.passes||[]).filter(i=>i.name&&!/admin|owner|mod command|luck|[0-9]x roll|donat|limited|x[0-9]|spin|gamble|crate|permanent .* gun|x2 cash|loot/i.test(i.name)).slice(0,2).map(i=>({...i,game:s.title,checked:s.shopAt}))).slice(0,6)
+ let offers=g.examples||(g.rivals||[]).flatMap(s=>(s.passes||[]).filter(i=>i.name&&!/admin|owner|mod command|luck|[0-9]x roll|donat|limited|x[0-9]|spin|gamble|crate|permanent .* gun|x2 cash|loot/i.test(i.name)).slice(0,2).map(i=>({...i,game:s.title,checked:s.shopAt}))).slice(0,6)
  let price=g.offer?.match(/(\d{1,4})[- ]?(?:Robux|R\$)/i)
  return `<div class="duo">
  <div>${block('Why come back?',g.progress)}
@@ -313,7 +314,7 @@ function detail(g,tab='game'){
  d.className='ideaWin'
  d.innerHTML=`<div data-sheet="${g.id}">
  <div class="detailTop"><img class="poster" alt="" src="${g.art}">
- <div class="intro"><div class="byline">${grade(g)}<span class="overline">${esc(g.genre)}</span>${g.hot?'<span class="hotmark">'+ic('chart')+'Rising reference</span>':''}</div>
+ <div class="intro"><div class="byline">${grade(g)}${!blind&&g.status==='Hold'?'<span class="overline" style="color:var(--red)">On hold</span>':''}<span class="overline">${esc(g.genre)}</span>${g.hot?'<span class="hotmark">'+ic('chart')+'Rising reference</span>':''}</div>
  <h2>${esc(g.title)}</h2><p>${esc(g.hook)}</p>
  <div class="group">${g.demo?'<button class="btn lime" data-play="'+g.id+'">'+ic('play')+'Play test</button>':''}${action(g,'save')}${action(g,'compare')}<button class="round" title="${priv?'Copy title':'Share this idea'}" aria-label="Share this idea" data-share-one="${g.id}">${ic('share')}</button></div></div>
  <button class="round closeSheet" data-close aria-label="Close">${ic('x')}</button></div>
@@ -346,9 +347,79 @@ function paper(doc,withIdea=false){
  const g=index.get(doc.id)
  return `<details class="peer study"><summary>${esc(doc.source)}${ic('more')}</summary><p class="quote">${esc(doc.fact)}</p><p>${esc(doc.what)}</p><p class="tiny">${esc(doc.limit)}</p><div class="group">${official(doc.url,'Open source')}${withIdea?' <a href="#idea/'+g.id+'" class="small-link">'+esc(g.title)+' '+ic('next')+'</a>':''}</div></details>`
 }
+const histories=DATA.period||[]
+const twoWeeks=a=>{
+ const sum=q=>q.reduce((x,y)=>x+y,0),f=sum(a.daily.slice(0,7)),t=sum(a.daily.slice(7))
+ return [Math.round(f/7),Math.round(t/7),f?(t/f-1)*100:null]
+}
+const percent=n=>n==null?'<span class="diff">No base</span>':`<b class="diff ${n>=0?'up':'down'}">${n>=0?'+':''}${n.toFixed(1)}%</b>`
+const sparkline=a=>{
+ const high=Math.max(...a.daily,1)
+ return `<span class="tinybars" aria-hidden="true">${a.daily.map((n,i)=>`<i style="height:${Math.max(n*100/high,3)}%"></i>`).join('')}</span>`
+}
+function evidenceBox(g){
+ const e=g.evidence
+ if(!e)return ''
+ return `<div class="marketNote ${g.veto&&!blind?'pause':''}"><div><span class="overline">${g.veto&&!blind?'On hold':'Closest comparison'}</span><h3>${esc(e.label)}</h3><p>${esc(e.finding)}</p>${official(e.url,e.source)}</div><div><span class="overline">What to test</span><p>${esc(e.action)}</p></div></div>`
+}
+function periodPanel(g){
+ const rows=histories.filter(r=>r.idea===g.id)
+ if(!rows.length)return ''
+ return `<section class="periodPanel"><div class="line"><h3>Two complete weeks</h3><span class="counter">Dec 2026</span></div>
+ <p class="tiny">Average concurrent players · 14–20 vs 21–27 Dec · RBLXStat. Open a row to check the individual days. Scales differ by game.</p>
+ ${rows.map(r=>{
+  const [f,t,p]=twoWeeks(r)
+  return `<a class="weekmini" href="#charts/weeks/${r.id}"><div class="miniName"><b>${esc(r.label)}</b><small>${esc(r.why)}</small></div>${sparkline(r)}<div class="miniNums">${fmt(f)} → ${fmt(t)} ${percent(p)}</div>${ic('next')}</a>`
+ }).join('')}</section>`
+}
+function showWeeks(id){
+ const row=histories.find(q=>q.id===id)||histories[0]
+ if(!row)return showCharts()
+ const [f,t,p]=twoWeeks(row),high=Math.max(...row.daily,1),g=index.get(row.idea)
+ const readDay=i=>`${14+i} Dec · ${fmt(row.daily[i])} average players`
+ const related=histories.filter(q=>q.idea===row.idea&&q!==row)
+ $('page').innerHTML=navHeader('Daily history · Dec 2026','Two weeks of play','See which games held their audience after a spike.','<a class="btn soft" href="#charts">'+ic('chart')+' Chart explorer</a>')+
+ `<section class="weekExplorer">
+ <div class="weekMain">
+ <div class="weekHead"><label for="weekPick">15 games with complete records</label><select id="weekPick">${histories.map(q=>`<option value="${q.id}" ${q===row?'selected':''}>${esc(q.label)}</option>`).join('')}</select></div>
+ <article class="weekPlot" id="weekPlot" data-week-id="${row.id}">
+ <div class="line"><h2>${esc(row.label)}</h2>${percent(p)}</div>
+ <p class="caption">Average concurrent players · daily observations</p>
+ <div class="periodStats"><div><span>14–20 Dec</span><b>${fmt(f)}</b></div><div><span>21–27 Dec</span><b>${fmt(t)}</b></div></div>
+ <div class="histogram" role="group" aria-label="Daily average concurrent players. Choose a date for its value.">${row.daily.map((n,i)=>`<button data-week-column="${i}" aria-label="${readDay(i)}" aria-pressed="${i===13}"><span><i style="height:${Math.max(n*100/high,1)}%"></i></span><small>${14+i}</small></button>`).join('')}</div>
+ <div class="dailyLine"><b id="dailyReading" aria-live="polite">${readDay(13)}</b>${official(row.url,'RBLXStat')}</div>
+ <div class="dateNote"><div><span class="overline">${esc(row.why)}</span><p>${esc(row.note)}</p></div>
+ <a class="weekGame" href="#idea/${g.id}/market"><img width="84" height="50" src="${g.art}" alt=""><span>${esc(g.title)}<small>Market check</small></span>${ic('next')}</a></div>
+ </article>
+ ${related.length?'<div class="weekRelated"><span>Also compare</span>'+related.map(q=>`<a class="chip" href="#charts/weeks/${q.id}">${esc(q.label)} ${percent(twoWeeks(q)[2])}</a>`).join('')+'</div>':''}
+ <details class="peer weekMethod"><summary>How to read the chart ${ic('more')}</summary><p>Of 64 selected comparisons, 15 had a complete run of averages for 14–27 December. We excluded every game with a missing day. Each column starts at zero and the scale adapts to the selected game. Both weeks contain seven days, with equal weight for each daily average from RBLXStat. Changes use the original values before rounding.</p><p>This holiday window includes releases and updates. The sample favours games with available history. A change in concurrent players cannot tell us how many individuals came back, paid or played because of one feature.</p></details>
+ </div>
+ <aside class="weekPeers"><h3>Compare games</h3><p class="tiny">Week over week · each chart has its own scale</p>
+ ${histories.map(q=>`<a class="weekItem" href="#charts/weeks/${q.id}" ${row===q?'aria-current="page"':''}><span>${esc(q.label)}</span>${sparkline(q)}${percent(twoWeeks(q)[2])}</a>`).join('')}</aside></section>`
+ $('weekPick').onchange=e=>navigate('#charts/weeks/'+e.target.value)
+ const buttons=Array.from(document.querySelectorAll('[data-week-column]'))
+ const select=col=>{
+  buttons.forEach(b=>b.setAttribute('aria-pressed',String(b===col)))
+  $('dailyReading').textContent=readDay(Number(col.dataset.weekColumn))
+ }
+ buttons.forEach((col,i)=>{
+  col.onpointerenter=col.onfocus=col.onclick=()=>select(col)
+  col.onkeydown=e=>{if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();buttons[(i+(e.key==='ArrowRight'?1:13))%14].focus()}}
+ })
+}
+
+function actionsPanel(g){
+ if(!g.observed)return ''
+ return `<section class="periodPanel badgePanel"><span class="overline">Roblox badges · 28 Dec 2026 · 10:24 UTC</span>
+ <h3>What other players completed</h3><p>${esc(g.observedTake)}</p>
+ <div class="duo">${g.observed.map(s=>`<article><div class="line"><strong>${esc(s.title)}</strong>${official(s.url,'Data')}</div>
+ ${s.rows.map(v=>`<a href="https://www.roblox.com/badges/${v.id}" rel="noopener noreferrer" target="_blank" class="medal"><span>${esc(v.action)}<small>${esc(v.name)}</small></span><b>${fmt(v.count)}</b></a>`).join('')}</article>`).join('')}</div>
+ <p class="tiny">Awards in Roblox’s past-day field. Badge rules and player groups differ. Each number counts one kind of award. Dividing the rows would give a misleading completion rate. In-game purchases can use earned currency.</p></section>`
+}
+
 function market(g){
  const rival=g.rivals||[],peak=Math.max(...rival.map(q=>q.playing||0),1),pulse=charts.get(g.signal),docs=studiesFor(g.id)
- return `<div class="duo">
+ return `${evidenceBox(g)}${periodPanel(g)}${actionsPanel(g)}<div class="duo">
  <div><h3>Closest Roblox games</h3>
  ${rival.some(k=>k.at)?'<p class="tiny">Active players when checked on 28 Dec. Bars share a scale within this idea.</p>':''}
  ${rival.length?rival.map(r=>`<section class="rival"><div class="line">${official(gameLink(r.place),r.title)}${r.playing!=null?'<b>'+fmt(r.playing)+'</b>':''}</div>${r.playing!=null?`<div class="track"><i style="width:${100*r.playing/peak}%"></i></div>`:''}<p>${esc(r.summary)}</p>${r.at?'<small>'+fmt(r.visits)+' total visits · '+utc(r.at)+'</small>':''}</section>`).join(''):block('Review notes',g.contrast||'See the original review for the market research.')}</div>
@@ -386,7 +457,7 @@ function chartRows(){
 }
 function showCharts(){
  const s=DATA.stats, feed=window.shelfLive?.current
- $('page').innerHTML=navHeader('Market research · 28 Dec 2026','Trends','Two holiday snapshots about 48 hours apart. Compare public Roblox traffic and open the designs that borrow a related formula.',official(chartURL+'up-and-coming','Roblox charts','btn soft')+official(srcURL,'RoCharts','btn soft'))+
+ $('page').innerHTML=navHeader('Market research · 28 Dec 2026','Trends','Two holiday snapshots about 48 hours apart. Compare public Roblox traffic and open the designs that borrow a related formula.',(histories.length?'<a class="btn lime" href="#charts/weeks">'+ic('chart')+' Two weeks of play</a>':'')+official(chartURL+'up-and-coming','Roblox charts','btn soft')+official(srcURL,'RoCharts','btn soft'))+
  `<div id="trends"><div class="trendHero">${['117141287453995','111608858745844','137507173301352'].map(k=>{
    let h=charts.get(k),idea=matches(h)[0]
    return `<article><div class="line"><b>${esc(h.name)}</b>${delta(h)}</div><div class="line trendBig"><b>${fmt(h.playing)}</b><span>${fmt(h.was)} before</span></div>
@@ -456,6 +527,7 @@ function methods(){
  ${block('What is on this site',priv?'This local research edition includes weak and rejected designs. The same codes identify the public finalists, but the rest of this file should stay private.':'The latest selection is mixed with earlier Studio tests and the original 315 designs. The latter retain the original concept grades and older assessment methods. Scores across groups are approximate comparisons.')}
  </div><div>
  ${block('The market check',fmt(m.queries)+' Roblox searches across '+fmt(m.terms)+' distinct phrases returned '+fmt(m.found)+' different games. Direct checks brought the total to '+fmt(m.details)+'. We matched public listings to their game identifiers, sampled pass catalogues and used public evidence from other markets. No search can establish that an idea is unique.')}
+ ${block('Two complete weeks','RBLXStat had 14 consecutive daily readings for 15 of 64 selected games. Weekly means include every day from 14 to 27 December 2026. Missing days were never filled with zero. The two original Roblox snapshots still determine the rising indicator.')}
  ${block('What to measure first','Compare equally rewarding versions with new players. Track first-action success, immediate exits, voluntary second tasks and intentional play with friends. Check days 1 and 7 by cohort. Measure unique buyers, repeat usage and free-player retention before projecting revenue.')}
  ${block('Art and data','Original AI-generated concept art illustrates the target fantasy. Browser sketches use simpler shapes and may simulate the physics. Market data are dated public observations. Saved picks and test reactions stay in this browser until you copy a link.')}
  </div></div>
@@ -624,7 +696,7 @@ function refresh(){
  const board=['home','playable','saved','find','collection','list'].includes(route)
  $('library').hidden=!board
  if(board)listScreen()
- else if(route==='charts')showCharts()
+ else if(route==='charts'){const [,mode,id]=routeStamp.split('/');if(mode==='weeks'&&histories.length)showWeeks(id);else showCharts()}
  else if(route==='vs')comparison()
  else if(route==='revisions')reworks()
  else if(route==='methods')methods()
@@ -647,7 +719,7 @@ function resolve(){
   if(!routeStamp){route='home';refresh();routeStamp='#home'}
   if(!sheet.open){modalOrigin=document.activeElement;returnPage=routeStamp}
   if(key==='try')showTrial(g,variant==='auto'&&!!g.control)
-  else{activeTrial=null;detail(g)}
+  else{activeTrial=null;detail(g,['market','business','critics','build'].includes(variant)?variant:'game')}
   document.title=g.title+' · Play Shelf';return
  }
  if(sheet.open){sheet.close();sheet.innerHTML='';selected=null;activeTrial=null}

@@ -375,3 +375,74 @@ details .unit p{color:#c4c7d3}
 @media(max-width:830px){.powerGrid{grid-template-columns:1fr;gap:15px}.verdictArt{padding:15px}.powerRead{padding:12px}}
 @media(max-width:800px){nav a,nav a[aria-current]{padding:7px 0;font-size:clamp(10px,2.9vw,12px);flex:1;min-width:0}nav{gap:0}}
 @media(max-width:360px){.powerCard .climb li b{font-size:13px}.powerCard .climb li{padding:11px 6px}.powerCard .climb li small{font-size:11.5px}.powerCard .overline{font-size:10px}}
+
+/* Two complete weeks and game-level comparisons */
+.weekExplorer,.marketNote{display:grid;grid-template-columns:minmax(0,1.68fr) minmax(320px,1fr);align-items:start;gap:var(--gap)}
+.weekExplorer{margin-bottom:60px}
+.weekMain,.weekPeers,.weekGame>span,.weekmini>*{min-width:0}
+.weekPeers,.weekPlot,.marketNote,.periodPanel{background:var(--layer);border:1px solid var(--rule);border-radius:var(--round);padding:clamp(16px,1.8vw,30px)}
+.weekHead{display:flex;align-items:center;justify-content:space-between;gap:10px 16px;font-size:14px;font-weight:640;margin-bottom:16px;flex-wrap:wrap}
+.weekHead label,.weekRelated>span,.weekPeers p,.weekGame small,.miniName small{color:var(--dim)}
+.weekHead select{appearance:auto;display:block;font:inherit;min-height:44px;max-width:100%;width:min(290px,100%);text-overflow:ellipsis;background:var(--layer);border-radius:28px;border:1px solid #484b59;color:var(--text);padding:8px 14px}
+.weekPeers h3,.weekPlot h2,.marketNote h3,.periodPanel h3{margin:0}
+.weekPeers .tiny,.periodPanel .tiny{margin:6px 0 15px}
+.weekPlot>.caption{margin:4px 0 20px;font-size:14px}
+.weekPlot .diff,.weekmini .diff,.weekItem .diff{font-variant-numeric:tabular-nums;white-space:nowrap}
+.weekPlot .line .diff{font-size:clamp(16px,1.6vw,21px)}
+.periodStats{display:grid;grid-template-columns:1fr 1fr;margin-bottom:15px;gap:14px}
+.periodStats>div{display:flex;flex-direction:column;gap:3px;padding-left:12px;border-left:3px solid var(--lilac)}
+.periodStats>div+div{border-color:var(--loud)}
+.periodStats span{color:var(--dim);font-size:13px}
+.periodStats b{font-size:clamp(24px,2.5vw,35px);line-height:1.1;font-weight:660;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+.histogram{display:grid;grid-template-columns:repeat(14,minmax(0,1fr));gap:clamp(1px,.15vw,3px)}
+.histogram button{padding:0;min-width:0;display:flex;align-items:stretch;justify-content:end;flex-direction:column;color:var(--dim);background:none;border:none;text-align:center;border-radius:8px;min-height:44px;touch-action:manipulation}
+.histogram button span{height:clamp(120px,20vh,195px);display:flex;align-items:flex-end;background:repeating-linear-gradient(0deg,#343741 0,#343741 1px,transparent 1px,transparent 25%);padding:0 9%}
+.histogram button i{background:var(--lilac);opacity:.84;width:100%;border-radius:6px 6px 2px 2px}
+.histogram button:nth-child(n+8) i{background:var(--loud)}
+.histogram button small{padding:6px 0;border-radius:5px;font-size:12px;color:inherit}
+.histogram button[aria-pressed=true] small{color:#101117;background:#f8f9fd;font-weight:740}
+.histogram button[aria-pressed=true] i{opacity:1;box-shadow:0 0 0 1px #ffffffc9}
+.dailyLine{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:5px 10px;font-size:14px;padding:16px 0;font-variant-numeric:tabular-nums}
+.dateNote{padding-top:18px;border-top:1px solid var(--rule)}
+.dateNote p,.marketNote p{margin:6px 0 15px;color:#d8dce8;line-height:1.55}
+.weekGame{display:flex;background:var(--well);padding:9px 13px 9px 9px;align-items:center;gap:14px;border-radius:16px;font-weight:640}
+.weekGame:hover{background:var(--hover)}
+.weekGame img{border-radius:10px;object-fit:cover;flex-shrink:0}
+.weekGame small,.miniName small{display:block;font-size:12px;font-weight:480}
+.weekGame>svg,.weekmini>svg{margin-left:auto;color:var(--loud)}
+.weekRelated{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin-top:18px;font-size:14px}
+.weekRelated .chip{display:inline-flex;align-items:center;gap:10px}
+.weekMethod.peer{margin-top:22px}
+.weekItem{display:grid;grid-template-columns:minmax(0,1fr) 65px 70px;align-items:center;gap:8px;border-top:1px solid var(--rule);padding:12px 0;font-size:14px;font-weight:590}
+.weekItem>[class=diff],.weekItem>.diff{text-align:right}
+.weekItem[aria-current],.weekItem:hover,.weekmini:hover{color:var(--loud)}
+.weekItem[aria-current]>span:first-child:before{content:'▸ ';color:var(--loud)}
+.tinybars{display:flex;gap:1px;align-items:flex-end;height:26px}
+.tinybars i{background:var(--lilac);flex:1;min-width:1px;border-radius:2px 2px 0 0}
+.tinybars i:nth-child(n+8){background:var(--loud)}
+.periodPanel,.marketNote{margin:0 0 var(--gap)}
+.periodPanel{padding-bottom:10px}
+.marketNote{grid-template-columns:1fr 1fr;background:linear-gradient(110deg,#212930,#1e1f28 80%);gap:18px 28px}
+.marketNote h3{margin-top:5px}
+.marketNote.pause{background:linear-gradient(110deg,#352527,#1f1e29 80%)}
+.marketNote.pause .overline{color:var(--red)}
+.marketNote p{font-size:15px}
+.marketNote p:last-child{margin-bottom:0}
+.weekmini{display:grid;grid-template-columns:minmax(0,1fr) 100px auto 20px;align-items:center;gap:22px;padding:13px 0;border-top:1px solid var(--rule)}
+.miniNums{white-space:nowrap;display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:7px 14px;font-size:14px;font-variant-numeric:tabular-nums}
+.miniNums b{min-width:60px;text-align:right}
+@media(max-width:1000px){.weekExplorer{grid-template-columns:1fr}.weekPeers{display:none}.weekHead select{width:min(375px,100%)}}
+@media(max-width:730px){.marketNote{grid-template-columns:1fr}.weekmini{grid-template-columns:minmax(0,1fr) 78px;gap:8px 14px}.weekmini>svg{display:none}.miniNums{grid-column:1 / -1;justify-content:space-between}.weekHead{gap:7px}.weekHead select{width:100%}.histogram button small{font-size:11px}.histogram button span{padding:0 2px}.histogram button i{border-radius:4px 4px 1px 1px}.weekGame img{width:65px;height:44px}.weekGame{font-size:14px;gap:9px}.weekRelated .chip{white-space:normal;max-width:100%;padding:8px 11px}.dailyLine{font-size:13px}.weekPlot .line{flex-wrap:wrap;gap:6px}.weekPlot .line h2{font-size:22px}}
+
+@media(max-width:730px){
+.pageTitle:has(+.weekExplorer){gap:8px;padding:10px 0 13px;margin-bottom:14px;align-items:center}
+.pageTitle:has(+.weekExplorer) h1{font-size:clamp(27px,7.9vw,35px);margin:5px 0 6px}
+.pageTitle:has(+.weekExplorer) .group a{min-height:34px;padding:6px 12px;font-size:13px}
+.pageTitle:has(+.weekExplorer) p{font-size:14px}
+.weekPlot>.caption{font-size:13px;margin:3px 0 12px}
+.weekHead{margin-bottom:10px}.weekHead select{min-height:39px}
+.histogram button span{height:clamp(98px,18svh,143px)}
+.dailyLine{padding:12px 0}
+}
+
+.badgePanel h3{margin-top:6px}.badgePanel>p{margin:9px 0 17px}.badgePanel article{padding:15px 17px;border-radius:16px;background:var(--well)}.badgePanel article>.line{flex-wrap:wrap;gap:5px 10px;margin-bottom:9px}.medal{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:10px 0;border-top:1px solid var(--rule);font-size:14px}.medal:hover{color:var(--loud)}.medal small{font-size:12px;color:var(--dim);display:block}.medal>span{min-width:0}.medal b{white-space:nowrap;flex-shrink:0;color:var(--loud);font-size:16px;font-variant-numeric:tabular-nums}.badgePanel>.tiny{margin:16px 0 12px}

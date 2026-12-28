@@ -26,12 +26,72 @@ canvas{display:block;width:100%;height:auto;aspect-ratio:560/602;background:#244
 .actions .primary:hover{background:#ffe598}
 .help{margin:6px 0 8px;color:#b7cec1;font-size:.76rem}
 #status{color:#e8ffd6;font-size:.8rem;min-height:1.15em;margin:5px 0 0}
+[hidden]{display:none!important}
+#study{width:min(450px,calc(100% - 32px));margin:clamp(24px,12svh,110px) auto;padding:clamp(18px,5vw,32px);background:linear-gradient(155deg,#203e32,#192d25 65%);border:1px solid #496553;border-radius:23px;box-shadow:0 12px 56px #0916117a}
+#study h2{margin:16px 0 18px;letter-spacing:-.045em;font-size:clamp(1.55rem,5vw,2rem);line-height:1.07;text-wrap:balance}
+#study p{line-height:1.5}
+#study .fine,#study label{color:#c4daca;font-size:.85rem}
+#study .tag{font-size:.74rem;color:#e9f9bf;display:inline-block;border-radius:44px;padding:6px 11px;background:#31503b;font-weight:670}
+#study button{display:block;width:100%;margin:9px 0 0;min-height:48px;border-radius:14px}
+#study button.start{background:#f9dc81;color:#2b2e23;border-color:#e4bd52;margin-top:18px}
+#study a{display:block;text-transform:none;letter-spacing:0;text-align:center;padding:15px 0 0;font-size:.86rem}
+#receipt{background:#0f221c;resize:vertical;color:#edffe9;border:1px solid #547561;border-radius:10px;width:100%;padding:9px;font-size:16px;margin-top:6px}
+.trial #next,.trial #finish{font-size:.91rem;padding:0 6px;background:#284836;border:1px solid #729576;color:#fff8df}
+.trial #next:hover,.trial #finish:hover{background:#395c47}
+.trial header span{color:#b7cec1;font-size:.78rem;font-weight:660}
+@media(max-height:640px){main{width:min(calc(100% - 14px),max(260px,calc((100svh - 222px)*.93)))}header{padding-top:4px}h1{font-size:1.1rem}.stats{font-size:.69rem}#help{font-size:.69rem}}
+#study table{width:100%;border-collapse:collapse;font-size:clamp(.68rem,2.95vw,.85rem);font-variant-numeric:tabular-nums;text-align:right}
+#study th{font-weight:600;color:#d6e9c6}
+#study thead th{color:#bed6ba}
+#study th,#study td{padding:7px 0;line-height:1.2;border-bottom:1px solid #385444}
+#study th:first-child{text-align:left}
+.trial header{min-height:55px}
+h1{display:flex;align-items:center;justify-content:space-between;gap:5px;font-size:clamp(1.13rem,5vw,1.85rem)}
+#width{display:inline-flex;align-items:center;justify-content:flex-end;gap:6px;background:#263e30;border:1px solid #48624b;border-radius:22px;padding:4px 9px;color:#e8f6c8;font-size:.76rem;letter-spacing:0;white-space:nowrap;font-weight:700}
+#width i{display:inline-block;height:13px;background:repeating-linear-gradient(90deg,#c0f96b 0 3px,transparent 3px 5px);width:3px}
+#width[data-rows="3"] i{width:13px}
+#width[data-rows="5"] i{width:23px}
+@media(max-width:359px),(max-height:650px){h1{font-size:clamp(.96rem,4.8vw,1.12rem)}#width{font-size:.66rem;padding:3px 6px}}
+
 </style>
 </head>
 <body>
+<aside id="study" hidden>
+  <section id="welcome">
+    <span class="tag">Play Shelf · First play</span>
+    <h2>Mow With Your Clones!</h2>
+    <p>Try a short mowing game. Play as much or as little as you like. Choose <b>Finish</b> whenever you're done.</p>
+    <p class="fine">The game keeps a summary in this tab only. It includes a test code, progress, play time, mower use and one optional answer. You decide if you want to copy it. Closing or reloading clears it.</p>
+    <button id="begin" class="start">Start mowing</button>
+    <a href="r162.html">Play without the test</a>
+  </section>
+  <section id="recall" hidden>
+    <span class="tag">One optional question</span>
+    <h2>Which mower did the clone use in the first park?</h2>
+    <button data-answer="old">The one I started with</button>
+    <button data-answer="spare">A different mower</button>
+    <button data-answer="unsure">I couldn't tell</button>
+    <button data-answer="skip">Skip</button>
+  </section>
+  <section id="summary" hidden>
+    <span class="tag">Finished · Your choice to share</span>
+    <h2>Thanks for playing.</h2>
+    <p id="readout"></p>
+    <table aria-label="What will be copied">
+      <thead><tr><th>Job</th><th>Time</th><th>Last 5%</th><th>Swaps</th><th>Side cuts</th></tr></thead>
+      <tbody id="breakdown"></tbody>
+    </table>
+    <p id="picked" class="fine"></p>
+    <label for="receipt">Your play summary</label>
+    <textarea id="receipt" rows="3" spellcheck="false" readonly></textarea>
+    <button class="start" id="copy">Copy summary</button>
+    <p class="fine" id="copied" role="status">Nothing has been sent. You can share this with the person who invited you or just close the tab.</p>
+    <a href="r162.html">Play again outside the test</a>
+  </section>
+</aside>
 <main>
-<header><a href="../index.html#idea/r162">Play Shelf</a><button id="restart">Restart</button></header>
-<h1>Mow With Your Clones!</h1>
+<header><a href="../index.html#idea/r162">Play Shelf</a><span hidden id="trialLabel">First play</span><button hidden id="end">Finish</button><button id="restart">Restart</button></header>
+<h1>Mow With Your Clones! <span id="width"><i aria-hidden="true"></i><span id="rowsCut"></span></span></h1>
 <div class="stats"><span id="site"></span><span id="coverage"></span><strong id="bank"></strong></div>
 <canvas id="field" width="560" height="602" tabindex="0" aria-label="Two side-by-side lawns. Tap or drag to steer and press arrow keys to drive."></canvas>
 <div class="actions">
@@ -39,6 +99,7 @@ canvas{display:block;width:100%;height:auto;aspect-ratio:560/602;background:#244
 <button id="reel" class="primary" hidden>Take reel</button>
 <button id="ride" class="primary" hidden>Take ride-on</button>
 <button id="next" class="primary" hidden>Take the orchard job</button>
+<button id="finish" hidden>Finish here</button>
 </div>
 <p id="status" role="status"></p>
 <p id="help" class="help"></p>
@@ -57,7 +118,71 @@ for (const layer of [ground, grass]) {
   layer.height = field.height;
 }
 const turf = grass.getContext('2d');
-const auto = location.hash === '#auto';
+const ticket = location.hash.match(/^#run\/([A-Z\d]{4})$/)?.[1];
+const arms = {"7REG":"spare","8CSX":"switch","85BP":"inherit","CYJM":"spare","C9JA":"switch","39XV":"inherit","DKYW":"spare","3GY2":"switch","THE9":"inherit","UPFS":"spare","BXNQ":"switch","J4H6":"inherit","CEVR":"switch","QJHV":"inherit","FUQE":"spare","ZLG6":"spare","R5PL":"inherit","FZ2U":"switch"};
+const arm = arms[ticket];
+const auto = location.hash==='#auto' || arm==='spare' || arm==='inherit';
+const report = arm ? {stage:0,time:[0,0,0],cleanup:[0,0,0],swaps:[0,0,0],manual:[0,0,0]} : null;
+let playing = !report;
+function endTrial(){
+  if(!report||!playing)return;
+  playing=false;
+  arrow=pointer=null;
+  main.hidden=true;
+  ui('study').hidden=false;
+  ui('welcome').hidden=true;
+  if(report.stage<3) return showReceipt('na');
+  ui('recall').hidden=false;
+  document.querySelector('[data-answer]').focus({preventScroll:true});
+}
+function showReceipt(answer){
+  ui('recall').hidden=true;
+  ui('summary').hidden=false;
+  const summary=['Started the first job','Cut the first patch','Reached the first upgrade','Bought the ride-on','Cleared Tiger Park','Started the orchard','Cleared the orchard','Started the stadium','Cleared the stadium'][report.stage];
+  const val=list=>list.map(s=>Math.min(9999,Math.round(s))).join(',');
+  const picked={na:'',skip:'Skipped',old:'Starting mower',spare:'A different mower',unsure:'Unsure'}[answer];
+  ui('readout').textContent=summary+'.';
+  const tbody=ui('breakdown');
+  tbody.replaceChildren();
+  for(let i=0;i<(report.stage>=7?3:report.stage>=5?2:1);i++){
+    const row=tbody.insertRow();
+    const heading=document.createElement('th');
+    heading.scope='row';
+    heading.textContent=['Park','Orchard','Stadium'][i];
+    row.append(heading);
+    for(const [list,suffix] of [[report.time,'s'],[report.cleanup,'s'],[report.swaps,''],[report.manual,'']]){
+      row.insertCell().textContent=val(list).split(',')[i]+suffix;
+    }
+  }
+  ui('picked').textContent=(picked?'Your answer — '+picked+'. ':'')+'Side cuts count patches you mowed on the smaller lawn. Times are rounded to seconds.';
+  ui('receipt').value=['M1',ticket,report.stage,val(report.time),val(report.cleanup),val(report.swaps),val(report.manual),answer].join('|');
+  ui('copy').focus({preventScroll:true});
+}
+function setupTrial(){
+  main.hidden=true;
+  main.classList.add('trial');
+  ui('study').hidden=false;
+  ui('restart').hidden=true;
+  main.querySelector('header a').hidden=true;
+  ui('trialLabel').hidden=false;
+  ui('end').hidden=false;
+  ui('begin').onclick=()=>{
+    if(playing)return;
+    playing=true;
+    ui('study').hidden=true;
+    main.hidden=false;
+    frame.last=0;
+    field.focus({preventScroll:true});
+    requestAnimationFrame(frame);
+  };
+  ui('end').onclick=ui('finish').onclick=endTrial;
+  document.querySelectorAll('[data-answer]').forEach(button=>button.onclick=()=>showReceipt(button.dataset.answer));
+  ui('copy').onclick=async()=>{
+    const field=ui('receipt');
+    try{await navigator.clipboard.writeText(field.value);ui('copied').textContent='Copied. It’s up to you whether to share it.'}
+    catch{field.focus();field.select();ui('copied').textContent='Select and copy the summary above to share it yourself.'}
+  };
+}
 const lessMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const cols = 14;
 const rows = 15;
@@ -121,6 +246,7 @@ function buildJob(job, coins = 0) {
     target:null, cutWide:0, cutSide:0, totalWide:patches.filter(id=>at(id)[0]<8).length,
     lanes:[...patches].sort((a,b)=>laneOrder(a)-laneOrder(b))
   };
+  if(report&&job>1)report.stage=job===2?5:7;
   game.reel.kind=job===3?'ride':'reel';
   game.ride.kind=job===3?'stadium':'ride';
   game.unfold=job===3&&!lessMotion?0:1;
@@ -184,7 +310,7 @@ function nextAutomatic(driver) {
   }
   const nextLine=game.lanes.find(id=>{
     const [x,y]=at(id);
-    return valid(driver,x,y)&&!game.cut.has(id)&&(auto||driver==='ride'||x<12);
+    return valid(driver,x,y)&&!game.cut.has(id);
   });
   if (nextLine===undefined) return null;
   rig.route=route(driver,...at(nextLine));
@@ -200,6 +326,7 @@ function drive(driver,x,y) {
   const rig=game[driver];
   const dx=x-rig.x;
   const dy=y-rig.y;
+  rig.manual=game.seat===driver;
   rig.heading=Math.atan2(dx,-dy);
   rig.fromX=rig.x;
   rig.fromY=rig.y;
@@ -229,11 +356,13 @@ function updateDriver(driver, dt) {
   }
 }
 
+function swath(rig){return rig.kind==='stadium'?5:rig.kind==='ride'?3:1;}
+
 function mow(driver) {
   const rig=game[driver];
   const sideX=rig.x===rig.fromX?1:0;
   const sideY=1-sideX;
-  const span=rig.kind==='stadium'?2:rig.kind==='ride'?1:0;
+  const span=(swath(rig)-1)/2;
   let changed=false;
   for (let offset=-span;offset<=span;offset++) {
     const x=rig.x+offset*sideX;
@@ -242,19 +371,25 @@ function mow(driver) {
     if (!valid(driver,x,y)||game.cut.has(id)) continue;
     game.cut.add(id);
     if(x<8) game.cutWide++;
-    else game.cutSide++;
+    else {
+      game.cutSide++;
+      if(report&&rig.manual&&game.seat===driver)report.manual[game.job-1]++;
+    }
     turf.clearRect(insetX+x*cellWidth,insetY+y*cellHeight,cellWidth,cellHeight);
     if(!lessMotion) burst(px(x),py(y));
     changed=true;
   }
   if (!changed) return;
+  if(report&&report.stage===0)report.stage=1;
   if (game.phase==='first' && game.cutWide>=4) {
     game.coins+=20;
     game.target=null;
     game.phase='buy';
+    if(report)report.stage=2;
   }
   if (game.phase==='crew' && game.cut.size===game.patches.length) {
     game.phase='done';
+    if(report)report.stage=game.job*2+2;
     game.coins+=60;
     if(!lessMotion) {
       burst(px(3),py(7));
@@ -266,7 +401,8 @@ function mow(driver) {
 }
 
 function switchSeat(driver) {
-  if (auto||game.phase!=='crew'||driver===game.seat) return;
+  if (!playing||auto||game.phase!=='crew'||driver===game.seat) return;
+  if(report)report.swaps[game.job-1]++;
   game[driver].route=[];
   game[game.seat].route=[];
   game.seat=driver;
@@ -276,10 +412,13 @@ function switchSeat(driver) {
 }
 
 function buy() {
-  if (game.phase!=='buy') return;
+  if (!playing||game.phase!=='buy') return;
+  if(report)report.stage=3;
   game.coins-=20;
   game.phase='crew';
   game.seat='ride';
+  const spare=arm==='spare';
+  game.handoff={x:spare?14:game.reel.x,y:spare?13:game.reel.y,t:lessMotion?1:0};
   game.reel=mower(10,13);
   game.reel.kind='reel';
   arrow=null;
@@ -290,24 +429,33 @@ function sync() {
   const {job,phase,seat,coins,cutWide,cutSide,totalWide,totalSide}=game;
   Object.assign(main.dataset,{job,seat,coins,phase,side:cutSide,wide:cutWide,mode:auto?'auto':'swap'});
   const site=['Tiger Park','Orchard Grounds','Club Stadium'][job-1];
+  const rows=swath(game[seat]);
+  ui('width').dataset.rows=rows;
+  ui('width').title='Cut width of the mower you control';
+  ui('rowsCut').textContent=rows+(rows===1?' row':' rows');
   ui('site').textContent='0'+job+' · '+site;
   ui('coverage').textContent=Math.floor(100*(cutWide+cutSide)/(totalWide+totalSide))+'% cut';
   ui('bank').textContent=coins+' coins';
   ui('upgrade').hidden=phase!=='buy';
   ui('next').hidden=phase!=='done'||job===3;
   ui('next').textContent=job===1?'Take the orchard job':'Take the stadium job';
+  if(report){
+    ui('finish').hidden=phase!=='done';
+    ui('end').hidden=phase==='done';
+    ui('next').textContent=job===1?'Start orchard':'Start stadium';
+  }
   ui('reel').hidden=phase!=='crew'||auto||seat==='reel';
   ui('ride').hidden=phase!=='crew'||auto||seat==='ride';
-  ui('reel').textContent=job===3?'Take ride-on':'Take reel';
+  ui('reel').textContent=job===3?'Take ride-on':'Take reel mower';
   ui('ride').textContent=job===3?'Take stadium mower':job===1?'Take ride-on':'Take wide tractor';
   const message={
     first:'Cut four patches to earn your ride-on.',
     buy:'Your first cut earned 20 coins.',
-    crew:job===3?'The stadium mower cuts five rows. Your old ride-on tackles the side lawn.':auto?'Drive midfield. The clone covers the side lawn.':seat==='ride'?'Take the reel for the pockets on the far side.':'Cut the pockets while your clone drives midfield.',
+    crew:report?'You and your clone can clear both lawns together.':job===3?'The stadium mower cuts five rows. Your old ride-on tackles the side lawn.':'You and your clone can clear both lawns together.',
     done:site+' cleared · 60 coins earned.'
   };
   if(ui('status').textContent!==message[phase]) ui('status').textContent=message[phase];
-  ui('help').textContent=auto
+  ui('help').textContent=report?'Tap or drag to steer. Keyboard arrows work too.':auto
     ? 'Tap or drag to steer. Arrow keys work too. The other seat is automatic.'
     : 'Tap or drag to steer. Tap the other mower to swap seats. Keyboard arrows and 1 or 2.';
 }
@@ -447,8 +595,14 @@ function burst(x,y) {
 function drawDriver(driver,dt) {
   const rig=game[driver];
   const t=rig.t;
-  const x=px(rig.fromX+(rig.x-rig.fromX)*t);
-  const y=py(rig.fromY+(rig.y-rig.fromY)*t);
+  let x=px(rig.fromX+(rig.x-rig.fromX)*t);
+  let y=py(rig.fromY+(rig.y-rig.fromY)*t);
+  const reveal=game.handoff?.t??1;
+  if(driver==='reel'&&reveal<1){
+    const a=reveal*reveal*(3-2*reveal);
+    x=px(game.handoff.x)*(1-a)+x*a;
+    y=py(game.handoff.y)*(1-a)+y*a-58*Math.sin(reveal*Math.PI);
+  }
   const parked=driver==='parked';
   const active=game.seat===driver;
   const stadium=rig.kind==='stadium';
@@ -467,6 +621,10 @@ function drawDriver(driver,dt) {
   }
   ctx.save();
   ctx.translate(x,y);
+  if(driver==='ride'&&reveal<1){
+    const scale=.6+.4*Math.min(1,reveal*2);
+    ctx.scale(scale,scale);
+  }
   ctx.rotate(rig.angle);
   for(const side of [-1,1]) {
     for(const axle of [-1,1]) {
@@ -478,7 +636,8 @@ function drawDriver(driver,dt) {
       box(ctx,wx-4,wy-1+tread,8,2,1,'#72867b');
     }
   }
-  const body=stadium?'#28ad9b':big?(game.job===2?'#e7b34e':'#ed6747'):'#f1a03d';
+  const spare=arm==='spare'&&driver==='reel'&&game.phase!=='first'&&game.phase!=='buy'&&game.job<3;
+  const body=stadium?'#28ad9b':big?(game.job>=2?'#e7b34e':'#ed6747'):spare?'#7dd3ef':'#f1a03d';
   if(stadium) {
     for(const side of [-1,1]) {
       ctx.save();
@@ -498,6 +657,10 @@ function drawDriver(driver,dt) {
   box(ctx,-width/2+3,-17,width-6,11,4,body);
   box(ctx,big?-15:-7,-20,big?30:14,big?44:31,5,body);
   box(ctx,big?-12:-5,-19,big?24:10,11,3,'#ffc76b');
+  if(!big){
+    if(spare)box(ctx,-13,-16,26,9,2,'#448fc2');
+    else for(const sx of [-11,7])box(ctx,sx,-17,4,12,1,'#fff1c7');
+  }
   if(big) box(ctx,-11,5,22,17,4,'#343d34');
   else box(ctx,-7,8,14,16,3,'#a85d40');
   if(parked) {
@@ -516,14 +679,28 @@ function drawDriver(driver,dt) {
   label(ctx,active?'YOU':'CLONE',x,y-29,active?11:9,active?'#fff4b0':'#d9fbca');
 }
 
-function frame(now) {
-  const dt=Math.min(.04,(now-(frame.last||now))/1000);
-  frame.last=now;
+function tick(dt){
+  if(report && game.phase!=='done'){
+    const i=game.job-1;
+    report.time[i]+=dt;
+    if(game.cut.size>=game.patches.length*.95)report.cleanup[i]+=dt;
+  }
+  if(game.handoff&&game.handoff.t<1){
+    game.handoff.t=Math.min(1,game.handoff.t+dt/.64);
+    return;
+  }
   game.unfold=Math.min(1,game.unfold+dt*1.2);
   if(game.phase==='first'||game.phase==='crew') {
     if(game.phase==='crew'&&game.unfold===1) updateDriver('ride',dt);
     if(game.phase==='first'||game.phase==='crew') updateDriver('reel',dt);
   }
+}
+
+function frame(now) {
+  if(!playing)return;
+  const dt=Math.min(.04,(now-(frame.last||now))/1000);
+  frame.last=now;
+  if(!document.hidden)tick(dt);
   ctx.drawImage(ground,0,0);
   ctx.drawImage(grass,0,0);
   if(game.target && !lessMotion) {
@@ -584,7 +761,7 @@ for(const type of ['pointerup','pointercancel','lostpointercapture']) {
   field.addEventListener(type,()=>pointer=null);
 }
 window.addEventListener('keydown',event=>{
-  if(event.altKey||event.ctrlKey||event.metaKey) return;
+  if(!playing||event.altKey||event.ctrlKey||event.metaKey) return;
   const direction=keyDirection[event.key];
   if(direction!==undefined) {
     event.preventDefault();
@@ -600,11 +777,13 @@ window.addEventListener('keyup',event=>{
 window.addEventListener('blur',()=>arrow=null);
 ui('restart').onclick=()=>buildJob(1);
 ui('upgrade').onclick=buy;
-ui('next').onclick=()=>buildJob(game.job+1,game.coins);
+ui('next').onclick=()=>{if(playing&&game.phase==='done'&&game.job<3)buildJob(game.job+1,game.coins)};
 ui('reel').onclick=()=>switchSeat('reel');
 ui('ride').onclick=()=>switchSeat('ride');
 buildJob(1);
-requestAnimationFrame(frame);
+if(report)setupTrial();
+else requestAnimationFrame(frame);
+window.addEventListener('hashchange',()=>location.reload());
 </script>
 <script>if(parent!==window){document.querySelectorAll('a[href*="#idea/"]').forEach(a=>{a.style.visibility='hidden';a.tabIndex=-1})}</script></body>
 </html>
