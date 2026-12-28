@@ -63,6 +63,9 @@ body{background:radial-gradient(#8ad9bc88 1.2px,transparent 1.2px) 0 0 / 24px 24
 .gauge span{display:block;height:100%;background:#f7fa8b;box-shadow:inset 0 2px #fff7;transition:width .25s}
 .gauge.bad span{background:#ff8a72}
 #items{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px;margin:9px 0 11px;min-height:0}
+#fast:not([hidden]){display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:5px 0 12px}
+#fast button{min-height:44px;line-height:1.05;font-size:clamp(14px,4.25vw,18px);padding:8px 2px;white-space:nowrap}
+#fast button[aria-pressed=true]{background:#29365d;color:#fff;box-shadow:0 3px #138879}
 #items:empty{display:none}#items button{font-size:17px;line-height:1;min-height:63px;padding:4px 0 6px;position:relative;display:grid;place-items:center;border-radius:13px;gap:2px}
 #items button[aria-pressed=true]{background:#e7e5e9;color:#716880;border-color:#635673;box-shadow:none;transform:translateY(3px)}
 #items button[aria-pressed=true] canvas{opacity:.43}
@@ -86,12 +89,16 @@ body{background:radial-gradient(#8ad9bc88 1.2px,transparent 1.2px) 0 0 / 24px 24
 <canvas id="crane" width="1440" height="744" aria-label="A prize crane lifting a row of toys"></canvas>
 <div class="gauge"><span id="bar"></span></div></div>
 <div class="instructions" aria-live="polite"><p id="cue"></p><p id="hint"></p></div>
+<div id="fast" role="group" aria-label="Choose a load, then bank it" hidden>
+<button type="button" id="keepDuck" aria-pressed="false">Gold duck · +1</button>
+<button type="button" id="keepBears" aria-pressed="false">5 bears · +5</button>
+</div>
 <div id="items" aria-label="Tap a toy to drop it or bring it back"></div>
 <button class="cta" id="operate">Lift a duck</button>
 <div id="end" class="flex" hidden><button id="repeat">Try again</button><button id="link">Challenge a friend</button></div><div id="myLink" hidden><input id="challengeLink" readonly aria-label="Share this version"><p class="sm" id="msg"></p></div>
 <div class="card" id="toyshelf"><div class="row"><strong>Your haul</strong><span id="record">0 toys</span></div><div id="prizes"></div><div id="case"></div></div>
 <div class="bottom"><a href="#plain" id="switch">Try without the helper</a><button id="quick">Skip warm-up →</button></div>
-<details><summary>Rules &amp; controls</summary><p id="rules"></p><p>Pick up toys using the big button or the space bar. Tap a toy or press keys 1 to 6 to leave it behind. Tap it again to put it back. Overload choices are reversible until you bank your load.</p><p>You get six grabs after the warm-up. Chase three goals. Collect six gold toys, grow to 23 power or catch the final crystal whale. Compare both versions of the same six trays. There are no paid boosts.</p></details>
+<details><summary>Rules &amp; controls</summary><p id="rules"></p><p>Pick up toys using the big button or the space bar. Choose the duck or five bears with a single tap on the first full row. Tap a toy or press keys 1 to 6 to leave it behind. Tap it again to put it back. Overload choices are reversible until you bank your load.</p><p>You get six grabs after the warm-up. Chase three goals. Collect six gold toys, grow to 23 power or catch the final crystal whale. Compare both versions of the same six trays. There are no paid boosts.</p></details>
 <footer>Solo browser test · No account or purchases · A refresh resets the run. Challenge links include the mode and your score. <a href="studio.html#overload">See the design</a></footer>
 </main>
 <script>
@@ -214,7 +221,19 @@ function draw(){
  txt(mode==='sort'?(save?'GOLD DUCK SAVES ONE':'TAP TOYS TO DROP'):(level<3?'EACH TOY ADDS +1 POWER':'ONE SCOOP • SIX TOYS'),360,346,22,'#e9ffff');
  if(active)raf=requestAnimationFrame(draw)
 }
+function selectLoad(rare){
+ if(active||mode!=='sort'||level!==3)return
+ for(const o of items)o.off=o.rare!==rare
+ render()
+}
+$('keepDuck').onclick=()=>selectLoad(true)
+$('keepBears').onclick=()=>selectLoad(false)
 function buttons(){
+ $('fast').hidden=mode!=='sort'||level!==3
+ if(!$('fast').hidden){
+  $('keepDuck').setAttribute('aria-pressed',String(items.every(o=>o.off!==o.rare)))
+  $('keepBears').setAttribute('aria-pressed',String(items.every(o=>o.off===o.rare)))
+ }
  const wrap=$('items')
  if(mode!=='sort'){wrap.replaceChildren();return}
  const take=pack()
@@ -245,7 +264,8 @@ function render(){
   prompt('Final power '+power+' · '+gold+' gold',whale?'You brought home the crystal whale.':'The whale needs 19 power. Try a bigger haul before its turn.')
  }else if(active)prompt('Hold on tight!','The claw is weighing your haul.')
  else if(s){
-  if(over)prompt('Let go of '+(weight-power)+' weight.',level===3?(helper?'Gold Duck saves one toy on later grabs. Five bears double your power.':'Collect the Gold Duck or double your power with five bears.'):'Tap a toy below to drop it. Tap again to put it back.')
+  if(level===3&&over)prompt('Which do you keep?',helper?'The duck saves one toy on later grabs. Five bears double your power.':'The duck fills your collection. Five bears double your power.')
+  else if(over)prompt('Let go of '+(weight-power)+' weight.','Tap a toy below to drop it. Tap again to put it back.')
   else if(!valid)prompt('Keep at least one toy.','Tap a crossed-out toy to take it back.')
   else prompt('That fits. Keep this haul?',(save?'Gold Duck catches the heaviest dropped toy that fits. ':'')+'You can change your mind until you bank.')
  }else{
