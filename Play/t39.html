@@ -1,0 +1,488 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><title>Clone Your Taxi!</title>
+<style>
+:root{font-family:ui-rounded,system-ui,"Segoe UI",sans-serif;background:#101119;color:#f6f7fc;color-scheme:dark;--accent:#ffda57;--soft:#252938}
+*{box-sizing:border-box}
+body,h1,h2,p,figure{margin:0}
+body{background:radial-gradient(ellipse at 12% 22%,#232637,#101119 72%);display:grid;min-height:100svh}
+main{width:min(100%,1410px);padding:clamp(12px,2.3vw,36px);margin:auto;display:grid;align-content:center;gap:clamp(12px,1.7vw,22px)}
+header,.controls,.flex,.buttons,.info,.step{display:flex;align-items:center;gap:9px}
+header{justify-content:space-between}
+h1{font-size:clamp(17px,2.05vw,28px);letter-spacing:-.053em;line-height:1.04}
+h2{font-size:clamp(22px,2.35vw,35px);letter-spacing:-.044em;line-height:1.08;margin-bottom:8px}
+h3{font-size:15px;margin:0}
+p{font-size:clamp(14px,1.18vw,17px);line-height:1.44;color:#c6cbdb}
+p+p{margin-top:7px}
+b{color:white}
+button,a,.num,input{font:inherit;color:inherit;border:1px solid #414457;border-radius:14px;text-decoration:none;font-weight:750;font-size:14px;padding:10px 14px;cursor:pointer;background:#282b39}
+button{touch-action:manipulation;user-select:none;-webkit-user-select:none;outline-offset:3px}
+button:hover,a:hover{border-color:#eee;filter:brightness(1.1)}
+button:active{transform:scale(.982)}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid var(--accent)}
+button:disabled{filter:saturate(0);opacity:.57;cursor:default}
+header .back{padding:6px 9px;border:0;font-size:20px}
+header .home{display:flex;align-items:center;gap:9px}
+main.embedded .back{display:none}
+header .ico{display:flex;background:var(--accent);color:#111320;width:36px;height:36px;border-radius:12px;align-items:center;justify-content:center}
+.ico svg{width:26px;height:26px}
+#board{display:grid;grid-template-columns:minmax(0,1fr) minmax(312px,30%);gap:clamp(14px,1.6vw,26px)}
+#map{display:grid;align-self:center;gap:12px;min-width:0}
+figure{overflow:hidden;border:1px solid #505669;border-radius:21px;background:#282b36;box-shadow:0 18px 35px #0003}
+canvas{display:block;width:100%;height:auto;aspect-ratio:792/424}
+#board aside{margin:auto 0;display:flex;flex-direction:column;gap:16px;min-width:0}
+.controls{justify-content:space-between}
+.info{font-size:13px;font-weight:700;color:#d8dbee}
+#round{color:var(--accent);font-size:11px;text-transform:uppercase;letter-spacing:.12em;font-weight:850}
+#hint{min-height:2.8em}
+#choices,.buttons,.racks{display:flex;flex-wrap:wrap;gap:8px;align-items:stretch}
+#choices>button,.buttons>button{flex:1 1 37%;min-width:0;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:3px;min-height:52px}
+#choices button.alone{flex:1 1 100%}
+button span{font-size:12px;font-weight:600;opacity:.92}
+button.solid,button[aria-pressed=true],.num{background:var(--accent);color:#171921;border-color:transparent}
+.num{white-space:nowrap;font-size:13px;cursor:default}
+#result:empty,#extra:empty,.racks:empty{display:none}
+#result{border-radius:16px;border:1px solid #3f4254;padding:13px;background:#1e2030;display:grid;gap:7px}
+#result strong,#result em{color:var(--accent);font-size:17px;font-style:normal}
+#result p,small{font-size:13px;color:#c9cde0;line-height:1.4}
+#extra{display:grid;gap:8px}
+#extra button{font-size:13px;padding:10px 11px}#extra button span{display:block;margin-top:2px}
+#racks{display:flex;gap:6px;flex-wrap:nowrap}
+#racks>*{flex:1;text-align:left;padding:10px 12px;border-radius:12px;display:grid;gap:3px;background:#232635;border:1px solid #373a48;line-height:1.3;min-width:0}
+#racks button:hover{border-color:var(--accent)}
+#racks .active{box-shadow:inset 0 0 0 1.5px var(--accent)}
+#racks b{font-size:13px;letter-spacing:-.017em;color:white}
+#racks span{font-size:12px;color:#c9cfe2;line-height:1.35}
+#racks button[aria-pressed=true] b,#racks button[aria-pressed=true] span{color:var(--accent)}
+#racks .locked{opacity:.72}
+#ticket{display:flex;gap:6px;flex-wrap:wrap}
+#ticket input{background:#161927;width:90px;min-width:0;flex:1;padding:8px 10px;letter-spacing:.15em;cursor:text}
+#ticket button{flex:0 1 auto}
+#skin{margin-top:3px}
+.bad{color:#ffb8a5}
+[hidden]{display:none!important}
+#choices button[data-key=dance]{touch-action:none;min-height:70px;border-radius:20px}
+@media(max-width:860px){main{max-width:690px;padding:14px 14px 16px;gap:14px}#board{grid-template-columns:100%;gap:16px}#board aside{gap:12px}#map{gap:9px}figure{border-radius:15px}#hint{min-height:0}h2{font-size:24px}#racks>*{padding:8px}#racks b{font-size:12px}#racks span{font-size:11px}header .home{gap:7px}header .back{padding:5px}header .ico{width:30px;height:30px;border-radius:10px}header button,.num{padding:8px 10px}#racks{gap:4px}#choices>button{font-size:15px;padding:10px 6px}#round{letter-spacing:.07em}#choices>button span{font-size:11px}}
+@media(max-width:489px){main{margin:auto 0;padding:10px}header{gap:4px}header .ico{display:none}header .back{margin-right:0}.num{padding:7px 8px;font-size:12px}.controls{gap:5px}header button{padding:8px;font-size:12px}#racks>*{padding:8px 6px}#racks b{font-size:11px}#racks span{font-size:10px}#round{font-size:10px}#hint{font-size:14px}.info{font-size:12px}#board{gap:13px}#round{display:block}#title{margin:4px 0 6px}#result{padding:10px 12px}#result p{font-size:13px}}
+@media(max-width:360px){#racks b{font-size:10px}#racks span{font-size:10px}#racks>*{padding:7px 4px}h1{font-size:15px}#board aside{gap:9px}main{padding:9px}#choices>button{font-size:13px}}
+@media(max-height:480px) and (min-width:585px){main{max-width:none;padding:9px 14px;gap:6px}#board{grid-template-columns:minmax(0,1fr) minmax(250px,36%);gap:16px}header .ico{display:none}#board aside{gap:8px}header button,.num{padding:5px 10px}#map{gap:5px}p,#hint,#extra button{font-size:12px}h2{font-size:18px}#racks>*{padding:4px 7px}#racks b,#racks span{font-size:10px}#choices>button{padding:7px;font-size:12px;min-height:42px}#choices button span{font-size:10px}#choices button[data-key=dance]{min-height:49px}#result{padding:8px}#extra{gap:5px}#extra button{padding:7px 8px}}
+</style></head>
+<body><main>
+<header><div class="home"><a class="back" aria-label="Back to game" href="../index.html#idea/t39">←</a><div class="ico"><svg viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m4 12 3-6h10l3 6m-17 1h18v5H3zM6 18v2m12-2v2M10 4h4M6 15h1m10 0h1"/></svg></div><h1>Clone Your Taxi!</h1></div>
+<div class="controls"><span class="num" id="bank"></span><button type="button" data-key="reset">Reset</button></div></header>
+<div id="board"><div id="map"><figure><canvas id="view" width="1584" height="848" role="img" aria-label="Taxi route from left to right, with a park above and pier below the direct road."></canvas></figure><div class="racks" id="racks"></div></div>
+<aside><div><div class="info" id="round"></div><h2 id="title"></h2><p id="hint"></p></div><div id="result" aria-live="polite"></div><div id="choices"></div><div id="extra"></div></aside></div>
+</main><script>
+'use strict'
+const Rules=(()=>{
+ const boards=[
+  {name:'Station rush',base:24,park:4,pier:3,colour:'#baef60',aim:'The station pays well for a quick trip.'},
+  {name:'Match day',base:16,park:15,pier:3,colour:'#ffe465',aim:'The park has a crowd after the match.'},
+  {name:'Ferry lands',base:16,park:5,pier:15,colour:'#68ebef',aim:'The ferry brought a crowd to the pier.'},
+  {name:'Festival',base:12,park:13,pier:14,colour:'#ffabde',aim:'Two shows just finished across town.'}
+ ]
+ const trip=(i,route)=>{
+  const b=boards[i],p=!!(route&1),q=!!(route&2),paid=b.base+(p?b.park:0)+(q?b.pier:0),duration=12+4*p+4*q
+  return {route,paid,duration,rate:Math.round(paid*60/duration),label:['Straight','Park','Pier','Both stops'][route]}
+ }
+ const path=route=>[[96,212],[161,212],...(route&1?[[161,112],[241,112],[321,112],[321,212]]:[]),[470,212],...(route&2?[[470,312],[552,312],[634,312],[634,212]]:[]),[696,212]]
+ function length(points){return points.slice(1).reduce((s,p,i)=>s+Math.hypot(p[0]-points[i][0],p[1]-points[i][1]),0)}
+ function pos(points,dist){
+  let angle=0
+  for(let i=1;i<points.length;i++){
+   const a=points[i-1],b=points[i],dx=b[0]-a[0],dy=b[1]-a[1],ln=Math.hypot(dx,dy)
+   angle=Math.atan2(dy,dx)
+   if(dist<ln)return {x:a[0]+dx*dist/ln,y:a[1]+dy*dist/ln,angle}
+   dist-=ln
+  }
+  return {x:points.at(-1)[0],y:points.at(-1)[1],angle}
+ }
+ const decode=s=>typeof s==='string'&&s.length===4&&/^[0-3]{4}$/.test(s)?[...s].map(Number):null
+ const total=routes=>routes.reduce((v,r,i)=>v+(r===null?0:trip(i,r).rate),0)
+ const win=i=>Math.max(...[0,1,2,3].map(n=>trip(i,n).rate))
+ return {boards,path,pos,length,trip,total,decode,win}
+})()
+
+const $=id=>document.getElementById(id),main=document.querySelector('main'),ctx=$('view').getContext('2d',{alpha:false})
+ctx.setTransform(2,0,0,2,0,0)
+main.classList.toggle('embedded',window!==parent)
+const clamp=(x,a,b)=>Math.min(b,Math.max(a,x))
+const txt=(id,str)=>$(id).textContent=str
+const html=(id,str)=>$(id).innerHTML=str
+const preference=matchMedia('(prefers-reduced-motion: reduce)')
+let t=0,skin=false,buttons={}
+function button(key,title,sub='',kind='',active=null){
+ return `<button type="button" data-key="${key}" class="${kind}"${active===null?'':` aria-pressed="${active}"`}>${title}${sub?`<span>${sub}</span>`:''}</button>`
+}
+function info(round,title,subtitle){txt('round',round);txt('title',title);html('hint',subtitle)}
+function tiles(data){
+ html('racks',data.map(({name,line,key='',current=false,locked=false})=>{
+  const node=key?'button':'div'
+  return `<${node} ${key?`data-key="${key}" type="button"`:''} class="${current?'active ':''}${locked?'locked':''}"><b>${name}</b><span>${line}</span></${node}>`
+ }).join(''))
+}
+function motion(dt){t+=dt}
+function area(x,y,w,h,r,colour,border='',lw=1){
+ ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fillStyle=colour;ctx.fill()
+ if(border){ctx.lineWidth=lw;ctx.strokeStyle=border;ctx.stroke()}
+}
+function box(x,y,w,h,fill){ctx.fillStyle=fill;ctx.fillRect(x,y,w,h)}
+function oval(x,y,u,v,c){ctx.beginPath();ctx.ellipse(x,y,u,v,0,0,Math.PI*2);ctx.fillStyle=c;ctx.fill()}
+function poly(points,c,stroke='',lw=1){
+ ctx.beginPath();points.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.closePath();ctx.fillStyle=c;ctx.fill()
+ if(stroke){ctx.lineWidth=lw;ctx.strokeStyle=stroke;ctx.stroke()}
+}
+function line(points,c,lw,cap='round'){
+ ctx.beginPath();points.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y))
+ ctx.strokeStyle=c;ctx.lineWidth=lw;ctx.lineCap=cap;ctx.lineJoin='round';ctx.stroke()
+}
+function write(s,x,y,size,c='#101625',weight=850,align='center'){
+ ctx.font=weight+' '+size+'px "Segoe UI",system-ui,sans-serif';ctx.textAlign=align;ctx.textBaseline='middle';ctx.fillStyle=c;ctx.fillText(s,x,y)
+}
+function badge(label,x,y,w,fill='#15192b',color='#fff',size=20){
+ area(x-w/2,y-18,w,37,12,'#0c193335')
+ area(x-w/2,y-20,w,36,12,fill);write(label,x,y-2,size,color)
+}
+function at(x,y,r,fn){ctx.save();ctx.translate(x,y);ctx.rotate(r);fn();ctx.restore()}
+function tower(x,y,w,h,face,roof){
+ area(x+7,y+9,w,h,7,'#25314333');area(x,y,w,h,6,face)
+ area(x,y-5,w,h-14,6,roof);area(x+6,y,w-12,h-26,4,'#ffffff49')
+ for(let i=10;i<w-7;i+=19)area(x+i-4,y+h-14,10,9,2,'#486484')
+}
+function tree(x,y,s=1){
+ at(x,y,0,()=>{
+  ctx.scale(s,s);oval(7,8,13,11,'#173e4e39');box(-3,-2,6,15,'#79532a')
+  oval(0,-2,13,14,'#19885c');oval(-2,-6,12,12,'#63cc54');oval(-6,-10,6,6,'#b4eb72')
+ })
+}
+document.addEventListener('click',ev=>{
+ const b=ev.target.closest('button[data-key]')
+ if(!b||b.disabled)return
+ const fn=buttons[b.dataset.key]
+ if(fn)fn(ev)
+})
+
+function makePilot(tag){
+ const order=tag.at(-1),opposite=tag[0]==='B',copy=tag[0]==='A'
+ const rate=(n,base,P,Q)=>Math.round(60*(base+(n&1?P:0)+(n&2?Q:0))/(12+4*!!(n&1)+4*!!(n&2)))
+ const after=n=>rate(n,12,4,12)
+ let mode,clock,pick,worker,decision,token
+ function display(stage){
+  mode=stage;clock=0;buttons={reset:resetAll}
+  html('result','');html('extra','')
+  const name=n=>['Straight','Park','Pier','Both stops'][n]
+  txt('bank',stage==='fare'||stage==='record'?'First fare':stage==='assign'||stage==='tour'?'120 / min':'60 / min')
+  tiles([{name:'First cab',line:worker===null?'Off duty':name(worker),current:worker!==null},{name:'Service',line:night?'Night shift':'Day shift'},{name:'Driver',line:worker===null?'Not assigned':night?'60 / min':'120 / min'}])
+  if(stage==='fare'){
+   info('01 · Station run','Take one passenger','A straight trip pays <b>24 coins in 12s.</b> Pick up at the park for <b>32 in 16s.</b> Both pay the same per minute.')
+   buttons.skip=()=>take(0);buttons.stop=()=>take(1)
+   html('choices',button('skip','Straight','12 seconds')+button('stop','Park stop','16 seconds'))
+   html('extra','<small>One short practice shift. The trip plays at high speed. Nothing is sent automatically.</small>')
+  }else if(stage==='record'||stage==='tour'){
+   info('01 · Station run',stage==='record'?'Taking your fare':'Your driver is out',stage==='record'?'You’re in the yellow taxi.':'Watch the blue cab finish a trip.')
+   html('choices','<button disabled class="alone">On the road…</button>')
+  }else if(stage==='assign'){
+   info('01 · Station run','Your first driver',copy?'A copy of you learned your exact turns.':opposite?'Dispatch sent your new driver down the other route.':'Dispatch sent your new driver down the same route.')
+   html('result',`<strong>${name(worker)} · 120 coins/min</strong><p>Your trip • ${name(pick)} · 120 coins/min</p>`)
+   buttons.later=()=>{night=true;display('shift')}
+   html('choices',button('later','Start night shift','Same streets, new fares','solid alone'))
+  }else if(stage==='shift'){
+   info('02 · Ferry lands','Where to next?','Station fares fell. Cab one earns <b>60 coins/min</b>. Both cabs can pick up a new crowd at the pier.')
+   buttons.retry=()=>rerun('R');buttons.new=()=>rerun('N')
+   buttons.done=()=>{decision='S';complete()}
+   const a=button('new','Take a new fare','Drive cab two'),b=button('retry','Retrain cab one','Change its stops')
+   html('choices',order==='1'?a+b:b+a)
+   html('extra',button('done','End shift here'))
+  }else if(stage==='first'||stage==='second'){
+   const park=stage==='first'
+   info('02 · Ferry lands',decision==='R'?'Retrain cab one':'Take a new fare',`<b>${12+4*route} coins in ${12+4*route}s.</b> ${park?'A park stop adds 4 coins.':'A pier stop adds 12 coins.'} Either detour takes four seconds.`)
+   buttons.skip=()=>travel(false);buttons.stop=()=>travel(true)
+   html('choices',button('skip','Straight','No extra time')+button('stop',park?'Park +4':'Pier +12','Detour · 4s'))
+  }else if(stage==='driving'){
+   info('02 · Ferry lands','Taking your fare','Watch the stops on your new route.')
+   html('choices','<button disabled class="alone">On the road…</button>')
+  }else{
+   const value=decision==='S'?60:after(route)
+   txt('bank','Shift over')
+   info('Finished','Shift complete',decision==='S'?'You ended your shift after the fare change.':`Your ${name(route).toLowerCase()} run earns <b>${value} coins/min.</b> ${value>60?'You beat the old rate.':'The first driver matched that.'}`)
+   html('result','<strong>Optional playtest reply</strong><p>Only share this code if you wish. It records the test version, your route choices and a random code to spot duplicates. No account or name.</p>')
+   html('choices',`<input id="reply" aria-label="Optional playtest reply" style="width:100%;text-align:center;font-family:monospace" readonly value="${token}">`+button('copy','Copy reply','Send it yourself','solid'))
+   html('extra','<small id="note" role="status">Nothing was sent. You can close this test now.</small>')
+   buttons.copy=async()=>{try{await navigator.clipboard.writeText(token);if($('note'))txt('note','Copied. Only share it if you want to participate.')}catch{if($('reply')){$('reply').select();txt('note','Copy the selected reply if you wish.')}}}
+  }
+ }
+ function resetAll(){
+  t=0;skin=false;challenge=null;guestCode='';night=false;fleet=[null,null,null,null];ledger=[-100,-100,-100,-100];clocks=[0,0,0,0];banked=0
+  worker=pick=decision=null;i=0;route=0;part=0;dist=0;inMotion=false;path=T.path(0)
+  document.title='Cab Shift';document.querySelector('h1').textContent='Cab Shift'
+  $('view').setAttribute('aria-label','Street with a park detour above the direct road. A second detour to the pier is below it.')
+  display('fare')
+ }
+ function take(n){pick=n;route=n;inMotion=true;path=T.path(n);display('record')}
+ function rerun(d){decision=d;dist=0;route=part=0;path=T.path(0);inMotion=false;display('first')}
+ function travel(stop){
+  if(stop)route|=1<<part
+  path=T.path(route);end=part===0?(374+(route&1?200:0)):T.length(path);inMotion=true;display('driving')
+ }
+ function complete(){
+  const key=Math.floor(Math.random()*36**8).toString(36).toUpperCase().padStart(8,'0')
+  token='CAB-'+tag+'-'+pick+'-'+decision+(decision==='S'?'X':route)+'-'+key
+  inMotion=true;display('out')
+ }
+ function stepPilot(dt){
+  motion(dt);clock+=dt
+  if(mode==='record'){
+   dist=T.length(path)*Math.min(1,clock/2.1)
+   if(clock>=2.1){worker=opposite?1-pick:pick;display('tour')}
+  }else if(mode==='tour'){
+   if(clock>=2.5)display('assign')
+  }else if(mode==='driving'){
+   dist=Math.min(end,dist+dt*200)
+   if(dist>=end){
+    part++;inMotion=false
+    if(part===1)display('second')
+    else complete()
+   }
+  }
+ }
+ function drawWorker(){
+  if(worker===null)return
+  const p=T.path(worker),xy=T.pos(p,T.length(p)*(clock/2.45%1))
+  if(mode==='tour'||mode==='assign'||mode==='shift')line(T.path(pick),'#ffdb4f',4)
+  cab(xy.x,xy.y-10,xy.angle,true)
+ }
+ return {resetAll,step:stepPilot,drawWorker,showMe:()=>!['tour','assign','shift','out'].includes(mode),
+  board:()=>({base:night?12:24,park:night?4:8,pier:night?12:0}),way:()=>mode==='first'||mode==='fare'?0:mode==='second'?1:2}
+}
+
+const T=Rules, bases=['Station','Match','Ferry','Festival']
+let pilot=null
+let clocks,ledger,banked,night,guestColour,guestCode,firstNight
+let i,route,part,path,dist,end,inMotion,fleet,previous,paidAt,challenge,flash,skinPreview,skinsOn
+const live=()=>fleet.filter(n=>n!==null).length
+const slot=n=>night?(n+2)%4:n
+const sum=routes=>routes.reduce((v,r,j)=>v+(r===null?0:T.trip(slot(j),r).rate),0)
+const score=()=>sum(fleet)
+const ticket=()=>(night?'N':'')+(skin?'R':'')+fleet.join('')
+const valid=code=>typeof code==='string'&&/^N?R?[0-3]{4}$/.test(code)&&!code.includes('\n')
+function start(){
+ const key=location.hash.match(/^#pilot-([ABC][12])$/)
+ pilot=key?makePilot(key[1]):null
+ if(pilot)return pilot.resetAll()
+ document.title="Clone Your Taxi!";document.querySelector("h1").textContent=document.title
+ guestCode=location.hash.startsWith('#fleet-')?location.hash.slice(7):''
+ if(!valid(guestCode))guestCode=''
+ challenge=guestCode?T.decode(guestCode.slice(-4)):null
+ night=guestCode.startsWith('N')
+ guestColour=guestCode.includes('R');firstNight=false
+ skin=false;clocks=[0,0,0,0];ledger=[-100,-100,-100,-100];banked=0;skinsOn=0;skinPreview=0;fleet=[null,null,null,null];i=0;flash=0;t=0
+ setup()
+}
+window.addEventListener('hashchange',start)
+function setup(){
+ route=part=dist=end=0;inMotion=false;paidAt=-80;previous=null
+ path=T.path(0);screen()
+}
+function choose(take){
+ if(inMotion||part>1)return
+ firstNight=false;if(take)route|=1<<part
+ path=T.path(route);end=part===0?(374+(route&1?200:0)):T.length(path)
+ inMotion=true
+ screen()
+}
+function update(){
+ const now=T.trip(slot(i),route),old=fleet[i]
+ if(old===null||T.trip(slot(i),old).rate<now.rate){fleet[i]=route;clocks[i]=-.6;ledger[i]=-100}
+ previous=now;paidAt=t;if(skin)skinsOn++
+}
+function entryBox(){return '<form id="ticket"><input id="code" autocomplete="off" aria-label="Route ticket" maxlength="6" placeholder="Ticket"><button type="submit">Race a ticket</button></form><small id="message" aria-live="polite">Entering a friend’s ticket starts a fresh run.</small>'}
+function bindTicket(){
+ $('ticket').onsubmit=e=>{
+  e.preventDefault()
+  const s=$('code').value.trim().toUpperCase()
+  if(!valid(s)){txt('message','Use four digits from 0 to 3, plus N or R if shown.');return}
+  if(location.hash==='#fleet-'+s)start();else location.hash='fleet-'+s
+ }
+}
+function next(){if(i<3){i++;setup()}}
+function screen(){
+ const b=T.boards[slot(i)],finished=part===2,match=guestCode,full=live()===4
+ const nextInfo=full?'Full fleet':`Shift ${i+1} of 4`
+ txt('bank',`${live()} ${live()===1?'clone':'clones'} · ${score()}/min`)
+ buttons={reset:start,skip:()=>choose(false),stop:()=>choose(true),retry:setup,next,skin:()=>{skin=!skin;if(skin)skinPreview++;screen()}}
+ const chips=T.boards.map((r,j)=>{
+  const exists=fleet[j]!==null,key='edit'+j
+  if(exists&&!inMotion)buttons[key]=()=>{i=j;setup()}
+  return {name:bases[slot(j)],line:exists?`${T.trip(slot(j),fleet[j]).label} · ${T.trip(slot(j),fleet[j]).rate}`:j===i?'Your turn':'Not trained',locked:!exists&&i!==j,key:exists&&!inMotion?key:'',current:j===i}
+ })
+ tiles(chips)
+ html('extra','');html('result','')
+ const headline=(night?'Night · ':'')+nextInfo+(challenge?` · Friend ${match} · ${sum(challenge)}/min`:'')
+ if(!finished){
+  const stop=part?'Pier':'Park',fare=part?b.pier:b.park
+  const state=T.trip(slot(i),route)
+  info(headline,b.name,inMotion?'Follow the yellow cab. Your clone will repeat these turns.':`${firstNight?'New fares! Retrain a clone. ':''}${b.aim} <b>${state.paid} coins in ${state.duration}s.</b> ${part?'Last turn.':'Every detour adds four seconds.'}`)
+  if(inMotion){
+   html('choices','<button disabled class="alone">Driving · 4× speed</button>')
+  }else{
+   html('choices',button('skip','Straight','No extra time')+button('stop',stop+' +'+fare,'Detour · 4s','solid'))
+   html('extra',challenge?'<small>The purple ring marks your friend’s '+(guestColour?'rocket ':'')+'cab. Beat '+T.trip(slot(i),challenge[i]).rate+'/min on this fare.</small>':(live()?'':'<div class="buttons">'+button('join','Have a ticket?')+'</div>')+'<small>Take a fare to print a driver. Maximise coins per minute. Use the buttons or ← / →.</small>')
+   buttons.join=()=>{html('extra',entryBox());bindTicket();$('code').focus()}
+  }
+  return
+ }
+ const best=T.trip(slot(i),fleet[i]),got=previous.rate===T.win(slot(i)),better=best.rate>previous.rate
+ let comparison=T.trip(slot(i),route^1)
+ const nearer=T.trip(slot(i),route^2)
+ if(nearer.rate>comparison.rate)comparison=nearer
+ const reason=better?`Kept the faster clone at <b>${best.rate}/min</b>.`:got?'That is the fastest earning route here.':comparison.rate>previous.rate?`<b>${comparison.label}</b> would earn ${comparison.paid} in ${comparison.duration}s, or ${comparison.rate}/min.`:'Try another route to improve.'
+ info(headline,better?'Your clone wins':got?'Top route!':'Driver printed',full?'Pick a cab to retrain or change shifts to switch fares.':`Your ${bases[slot(i)].toLowerCase()} cab runs <b>${best.label.toLowerCase()}</b>. Tap a cab to retrain it.`)
+ let receipt=`<strong>${previous.paid} coins ÷ ${previous.duration}s → ${previous.rate}/min</strong><p>${reason}</p>`
+ if(match){
+  const rival=T.trip(slot(i),challenge[i])
+  receipt+='<p>Friend · '+rival.label+' · '+rival.rate+'/min · '+(rival.rate===best.rate?'Matched':rival.rate<best.rate?'Ahead':'Behind')+'</p>'
+ }
+ if(full)receipt+=`<p>Fleet ticket <b>${ticket()}</b> · <b>${score()}/min</b>${match?` · ${sum(challenge)===score()?'Tied':Math.abs(score()-sum(challenge))+(score()>sum(challenge)?' ahead':' behind')}`:''}</p>`
+ html('result',receipt)
+ html('choices',button('retry','Drive again','Try another turn')+(!full?button('next',i<3?'Next shift':'Finish',T.boards[slot(i+1)]?.name,'solid'):button('copy','Copy link','Friend challenge','solid')))
+ html('extra','<div class="buttons">'+button('skin',skin?'Original fleet':'Try rocket fleet',skin?'Remove preview':'Free preview','',skin)+(full?button('remix',night?'Day shift':'Night shift','Fares switch'):'')+'</div>'+(full?entryBox():''))
+ if(full){
+  bindTicket()
+  buttons.remix=()=>{
+   night=!night;firstNight=true;guestCode='';challenge=null;i=0;banked=0;ledger.fill(-100);clocks.fill(0);setup()
+  }
+  buttons.copy=async()=>{
+   const code=ticket()
+   try{const url='https://callumtc.github.io/play-shelf-7q4m/#try/t39/fleet-'+code;await navigator.clipboard.writeText(url);if($('message'))txt('message','Copied public challenge link for '+code+'.')}
+   catch{if($('code')){$('code').value=code;$('code').select();txt('message','Copy this code. Friends can enter it in their taxi game.')}}
+  }
+ }
+}
+document.addEventListener('keydown',e=>{
+ if(pilot)return
+ if(e.repeat||e.target.matches('input,textarea'))return
+ if(['ArrowLeft','ArrowRight'].includes(e.key)&&!inMotion&&part<2){e.preventDefault();choose(e.key==='ArrowRight')}
+})
+function step(dt){
+ if(pilot)return pilot.step(dt)
+ motion(dt)
+ for(let k=0;k<4;k++)if(fleet[k]!==null){
+  const contract=T.trip(slot(k),fleet[k])
+  clocks[k]+=dt*4
+  if(clocks[k]>=contract.duration){
+   clocks[k]-=contract.duration;ledger[k]=t;banked+=contract.paid
+  }
+ }
+ if(!inMotion)return
+ dist=Math.min(end,dist+dt*200)
+ if(dist>=end){part++;inMotion=false;if(part===2)update();screen()}
+}
+function cab(x,y,rot,mini=false,rocket=skin){
+ at(x,y,rot,()=>{
+  const colour=rocket?'#ff693f':mini?'#35f4d0':'#ffcc18'
+  if(mini)ctx.scale(.74,.74)
+  area(-32,-13,68,39,13,'#0f142977')
+  for(let x of [-21,17])for(let y of [-18,13])area(x-6,y,13,7,2,'#141728')
+  if(rocket){
+   poly([[-39,-23],[-9,-14],[-19,1],[-39,23]],'#ec4639','#642535',2)
+   for(let y of [-10,10])poly([[-30,y-6],[-51+(preference.matches?0:Math.sin(19*t)*7),y],[-30,y+5]],'#ffd547')
+  }
+  area(-32,-17,65,35,10,colour,'#191b2b',2)
+  area(-31,-14,58,9,5,'#ffffff68')
+  area(-21,-15,38,30,6,'#18294a')
+  poly([[8,-13],[15,-9],[15,10],[8,13]],'#91dcee')
+  area(-16,-12,22,24,5,colour)
+  area(-10,-8,9,16,2,'#fff6d7','#243140',1.5)
+  for(let k=0;k<3;k++)box(-9+3*(k%2),-7+k*5,4,4,'#192033')
+  for(let j of [-12,7])area(27,j,4,6,1,'#fcffcc')
+ })
+}
+function people(x,y,n){
+ for(let i=0;i<n;i++){
+  let a=x+20*i-(n-1)*10
+  oval(a,y+12,10,4,'#06233830')
+  area(a-7,y-6,14,17,4,['#f35950','#7864e7','#309ddd'][i%3]);area(a-8,y-17,16,15,4,['#fcca93','#bf784d','#ffe0be'][i%3])
+  area(a-9,y-20,18,6,3,'#4b3033');box(a-4,y-11,2,3,'#28202f');box(a+3,y-11,2,3,'#28202f')
+ }
+}
+function draw(){
+ const b=pilot?pilot.board():T.boards[slot(i)],dark='#192439'
+ box(0,0,792,424,'#8cda8e')
+ for(let i=0;i<24;i++)box(i*42,-8,20,440,'#98e594')
+ area(349,311,515,190,28,'#f7dc92');area(367,326,500,180,25,'#4dc6d6')
+ for(let n=0;n<16;n++)line([[394+25*n,392+12*Math.sin(n)],[408+25*n,392+12*Math.sin(n)]],'#8ee9ed',4)
+ area(483,312,130,85,8,'#9f7147');for(let m=0;m<10;m++)box(487+m*12,315,10,80,'#eabb80')
+ tower(365,18,75,110,'#9d664c','#e79062');tower(452,29,106,125,'#ba8891','#ffbdab')
+ tower(584,21,161,117,'#536da1','#94c9f4');tower(41,267,112,106,'#ae7967','#ff9a78')
+ tower(173,284,100,114,'#4c76a6','#a4d0fc');tower(283,269,91,80,'#6e56a8','#b794f6')
+ area(181,15,117,67,15,'#49ad75','#d5ffcf',4)
+ line([[239,17],[239,77]],'#d5ffcf',3);oval(240,48,14,14,'#baf69b');oval(240,48,11,11,'#4cbb75')
+ for(const a of [[56,33],[86,54],[71,87],[127,49],[128,140],[46,392],[287,396],[427,295],[330,57],[599,136],[753,74],[735,287],[713,308],[695,365],[377,157],[119,267],[676,141]])tree(a[0],a[1],1.24)
+ const network=[[[0,212],[792,212]],[[161,212],[161,112],[321,112],[321,212]],[[470,212],[470,312],[634,312],[634,212]]]
+ for(let [color,size]of [['#b2c5b3',71],['#e8e8d4',63],['#4b5367',54]])for(let p of network)line(p,color,size,'butt')
+ ctx.setLineDash([14,14]);for(let p of network)line(p,'#fbf7d882',3,'butt');ctx.setLineDash([])
+ for(let j=0;j<7;j++){box(60,188+j*7,17,4,'#fffdea');box(715,188+j*7,16,4,'#fffdea')}
+ if((!pilot||pilot.way()<2)&&part<2&&!inMotion){
+  let p=part?network[2]:network[1],x=part?470:161
+  line(p,'#ffdf5b',7)
+  line([[x,212],[x+110,212]],'#fcfcff',7)
+  for(let s of [0,part?1:-1]){
+   const a=s?Math.PI/2*s:0
+   at(x+(s?0:93),212+56*s,a,()=>line([[-9,-9],[1,0],[-9,9]],s?'#ffdf5b':'#ffffff',7))
+  }
+ }else line(path,'#ffdf5b',5)
+ if(night){box(0,0,792,424,'#1f184759');badge('NIGHT',527,151,114,'#332752','#ffe697',19)}
+ const park=(route&1)&&dist>245,pier=(route&2)&&dist>550+(route&1?200:0)
+ if(!park)people(245,72,b.park>10?3:1)
+ if(!pier&&!(pilot&&!night))people(557,276,b.pier>10?3:1)
+ badge(park?'On board':'Park +'+b.park,239,28,144,part===0?'#fff5ae':dark,part===0?dark:'#fff',22)
+ badge(pier?'On board':pilot&&!night?'Pier closed':'Pier +'+b.pier,548,376,144,part===1?'#fff5ae':dark,part===1?dark:'#fff',22)
+ badge('Fare '+b.base,74,151,118,dark)
+ badge(pilot?'END':'PRINT',702,150,112,dark,'#61f9d2')
+ area(680,182,30,60,8,'#49e6c1a6','#b4ffee',3)
+ for(let j=0;j<3;j++)box(683+j*10,187,3,50,'#cefff4')
+ for(let j=0;j<4;j++){
+  const id=fleet[j];if(id===null)continue
+  const d=T.path(id),duration=T.trip(slot(j),id).duration
+  let elapsed=Math.max(0,clocks[j])
+  let p=T.pos(d,elapsed*50)
+  let landing=clocks[j]<0
+  if(landing){p.x=696-(t-paidAt)*184;p.y=179;p.angle=0}
+  cab(p.x,p.y+(j%2?-9:9),p.angle,true)
+ }
+ if(live()){
+  badge('Bank  '+banked,92,344,154,dark,'#b9ffd6',22)
+  let recent=ledger.findLastIndex(z=>t-z<1.18)
+  if(recent!==-1){
+   const amount=T.trip(slot(recent),fleet[recent]).paid
+   badge('+'+amount,721,281-(t-ledger[recent])*23,100,'#c4fa98',dark,23)
+  }
+ }
+ if(challenge){
+  const who=challenge[i],d=T.path(who),dur=T.trip(slot(i),who).duration
+  const p=T.pos(d,((t*4+1.5)%dur)*50)
+  oval(p.x,p.y-13,29,21,'#7e42f1');cab(p.x,p.y-13,p.angle,true,guestColour)
+ }
+ if(pilot){pilot.drawWorker();if(!pilot.showMe())return}
+ const me=T.pos(path,dist)
+ if(part!==2){oval(me.x,me.y,43,31,'#fff3835b');cab(me.x,me.y,me.angle)}
+ else{
+  badge(skin?'ROCKET FLEET':'CLONE '+(i+1)+'  +'+T.trip(slot(i),fleet[i]).rate,511,57,209,dark,'#e4ffad',20)
+  if(t-paidAt<.55){ctx.globalAlpha=1-(t-paidAt)/.55;oval(693,210,44+45*(t-paidAt),44+45*(t-paidAt),'#affff9');ctx.globalAlpha=1}
+ }
+}
+
+start()
+let lastTime
+function loop(now){
+ const dt=lastTime===undefined||document.hidden?0:Math.min(.2,(now-lastTime)/1000)
+ lastTime=now
+ step(dt)
+ draw()
+ requestAnimationFrame(loop)
+}
+document.addEventListener('visibilitychange',()=>{lastTime=undefined})
+requestAnimationFrame(loop)
+</script></body></html>
