@@ -1,0 +1,434 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Turn On the Reactor</title>
+<style>
+:root{color-scheme:dark;font-family:system-ui,sans-serif;background:#08131c;color:#eef8fc}
+*{box-sizing:border-box}
+body{margin:0}
+main{height:100svh;min-height:420px;max-width:1520px;margin:auto;padding:20px 28px;display:grid;grid-template-rows:auto auto minmax(0,1fr) auto;gap:11px}
+header,.intro,.status{display:flex;align-items:center;justify-content:space-between;gap:12px}
+header a{color:#73e8f1;text-decoration:none;font-size:13px;font-weight:800;letter-spacing:.12em;text-transform:uppercase}
+button{background:#172a36;color:#edf8f9;font:inherit;font-size:13px;font-weight:700;border:1px solid #416276;border-radius:6px;padding:9px 14px;cursor:pointer}
+button:hover,button:focus-visible{background:#254759}
+h1{font-size:clamp(26px,4vw,51px);letter-spacing:-.045em;line-height:1;margin:0}
+.intro p,.status p{font-size:13px;color:#acc3d0;margin:0}
+.stage{position:relative;overflow:hidden;border:1px solid #325160;border-radius:13px;isolation:isolate;background:#143440}
+canvas{display:block;width:100%;height:100%;touch-action:none;cursor:crosshair;outline:none}
+canvas:focus-visible{outline:2px solid #77edf5;outline-offset:-3px}
+.marker{position:absolute;transform:translate(-50%,-50%);width:20px;height:20px;pointer-events:none}
+.marker span{position:absolute;bottom:23px;left:50%;transform:translateX(-50%);white-space:nowrap;background:#09151f;color:#91e9f4;border:1px solid #3f7585;border-radius:4px;padding:4px 7px;font-size:11px;font-weight:800;letter-spacing:.07em;text-transform:uppercase}
+.marker.live span{color:#ffd894;border-color:#ac7844}
+.status{min-height:46px;padding:4px 0}
+.status strong{display:block;font-size:15px;color:#ffe6ae}
+.status p{margin-top:3px}
+#upgrade{border-color:#d6ae62;color:#fff1c7;background:#3e3528}
+#upgrade:hover,#upgrade:focus-visible{background:#5e4d32}
+.meter{flex:0 0 clamp(74px,18vw,220px);height:9px;background:#233c49;border-radius:9px;overflow:hidden}
+.meter i{display:block;width:0;height:100%;background:#74f8ff;box-shadow:0 0 14px #63eeff}
+@media(max-width:630px){main{padding:12px;gap:9px}.intro{display:block}.intro p{margin-top:6px}.status strong{font-size:14px}.status p{font-size:12px}.marker span{font-size:9px;padding:3px 5px}.stage{border-radius:9px}}
+</style>
+</head>
+<body>
+<main>
+<header><a href="../index.html#idea/e102">Play Shelf</a><button id="restart">Restart</button></header>
+<div class="intro"><h1>Turn On the Reactor</h1><p id="controls">Drag the beam and hold on a receiver. Arrow keys and Space also work.</p></div>
+<div class="stage" id="stage">
+<canvas tabindex="0" aria-label="Reactor and city. Use arrow keys to aim and hold Space to charge."></canvas>
+<div class="marker" data-site="station"><span>Station</span></div>
+<div class="marker" data-site="dock" hidden><span>Harbor crane</span></div>
+<div class="marker" data-site="lift" hidden><span>Freight lift</span></div>
+<div class="marker" data-site="split" hidden><span>Split receiver</span></div>
+<div class="marker" data-site="final" hidden><span>Relay</span></div>
+</div>
+<div class="status"><div><strong id="goal" role="status">Bring the station online</strong><p id="tip">Line up with the ring above the station.</p></div><button id="upgrade" hidden>Install tower splitter</button><div class="meter" role="progressbar" aria-label="Receiver charge" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i></div></div>
+</main>
+<script>
+'use strict';
+const canvas = document.querySelector('canvas');
+const stage = document.querySelector('#stage');
+const ctx = canvas.getContext('2d');
+const meter = document.querySelector('.meter');
+const upgrade = document.querySelector('#upgrade');
+const markers = Object.fromEntries([...document.querySelectorAll('.marker')].map(marker => [marker.dataset.site, marker]));
+const sites = {};
+const lit = {};
+const pressed = new Set();
+let w, h, compact, origin, scale;
+let phase, branch, active, angle, target, charge, locked, pointer, latched, clock, towerAt, previous = 0;
+const TAU = 2 * Math.PI;
+const wrap = angle => Math.atan2(Math.sin(angle), Math.cos(angle));
+const aimAt = site => Math.atan2(site.y-origin.y, site.x-origin.x);
+const mix = (a,b,t) => a + (b-a)*t;
+const clamp = (value, min, max) => Math.min(max,Math.max(min,value));
+const palette = {dark:'#102736', side:'#0b202d', top:'#244554', warm:'#ffcc76'};
+
+function resize() {
+  w=stage.clientWidth; h=stage.clientHeight;
+  const density=Math.min(devicePixelRatio,2);
+  canvas.width=w*density; canvas.height=h*density;
+  ctx.setTransform(density,0,0,density,0,0);
+  compact=w<650;
+  scale=compact ? Math.max(0.58,w/520) : Math.min(w/1100,h/530);
+  origin={x:w*(compact?.25:.19),y:h*(compact?.75:.63)};
+  updateSites();
+  if (phase===0 && !active) angle=target=aimAt(sites.station);
+  document.querySelector('#controls').textContent=compact ? 'Drag the beam. Hold on a receiver to charge it.' : 'Drag the beam and hold on a receiver. Arrow keys and Space also work.';
+}
+
+function updateSites() {
+  const field=compact ? {station:[.68,.49],dock:[.85,.32],lift:[.48,.25],split:[.70,.21],final:branch==='lift'?[.35,.13]:[.76,.14]}
+    : {station:[.56,.49],dock:[.86,.43],lift:[.64,.26],split:[.75,.25],final:branch==='lift'?[.49,.18]:[.90,.18]};
+  for (const [id,[x,y]] of Object.entries(field)) {
+    sites[id]={x:w*x,y:h*y};
+    markers[id].style.left=w*x+'px';
+    markers[id].style.top=h*y+'px';
+    const visible = id==='station' || (id==='split' ? phase>=4 : id==='final' ? phase>=2 : phase===1 || phase>=4 || branch===id);
+    markers[id].hidden=!visible;
+    markers[id].classList.toggle('live',id in lit);
+  }
+  upgrade.hidden=phase!==3;
+  meter.hidden=phase===3 || phase===5;
+}
+function status(goal, tip) {
+  document.querySelector('#goal').textContent=goal;
+  document.querySelector('#tip').textContent=tip;
+}
+function restart() {
+  for(const id of Object.keys(lit)) delete lit[id];
+  pressed.clear();
+  phase=0; branch=null; canvas.dataset.rig='starter'; active=false; pointer=null; charge=0; locked=null; latched=false;
+  updateSites();
+  angle=target=aimAt(sites.station);
+  status('Bring the station online','Line up with the ring above the station.');
+}
+function connect(id) {
+  lit[id]=clock;
+  latched=true;
+  charge=0; locked=null;
+  phase++;
+  if (id==='split') {
+    lit.dock=clock;
+    lit.lift=clock;
+    status('Whole city online','Both districts and the skyline are running.');
+  } else if (id==='station') {
+    canvas.dataset.rig='ring';
+    status('Ring installed','Lift off, then aim at the crane or lift.');
+  } else if (id==='final') status(branch==='lift'?'Uptown loop online':'Waterfront loop online','Install the tower or restart to try the other route.');
+  else {
+    branch=id;
+    status(id==='lift'?'Freight lift online':'Harbor crane online','Lift off, then charge the new relay.');
+    markers.final.firstElementChild.textContent=id==='lift'?'Uptown relay':'Waterfront relay';
+  }
+  updateSites();
+}
+function installTower() {
+  phase=4;
+  towerAt=clock;
+  canvas.dataset.rig='tower';
+  updateSites();
+  target=aimAt(sites.split)-.14;
+  status('Tower splitter online','Hold the beam on the split receiver to power both districts.');
+  canvas.focus({preventScroll:true});
+}
+upgrade.addEventListener('click',installTower);
+
+function point(event) {
+  const rect=canvas.getBoundingClientRect();
+  target=Math.atan2(event.clientY-rect.top-origin.y,event.clientX-rect.left-origin.x);
+}
+canvas.addEventListener('pointerdown',event=>{
+  if(pointer!==null) return;
+  canvas.focus({preventScroll:true}); canvas.setPointerCapture(event.pointerId);
+  pointer=event.pointerId; active=true; point(event);
+});
+canvas.addEventListener('pointermove',event=>{if(event.pointerId===pointer) point(event);});
+function release(event) {
+  if(event.pointerId!==pointer) return;
+  pointer=null; active=false;
+}
+canvas.addEventListener('pointerup',release);
+canvas.addEventListener('pointercancel',release);
+canvas.addEventListener('lostpointercapture',release);
+const keys=['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Space'];
+canvas.addEventListener('keydown',event=>{if(keys.includes(event.code)){event.preventDefault();pressed.add(event.code);}});
+canvas.addEventListener('keyup',event=>pressed.delete(event.code));
+canvas.addEventListener('blur',()=>pressed.clear());
+document.querySelector('#restart').onclick=restart;
+
+function polygon(color,points) {
+  ctx.fillStyle=color;
+  ctx.beginPath();
+  for(const [x,y] of points) ctx.lineTo(x,y);
+  ctx.closePath(); ctx.fill();
+}
+function line(color,width,...points) {
+  ctx.strokeStyle=color; ctx.lineWidth=width;
+  ctx.beginPath(); for(const [x,y] of points) ctx.lineTo(x,y); ctx.stroke();
+}
+function dot(color,x,y,r) {
+  ctx.fillStyle=color; ctx.beginPath(); ctx.arc(x,y,r,0,TAU); ctx.fill();
+}
+function arc(color,width,r,start=0,end=TAU) {
+  ctx.strokeStyle=color; ctx.lineWidth=width; ctx.beginPath(); ctx.arc(0,0,r,start,end); ctx.stroke();
+}
+function building(x,y,width,height,depth,on=false,seed=0) {
+  const top=y-height, rise=depth*.47;
+  polygon(on?'#354d52':palette.dark,[[x,y],[x+width,y],[x+width,top],[x,top]]);
+  polygon(on?'#233b47':palette.side,[[x+width,y],[x+width+depth,y-rise],[x+width+depth,top-rise],[x+width,top]]);
+  polygon(on?'#52626a':palette.top,[[x,top],[x+depth,top-rise],[x+width+depth,top-rise],[x+width,top]]);
+  const step=10*scale;
+  for(let row=top+step;row<y-3*scale;row+=step){
+    for(let col=x+step*.55;col+step*.5<x+width;col+=step){
+      const litWindow=on && Math.floor((row+col+seed)/(3*scale))%7!==2;
+      ctx.fillStyle=litWindow?palette.warm:'#10202c';
+      if(litWindow){ctx.shadowColor='#ffb953';ctx.shadowBlur=7;}
+      ctx.fillRect(col,row,step*.49,step*.45);
+      ctx.shadowBlur=0;
+    }
+  }
+}
+function ground() {
+  const sky=ctx.createLinearGradient(0,0,0,h);
+  sky.addColorStop(0,'#0b182c'); sky.addColorStop(.47,'#30515d'); sky.addColorStop(1,'#12242c');
+  ctx.fillStyle=sky;ctx.fillRect(0,0,w,h);
+  dot('#f5bc8e',w*.84,h*.13,13*scale);
+  for(let i=0;i<32;i++) dot('#7294a3',((i*127+23)%983)/983*w,((i*83+5)%101)/101*h*.22,.6*scale);
+  polygon('#1a3544',[[0,h*.29],[w*.12,h*.20],[w*.23,h*.26],[w*.38,h*.15],[w*.56,h*.25],[w*.78,h*.18],[w,h*.24],[w,h],[0,h]]);
+  polygon('#213d43',[[0,h*.50],[w,h*.26],[w,h],[0,h]]);
+  polygon('#123b4c',[[0,h*.67],[w,h*.37],[w,h*.48],[0,h*.79]]);
+  for(let i=0;i<20;i++){
+    const x=((i*173)%697)/697*w, y=h*(.675-.30*x/w+(i%5)*.02);
+    line('#2a5763',1,[x,y],[x+12*scale+(i%4)*8*scale,y-2]);
+  }
+  for(let i=0;i<7;i++){
+    const y=h*(.75+i*.036);
+    line('#31505a',1,[0,y+h*.17],[w,y-h*.23]);
+  }
+  for(let i=0;i<42;i++){
+    const x=((i*157)%641)/641*w, y=h*(.31+(i%7)*.036);
+    const skip=Object.values(sites).some(p=>Math.hypot(x-p.x,y-p.y)<57*scale);
+    if(skip) continue;
+    const width=(16+(i%4)*9)*scale;
+    building(x,y,width,(13+(i%5)*12)*scale,10*scale,phase===5 && clock-lit.split>.08*(i%10),i);
+  }
+}
+function track(from,to,on) {
+  const a=[from.x,from.y+56*scale], b=[to.x,to.y+56*scale];
+  line('#0b1b22',14*scale,a,b);
+  line(on?'#d09759':'#42535a',5*scale,a,b);
+  line('#38333a',2*scale,a,b);
+  if(!on) return;
+  for(let i=1;i<16;i++){
+    const s=i/16;
+    dot('#ffcd7d',mix(a[0],b[0],s),mix(a[1],b[1],s)+4*scale,2*scale);
+  }
+  const t=(clock*.19)%1, x=mix(a[0],b[0],t), y=mix(a[1],b[1],t);
+  ctx.save();ctx.translate(x,y);ctx.rotate(Math.atan2(b[1]-a[1],b[0]-a[0]));
+  const s=scale;
+  ctx.fillStyle='#ad592d';ctx.fillRect(-21*s,-11*s,42*s,15*s);
+  ctx.fillStyle='#fff0a6';ctx.fillRect(-18*s,-8*s,31*s,5*s);
+  dot('#fff3b0',20*s,-2*s,3*s);ctx.restore();
+}
+function district(id) {
+  const {x,y}=sites[id], s=scale, on=id in lit;
+  const floor=y+57*s;
+  for(let i=0;i<3;i++){
+    const windows=on && clock-lit[id]>.09*i;
+    building(x+(-43+i*27)*s,floor+10*s,24*s,(19+(i*9)%20)*s,10*s,windows,i);
+  }
+  if(id==='dock'){
+    line(on?'#f6a957':'#4b6470',5*s,[x-16*s,floor],[x-16*s,y+6*s],[x+33*s,y+6*s]);
+    line(on?'#df9047':'#334952',2*s,[x+25*s,y+6*s],[x+25*s,y+26*s+Math.sin(clock*2)*on*7*s]);
+    ctx.fillStyle=on?'#d77541':'#3a535e';ctx.fillRect(x+17*s,y+26*s+Math.sin(clock*2)*on*7*s,16*s,9*s);
+  } else if(id==='lift'){
+    line(on?'#f8c476':'#46616c',3*s,[x-10*s,floor],[x-10*s,y+5*s],[x+10*s,y+5*s],[x+10*s,floor]);
+    ctx.fillStyle=on?'#ffc77d':'#49646f';
+    ctx.fillRect(x-12*s,floor-10*s-(on?(Math.sin(clock*2)+1)*13*s:0),24*s,8*s);
+  } else {
+    building(x-26*s,floor,51*s,34*s,14*s,on);
+    polygon(on?'#bd7850':'#365462',[[x-33*s,y+26*s],[x,y+10*s],[x+34*s,y+21*s],[x+25*s,y+28*s]]);
+    line('#637c7d',3*s,[x,y+22*s],[x,y]);
+  }
+}
+function reactor() {
+  const {x,y}=origin,s=scale;
+  ctx.save();ctx.translate(x,y);
+  polygon('#10242e',[[-112*s,113*s],[38*s,130*s],[136*s,79*s],[0,-22*s],[-114*s,19*s]]);
+  polygon('#32545b',[[-112*s,88*s],[35*s,113*s],[135*s,64*s],[0,-28*s],[-114*s,12*s]]);
+  line('#e6ae5a',4*s,[-100*s,78*s],[-35*s,90*s],[35*s,100*s],[121*s,60*s]);
+  for(let i=0;i<8;i++){
+    line('#2b4049',4*s,[(-98+i*16)*s,82*s+i*2*s],[(-88+i*16)*s,72*s+i*2*s]);
+  }
+  let tower=0;
+  if(phase>=4) {
+    tower=1-Math.pow(1-clamp((clock-towerAt)/.85,0,1),3);
+    const rise=158*s*tower;
+    polygon('#3a5a6a',[[-57*s,84*s],[46*s,86*s],[38*s,-rise],[-37*s,-rise]]);
+    polygon('#193742',[[46*s,86*s],[70*s,66*s],[62*s,-rise-16*s],[38*s,-rise]]);
+    for(let i=0;i<5;i++) {
+      const height=mix(-rise,72*s,i/5);
+      line('#88b2bc',3*s,[-42*s,height],[40*s,height],[63*s,height-15*s]);
+      line(i%2?'#51deec':'#8cf7fb',4*s,[-23*s,height+7*s],[-23*s,height+17*s]);
+    }
+    line('#72f9ff',5*s,[14*s,-rise],[14*s,30*s]);
+    ctx.translate(0,-rise);
+  }
+  ctx.rotate(angle);
+  const radius=(phase?75+44*tower:62)*s;
+  dot('#081923',-12*s,5*s,radius+9*s);
+  dot('#365563',0,0,radius+5*s);
+  dot('#122c36',0,0,radius-4*s);
+  arc('#4e7681',4*s,radius);
+  arc('#1a6473',9*s,radius-10*s);
+  for(let i=0;i<10;i++){
+    const theta=i*TAU/10+clock*(phase?1.35:.42);
+    arc(i%2?'#51bac7':'#87f9fb',5*s,radius-10*s,theta,theta+.23);
+  }
+  for(let i=0;i<6;i++){
+    const theta=i*TAU/6;
+    dot('#adc3c8',Math.cos(theta)*radius,Math.sin(theta)*radius,2.7*s);
+  }
+  const core=ctx.createRadialGradient(0,0,2*s,0,0,35*s);
+  core.addColorStop(0,'#d0ffff');core.addColorStop(.22,'#57dce4');core.addColorStop(1,'#105566');
+  dot(core,0,0,36*s);
+  polygon('#4b6b76',[[12*s,-17*s],[62*s,-12*s],[62*s,12*s],[12*s,17*s]]);
+  polygon('#84bbc5',[[32*s,-11*s],[61*s,-8*s],[61*s,3*s],[32*s,6*s]]);
+  dot('#8afaff',61*s,0,8*s);
+  if(tower>0) {
+    for(const side of [-1,1]){
+      const offset=38*s*side*tower;
+      line('#88c4ca',13*s,[15*s,offset*.42],[75*s,offset]);
+      dot('#8afaff',75*s,offset,8*s);
+    }
+  }
+  ctx.restore();
+}
+function ring(id) {
+  if(markers[id].hidden) return;
+  const {x,y}=sites[id], on=id in lit, r=(compact?8:10);
+  const color=on?'#ffd290':'#75eafb';
+  ctx.save();ctx.translate(x,y);ctx.shadowColor=color;ctx.shadowBlur=14;
+  dot('#0e2633',0,0,r);
+  arc(color,2,r);
+  arc(color,1,r+5,clock*1.6,clock*1.6+1.1);
+  if(locked===id) arc('#e5ffff',3,r+8,-Math.PI/2,charge*TAU-Math.PI/2);
+  dot(color,0,0,on?3.5:2.2);ctx.restore();
+}
+function beam(firing) {
+  if(phase>=4) {
+    splitBeam(firing);
+    return;
+  }
+  if(!firing && locked===null && phase===3) return;
+  const cos=Math.cos(angle),sin=Math.sin(angle), start=[origin.x+61*scale*cos,origin.y+61*scale*sin];
+  const site=locked && sites[locked];
+  const end=site?[site.x,site.y]:[origin.x+w*1.2*cos,origin.y+w*1.2*sin];
+  ctx.save();
+  if(firing){
+    ctx.shadowColor='#41eafa';ctx.shadowBlur=24;
+    line('#2bc6dd80',11*scale,start,end);
+    line('#79f4fc',4*scale,start,end);
+    line('#e2ffff',1.6*scale,start,end);
+    for(let i=0;i<6;i++){
+      const t=(clock*2.2+i/6)%1;
+      dot('#ebffff',mix(start[0],end[0],t),mix(start[1],end[1],t),2.3*scale);
+    }
+  }else{
+    ctx.setLineDash([5,10]);
+    line('#72dcec75',1.4,start,end);
+  }
+  ctx.restore();
+}
+function splitBeam(firing) {
+  const rise=158*scale*(1-Math.pow(1-clamp((clock-towerAt)/.85,0,1),3));
+  const source=[origin.x,origin.y-rise];
+  const relay=sites.split;
+  const linked=locked==='split'||phase===5;
+  const targetAim=aimAt(relay);
+  const error=wrap(angle-targetAim);
+  const shaftEnd=linked?[relay.x,relay.y]:[relay.x+Math.sin(error)*w*.7,relay.y+Math.sin(error)*h*.7];
+  ctx.save();
+  if(firing||linked) {
+    const color=phase===5?'#ffdd86':'#92f9ff';
+    ctx.shadowColor=color;ctx.shadowBlur=20;
+    const muzzle=(reach,offset)=>[
+      source[0]+scale*(reach*Math.cos(angle)-offset*Math.sin(angle)),
+      source[1]+scale*(reach*Math.sin(angle)+offset*Math.cos(angle))
+    ];
+    line(color,2*scale,muzzle(61,0),shaftEnd);
+    if(linked) for(const [id,side] of [['dock',1],['lift',-1]]) {
+      const start=muzzle(75,side*38);
+      const dest=[sites[id].x,sites[id].y];
+      line(color,4.5*scale,start,dest);
+      for(let i=0;i<4;i++){
+        const t=(clock*2+i/4)%1;
+        dot('#ffffdf',mix(start[0],dest[0],t),mix(start[1],dest[1],t),2.2*scale);
+      }
+    }
+  } else {
+    ctx.setLineDash([5,8]);
+    line('#72dcec',1.4,source,shaftEnd);
+  }
+  ctx.restore();
+}
+function frame(ms) {
+  clock=ms/1000;
+  const dt=Math.min(.04,Math.max(0,(ms-previous)/1000));previous=ms;
+  const turn=Number(pressed.has('ArrowRight')||pressed.has('ArrowDown'))-Number(pressed.has('ArrowLeft')||pressed.has('ArrowUp'));
+  target=wrap(target+turn*dt*(phase?1.15:.85));
+  angle=wrap(angle+clamp(wrap(target-angle),-dt*(phase?2.4:3.2),dt*(phase?2.4:3.2)));
+  const held=active||pressed.has('Space');
+  if(!held) latched=false;
+  const firing=held&&!latched;
+  const candidates=phase===0?['station']:phase===1?['dock','lift']:phase===2?['final']:phase===4?['split']:[];
+  let nearest=null,gap=Infinity;
+  for(const id of candidates){
+    const diff=Math.abs(wrap(aimAt(sites[id])-angle));
+    if(diff<gap){nearest=id;gap=diff;}
+  }
+  if(firing && nearest && gap<(phase===0?.085:.059)) {
+    if(locked!==nearest) charge=0;
+    locked=nearest;charge+=dt/(phase===0?.57:phase===1?.72:.83);
+    if(charge>=1) connect(nearest);
+  }else{
+    charge=Math.max(0,charge-dt*2.8);
+    if(charge===0) locked=null;
+  }
+  const amount=Math.round(charge*100);
+  meter.firstElementChild.style.width=amount+'%';
+  meter.setAttribute('aria-valuenow',amount);
+  ground();
+  if(phase>=1) track(sites.station,{x:w*.99,y:h*.55},true);
+  if(branch) track(sites.station,sites[branch],true);
+  if(phase>=3) track(sites[branch],sites.final,true);
+  if(phase===5) {
+    track(sites.station,sites[branch==='lift'?'dock':'lift'],true);
+    track(sites.dock,sites.lift,true);
+  }
+  for(const id of Object.keys(sites)) if(id!=='split' && !markers[id].hidden) district(id);
+  reactor();beam(firing);
+  for(const [id,connectedAt] of Object.entries(lit)) {
+    const age=clock-connectedAt;
+    if(age>1.4) continue;
+    const {x,y}=sites[id];
+    const wave=ctx.createRadialGradient(x,y,0,x,y,(48+age*90)*scale);
+    wave.addColorStop(0,`rgba(255,199,104,${.35*(1-age/1.4)})`);
+    wave.addColorStop(1,'#ffb44100');
+    dot(wave,x,y,(48+age*90)*scale);
+    ctx.save();ctx.translate(x,y);
+    arc(`rgba(255,216,145,${.7*(1-age/1.4)})`,2*scale,(12+age*100)*scale);
+    ctx.restore();
+  }
+  for(const id of Object.keys(sites)) ring(id);
+  requestAnimationFrame(frame);
+}
+resize();restart();
+new ResizeObserver(resize).observe(stage);
+requestAnimationFrame(frame);
+</script>
+<script>if(parent!==window){document.querySelectorAll('a[href*="#idea/"]').forEach(a=>{a.style.visibility='hidden';a.tabIndex=-1})}</script></body>
+</html>

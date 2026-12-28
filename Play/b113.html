@@ -1,0 +1,392 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Paint the Stadium Crowd</title>
+<style>
+:root{color-scheme:dark;--ink:#f8f7fe;--dim:#bbc1da;--cyan:#54f1e5;--panel:#16162f;--line:#313252;background:#090917;font-family:system-ui,sans-serif}
+*{box-sizing:border-box}
+body{margin:0;color:var(--ink);min-height:100svh;background:radial-gradient(ellipse at 56% 34%,#272143 0,transparent 67%),#090917}
+main{width:min(1050px,100%);margin:auto;padding:0 20px 16px}
+header{height:53px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line);font-size:13px;font-weight:650}
+header span{color:var(--cyan);letter-spacing:.11em;text-transform:uppercase}
+a{color:var(--dim);text-underline-offset:4px}
+h1{margin:12px 0 3px;font-size:clamp(25px,4.8vw,48px);line-height:1.05;letter-spacing:-.045em}
+#instruction{margin:0 0 12px;color:var(--dim);min-height:2.6em;max-width:76ch;font-size:14px;line-height:1.35}
+#stage{position:relative;width:100%;height:clamp(310px,56vh,530px);overflow:hidden;border-radius:19px;border:1px solid #585579;background:#18152d;box-shadow:0 26px 60px #050510a0;isolation:isolate}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+#sections{position:absolute;left:8%;right:8%;top:25%;bottom:19%;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(2,1fr);gap:5px;touch-action:none}
+.section{border:1px dashed #dbd6ff62;border-radius:8px;background:#0e10262b;color:white;align-content:start;text-align:left;padding:5px;min-width:0;cursor:pointer;transition:background .18s,border-color .18s}
+.section:hover,.section:focus-visible{background:#c4b9ff26;border-color:var(--cyan)}
+.section.painted{border-color:#5ef7e276;background:transparent}
+.section span{display:inline-grid;place-items:center;min-width:24px;height:24px;font-weight:800;font-size:11px;border-radius:6px;background:#111229;color:#f5f4ff}
+.section.painted span{background:#173d45;color:#aaf8ee}
+#stage[data-phase="showing"] .section,#stage[data-phase="done"] .section{border-color:transparent;background:transparent;pointer-events:none}
+#stage[data-phase="showing"] .section span,#stage[data-phase="done"] .section span{opacity:0}
+#stand,#stageNote{position:absolute;top:14px;padding:7px 9px;border-radius:6px;background:#0c1128df;font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase}
+#stand{left:14px;color:var(--cyan)}
+#stageNote{right:14px;color:#f0ddff}
+#dock{margin-top:11px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:9px;padding:11px;background:var(--panel);border:1px solid var(--line);border-radius:14px;align-items:center}
+#tool{font-size:14px;font-weight:750}
+#queue{font-size:13px;color:var(--cyan);min-height:1.2em;white-space:pre;letter-spacing:.18em;font-variant-numeric:tabular-nums}
+#queueLabel{font-size:10px;color:var(--dim);text-transform:uppercase;letter-spacing:.11em;margin-top:4px}
+.actions{display:flex;gap:7px;flex-wrap:wrap;justify-content:flex-end}
+button:not(.section){min-height:42px;border:none;border-radius:8px;padding:0 12px;font:inherit;font-weight:800;font-size:13px;cursor:pointer}
+button:focus-visible,a:focus-visible{outline:3px solid #fff;outline-offset:2px}
+#action{background:var(--cyan);color:#092326}
+#action:disabled{background:#343a54;color:#e0e2ed;cursor:default}
+#restart{background:#292b49;color:#f1ecff}
+#feedback{margin:9px 1px 0;color:#c9cde4;font-size:12px;line-height:1.3;min-height:2.6em}
+@media(max-width:530px){
+ main{padding:0 11px 8px}header{height:42px}h1{margin-top:10px}
+ #instruction{font-size:13px;margin-bottom:8px;min-height:3.1em}
+ #stage{height:clamp(225px,47svh,355px);border-radius:13px}
+ #dock{grid-template-columns:1fr;padding:8px;gap:6px}
+ #dock>div:first-child{display:flex;justify-content:space-between;align-items:center;gap:8px}
+ #queueLabel{margin:0}#queue{font-size:12px}
+ .actions{justify-content:stretch}.actions button:first-child{flex:1}
+ #feedback{margin-top:7px}
+}
+@media(max-height:540px) and (orientation:landscape){
+ #stage{height:48svh;min-height:140px}header{height:32px}h1{font-size:24px;margin:4px 0}
+ #instruction{margin-bottom:6px;min-height:0}#feedback{margin-top:5px}#dock{margin-top:5px;padding:6px}
+}
+@media(prefers-reduced-motion:reduce){.section{transition:none}}
+</style>
+</head>
+<body>
+<main>
+<header><span>Play Shelf</span><a href="../index.html#idea/b113">Back to the idea</a></header>
+<h1>Paint the Stadium Crowd</h1>
+<p id="instruction"></p>
+<div id="stage" data-phase="paint" data-shown="">
+  <canvas aria-hidden="true"></canvas>
+  <div id="stand">North stand</div>
+  <div id="stageNote">Kickoff prep</div>
+  <div id="sections" aria-label="Crowd sections"></div>
+</div>
+<div id="dock">
+  <div><div id="tool"></div><div><div id="queueLabel">Reveal order</div><div id="queue">—</div></div></div>
+  <div class="actions"><button id="action" disabled>Start reveal</button><button id="restart">Restart</button></div>
+</div>
+<p id="feedback" role="status" aria-live="polite"></p>
+</main>
+<script>
+'use strict';
+const one = id => document.getElementById(id);
+const stage = one('stage');
+const canvas = stage.querySelector('canvas');
+const ctx = canvas.getContext('2d');
+const sectionGrid = one('sections');
+const action = one('action');
+const motion = matchMedia('(prefers-reduced-motion: reduce)');
+const sections = [];
+const north = [
+  '.................', '.......####......', '......####.......', '.....####........',
+  '....#######......', '......####.......', '.....####........', '....###..........',
+  '...##............', '.................'
+];
+const south = [
+  '.................', '..........####...', '.......########..', '....############.',
+  '..##############.', '.....##########..', '..############...', '......#####......',
+  '.................', '.................'
+];
+let stand = 0;
+let phase = 'paint';
+let order = [];
+let shown = [];
+let paintedAt = [];
+let revealedAt = [];
+let needsPaint = true;
+let pointer = null;
+let lastSection = -1;
+let revealTimer;
+let finishAt = -Infinity;
+let cometHit = false;
+let pointerIsSwipe = false;
+let pointerOrigin = [0, 0];
+
+for (let index = 0; index < 6; index++) {
+  const button = document.createElement('button');
+  button.className = 'section';
+  button.dataset.index = index;
+  button.setAttribute('aria-label', 'Paint section ' + (index + 1));
+  const marker = document.createElement('span');
+  marker.textContent = index + 1;
+  button.append(marker);
+  button.addEventListener('click', () => paint(index));
+  sectionGrid.append(button);
+  sections.push(button);
+}
+
+function update(message) {
+  stage.dataset.phase = phase;
+  stage.dataset.finale = cometHit ? 'comet' : '';
+  stage.dataset.shown = shown.map(index => index + 1).join(',');
+  one('stand').textContent = stand ? 'South stand' : 'North stand';
+  one('stageNote').textContent = phase === 'showing' ? 'Crowd reveal' : phase === 'done' ? 'Show complete' : 'Kickoff prep';
+  one('queue').textContent = order.length ? order.map(index => index + 1).join(' ') : '—';
+  one('tool').textContent = stand ? 'Tower crane stencil' : order.length >= 2 ? 'Foldout cart' : 'Hand roller';
+  one('instruction').textContent = stand
+    ? 'Paint the comet. Start with 4, 5, 6 to sweep its tail into the bright tip.'
+    : 'Tap a section or drag across the cards. The crowd flips them in the order you paint.';
+  if (message) one('feedback').textContent = message;
+  for (let index = 0; index < 6; index++) {
+    const position = order.indexOf(index);
+    sections[index].classList.toggle('painted', position !== -1);
+    sections[index].setAttribute('aria-pressed', position !== -1);
+    sections[index].disabled = phase !== 'paint';
+    sections[index].firstChild.textContent = position < 0 ? index + 1 : '✓';
+  }
+  action.disabled = phase === 'showing' || (phase === 'paint' && order.length < 6);
+  action.textContent = phase === 'showing' ? 'Crowd rising…' : phase === 'done'
+    ? stand ? 'Replay this reveal' : 'Paint the opposite stand'
+    : 'Start reveal';
+  needsPaint = true;
+}
+
+function paint(index) {
+  if (phase !== 'paint' || order.includes(index)) return;
+  order.push(index);
+  paintedAt[index] = performance.now();
+  const message = order.length === 6 ? 'Cards ready. Start the reveal when you want.'
+    : !stand && order.length === 2 ? 'Foldout cart earned. Hold and drag to coat several sections in one pass.'
+    : 'Section ' + (index + 1) + ' is ready.';
+  update(message);
+}
+
+function indexAt(event) {
+  return Number(document.elementFromPoint(event.clientX, event.clientY)?.closest('.section')?.dataset.index ?? -1);
+}
+
+sectionGrid.addEventListener('pointerdown', event => {
+  const index = indexAt(event);
+  if (index < 0 || phase !== 'paint' || pointer !== null) return;
+  pointer = event.pointerId;
+  pointerOrigin = [event.clientX, event.clientY];
+  pointerIsSwipe = false;
+  lastSection = index;
+  paint(index);
+});
+window.addEventListener('pointermove', event => {
+  if (pointer !== event.pointerId || (!stand && order.length < 2)) return;
+  if (Math.hypot(event.clientX - pointerOrigin[0], event.clientY - pointerOrigin[1]) > 8) pointerIsSwipe = true;
+  if (!pointerIsSwipe) return;
+  const index = indexAt(event);
+  if (index < 0 || lastSection === index) return;
+  lastSection = index;
+  paint(index);
+});
+for (const name of ['pointerup', 'pointercancel']) window.addEventListener(name, event => {
+  if (pointer === event.pointerId) pointer = null;
+});
+window.addEventListener('blur', () => { pointer = null; });
+
+function reset(nextStand = 0) {
+  clearTimeout(revealTimer);
+  stand = nextStand;
+  phase = 'paint';
+  order = [];
+  shown = [];
+  paintedAt = [];
+  revealedAt = [];
+  finishAt = -Infinity;
+  cometHit = false;
+  pointer = null;
+  update(stand ? 'Crane stencil earned. Sweep a fresh pattern across the opposite stand.' : 'Six sections to paint. Scripted fans run the show.');
+}
+
+function reveal() {
+  phase = 'showing';
+  shown = [];
+  revealedAt = [];
+  finishAt = -Infinity;
+  cometHit = false;
+  const revealNext = () => {
+    if (shown.length === order.length) {
+      phase = 'done';
+      finishAt = performance.now();
+      cometHit = !!stand && order.slice(0, 3).join(',') === '3,4,5';
+      update(!stand ? 'You painted a lightning bolt. Unlock the opposite stand and send a comet across it.'
+        : cometHit ? 'Comet sweep landed. You launched the comet over the stadium.'
+          : 'Both stands complete. Restart to try the comet sweep with a different order.');
+      return;
+    }
+    const index = order[shown.length];
+    shown.push(index);
+    revealedAt[index] = performance.now();
+    update('Section ' + (index + 1) + ' up!');
+    revealTimer = setTimeout(revealNext, motion.matches ? 230 : 470);
+  };
+  revealNext();
+}
+
+action.addEventListener('click', () => {
+  if (phase === 'done' && !stand) reset(1);
+  else if (order.length === 6) reveal();
+});
+one('restart').addEventListener('click', () => reset());
+
+function polygon(points, color) {
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  for (const [x, y] of points) ctx.lineTo(x, y);
+  ctx.closePath();
+  ctx.fill();
+}
+
+function fill(x, y, width, height, color) {
+  ctx.fillStyle = color;
+  ctx.fillRect(x, y, width, height);
+}
+
+function ellipse(x, y, xRadius, yRadius, color) {
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.ellipse(x, y, xRadius, yRadius, 0, 0, 2 * Math.PI);
+  ctx.fill();
+}
+
+function drawBackground(w, h) {
+  const sky = ctx.createLinearGradient(0, 0, 0, h);
+  sky.addColorStop(0, '#231943');
+  sky.addColorStop(.36, '#723b76');
+  sky.addColorStop(.66, '#251d49');
+  sky.addColorStop(1, '#141731');
+  fill(0, 0, w, h, sky);
+  for (let n = 0; n < 31; n++) {
+    const x = (n * .2718 % 1) * w;
+    const y = (n * .131 % .18 + .014) * h;
+    fill(x, y, n % 4 ? 1 : 2, 1.5, '#fff1f7ac');
+  }
+  polygon([[0,h*.18],[w*.24,h*.12],[w*.76,h*.12],[w,h*.18],[w,h*.23],[0,h*.23]], '#302646');
+  fill(0,h*.218,w,h*.014,'#aa72ce');
+  for (const fx of [.12,.24,.38,.62,.76,.88]) {
+    const x = w * fx;
+    fill(x-w*.026,h*.165,w*.052,h*.022,'#eadcff');
+    polygon([[x-w*.026,h*.182],[x+w*.026,h*.182],[x+w*.16,h*.76],[x-w*.16,h*.76]], '#cfbbff0b');
+  }
+  fill(w*.06,h*.239,w*.88,h*.58,'#292747');
+  fill(0,h*.839,w,h*.161,'#1a4e49');
+  polygon([[0,h*.97],[w*.2,h*.87],[w*.8,h*.87],[w,h*.97],[w,h],[0,h]], '#246c5d');
+  ellipse(w*.5,h*.997,w*.11,h*.05,'#8ecfb198');
+  ellipse(w*.5,h*1.004,w*.105,h*.049,'#246c5d');
+  fill(0,h*.827,w,h*.007,'#5cb7a9');
+}
+
+function drawCrowd(w, h, time) {
+  const pattern = stand ? south : north;
+  const wx = w*.84/17;
+  const hy = h*.56/10;
+  for (let row = 0; row < 10; row++) {
+    const y = h*.25 + row*hy;
+    fill(w*.065,y+hy*.83,w*.87,hy*.12,row % 5 === 4 ? '#7c6590' : '#433856');
+    for (let col = 0; col < 17; col++) {
+      const x = w*.08+col*wx;
+      const index = Math.min(2,Math.floor(col*3/17)) + (row >= 5 ? 3 : 0);
+      const pigment = pattern[row][col] === '#';
+      const showTick = time - (revealedAt[index] ?? Infinity) - (row%5+col%6)*15;
+      const painted = paintedAt[index] !== undefined;
+      const tip = stand && col >= 11;
+      const bright = pigment ? (stand ? tip ? '#fff6bc' : '#ffc36f' : '#f7f3ff') : (stand ? '#f36198' : '#57ebea');
+      const mid = pigment ? (stand ? '#a16e57' : '#9790bc') : (stand ? '#84406f' : '#396c8d');
+      const center = x+wx*.5;
+      fill(x+wx*.19,y+hy*.42,wx*.62,hy*.5,(row+col)%2 ? '#48456e' : '#594468');
+      ellipse(center,y+hy*.36,wx*.16,hy*.22,(row+col)%3 ? '#dba083' : '#a36b63');
+      const flip = showTick < 0 ? 0 : motion.matches ? 1 : Math.min(1, showTick/230);
+      const squash = flip ? .18+.82*Math.abs(Math.cos(Math.PI*flip)) : 1;
+      const cardH = hy*(painted ? .68 : .28)*squash;
+      const cardY = y+hy*(.66-.38*flip)-cardH/2;
+      fill(x+wx*.08,cardY+hy*.09,wx*.86,cardH,'#15142c');
+      ctx.shadowBlur = flip > .55 && pigment ? 10 : 0;
+      ctx.shadowColor = bright;
+      fill(x+wx*.07,cardY,wx*.84,cardH,flip > .5 ? bright : painted ? mid : '#b4b1c3');
+      ctx.shadowBlur = 0;
+      fill(x+wx*.07,cardY,wx*.84,Math.min(2,cardH*.21),'#ffffff45');
+    }
+  }
+}
+
+function drawTool(w, h, time) {
+  if (phase !== 'paint' || !order.length || motion.matches) return;
+  const index = order.at(-1);
+  const progress = (time-paintedAt[index])/500;
+  if (progress > 1) return;
+  const x = w*(.08+(index%3)*.28+.28*progress);
+  const y = h*(index < 3 ? .25 : .53);
+  const width = w*(stand ? .15 : order.length >= 2 ? .074 : .043);
+  const height = h*(stand ? .25 : order.length >= 2 ? .15 : .055);
+  ctx.save();
+  ctx.globalAlpha = Math.min(1,(1-progress)*5);
+  if (stand) {
+    fill(w*.05,h*.12,w*.9,h*.021,'#49b2ad');
+    fill(x-width*.28,h*.15,w*.006,y-h*.15,'#e0e3ff');
+    fill(x+width*.28,h*.15,w*.006,y-h*.15,'#e0e3ff');
+  }
+  fill(x-width*.5,y,width,height,'#222044');
+  fill(x-width*.46,y+h*.015,width*.92,height-h*.025,stand ? '#b34be7' : '#42c5c5');
+  fill(x-width*.46,y+h*.019,width*.92,h*.012,'#faffffd5');
+  ctx.restore();
+}
+
+function drawCelebration(w, h, time) {
+  if (motion.matches || time-finishAt > 1500 || time < finishAt) return;
+  const pulse = (time-finishAt)/1500;
+  if (cometHit) {
+    const progress = Math.min(1, pulse*1.45);
+    const tipX = w*(.12+.77*progress);
+    const tipY = h*(.73-.78*progress+.25*progress*progress);
+    ctx.save();
+    ctx.globalAlpha = Math.min(1, (1-pulse)*4);
+    const tail = ctx.createLinearGradient(tipX-w*.29,tipY+h*.1,tipX,tipY);
+    tail.addColorStop(0,'#ff5ebc00');
+    tail.addColorStop(.7,'#ff5ebcf2');
+    tail.addColorStop(1,'#fff5b2');
+    polygon([[tipX-w*.3,tipY+h*.18],[tipX-w*.12,tipY+h*.016],[tipX,tipY-h*.035],[tipX+w*.026,tipY],[tipX,tipY+h*.038]],tail);
+    ctx.shadowColor = '#ff9cda';
+    ctx.shadowBlur = 24;
+    ellipse(tipX,tipY,w*.025,h*.033,'#fff9c8');
+    ctx.restore();
+  }
+  for (let n = 0; n < 66; n++) {
+    const vx = (n*.618 % 1-.5)*w;
+    const vy = (n*.489 % 1+.3)*h;
+    const x = w*.5+vx*pulse*1.9;
+    const y = h*.7-vy*pulse*2.3+h*pulse*pulse*1.24;
+    ctx.save();
+    ctx.translate(x,y);
+    ctx.rotate(n+pulse*5);
+    ctx.globalAlpha = 1-pulse;
+    fill(-3,-2,6,4,['#fcdf91','#ff83cb','#42f2e4'][n%3]);
+    ctx.restore();
+  }
+}
+
+function render(time) {
+  const animated = paintedAt.some(start => time-start<520) ||
+    revealedAt.some(start => time-start<420) || time-finishAt<1500;
+  if (needsPaint || animated) {
+    const w = canvas.clientWidth;
+    const h = canvas.clientHeight;
+    const ratio = Math.min(devicePixelRatio || 1,2);
+    if (canvas.width !== Math.round(w*ratio) || canvas.height !== Math.round(h*ratio)) {
+      canvas.width = Math.round(w*ratio);
+      canvas.height = Math.round(h*ratio);
+    }
+    ctx.setTransform(ratio,0,0,ratio,0,0);
+    drawBackground(w,h);
+    drawCrowd(w,h,time);
+    drawTool(w,h,time);
+    drawCelebration(w,h,time);
+    needsPaint = false;
+  }
+  requestAnimationFrame(render);
+}
+new ResizeObserver(() => { needsPaint = true; }).observe(stage);
+reset();
+requestAnimationFrame(render);
+</script>
+<script>if(parent!==window){document.querySelectorAll('a[href*="#idea/"]').forEach(a=>{a.style.visibility='hidden';a.tabIndex=-1})}</script></body>
+</html>

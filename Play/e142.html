@@ -1,0 +1,449 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Marble Switch Racing · Play Shelf</title>
+<style>
+:root{color-scheme:dark;--night:#101020;--panel:#191932;--ink:#f5f1fd;--muted:#b4afcb;--mint:#bafb77;--cyan:#8af5ec;--blue:#78b5ff;--amber:#ffc38e}
+*{box-sizing:border-box}
+body{margin:0;height:100vh;height:100dvh;background:radial-gradient(ellipse at 50% 0%,#272047 0%,var(--night) 69%);font:15px system-ui,sans-serif;color:var(--ink)}
+main{max-width:920px;height:100%;margin:auto;display:grid;grid-template-rows:auto auto minmax(0,1fr) auto auto;gap:12px;padding:16px 22px}
+header,.intro,.controls,.footer,.stage-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
+header{font-size:12px;border-bottom:1px solid #403558;padding-bottom:8px}
+header strong{color:var(--cyan);letter-spacing:.14em;text-transform:uppercase}
+a{color:var(--muted);text-underline-offset:4px}
+h1{margin:2px 0 4px;font-size:clamp(28px,5vw,58px);line-height:.98;letter-spacing:-.067em}
+p{margin:0;color:var(--muted)}
+.best{white-space:nowrap;color:var(--mint);font-size:12px;text-align:right;font-variant-numeric:tabular-nums}
+.stage{min-height:0;position:relative;display:grid;isolation:isolate;overflow:hidden;border:1px solid #4b407a;border-radius:18px;background:#15142a;box-shadow:0 16px 45px #07061690}
+canvas{width:100%;height:100%;min-height:0;display:block}
+.stage-head{position:absolute;inset:12px 14px auto;font-size:12px;font-weight:750;pointer-events:none}
+.stage-head span:first-child{color:var(--mint)}
+.stage-head span:last-child{color:#d8d0ed;font-variant-numeric:tabular-nums}
+.launch{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:10px;padding:18px;text-align:center;background:#15142a88}
+.launch[hidden]{display:none}
+.launch b{font-size:clamp(24px,5.5vw,48px);letter-spacing:-.06em;text-shadow:0 4px 25px #1c113f}
+.launch p{color:var(--ink);font-size:14px;max-width:31ch}
+button{touch-action:manipulation;cursor:pointer;font:inherit;font-weight:800;color:var(--ink);background:#262242;border:1px solid #595081;border-radius:10px}
+button:focus-visible,a:focus-visible{outline:2px solid var(--cyan);outline-offset:3px}
+button:disabled{cursor:default;opacity:.42}
+.primary{background:var(--mint);color:#1c3615;border:1px solid #d0ffa0;padding:11px 20px;box-shadow:0 5px #547a3d}
+.primary:active{transform:translateY(2px);box-shadow:0 3px #547a3d}
+.control-block{display:grid;gap:7px}
+.controls button{width:50%;min-height:49px;text-align:left;padding:7px 10px;display:grid;grid-template-columns:auto 1fr;align-items:center;column-gap:8px}
+.controls button[aria-pressed=true]{border-color:var(--mint);background:#273840;box-shadow:inset 0 0 0 1px #bafb7750}
+.controls small{display:block;color:var(--muted);font-size:11px;font-weight:600}
+.key{font-size:18px;color:var(--cyan)}
+#cue{min-height:2.5em;display:flex;align-items:center;font-weight:700;color:var(--cyan);font-size:13px}
+.footer{font-size:11px;min-height:22px;color:var(--muted)}
+.footer button{padding:4px 9px;font-size:11px;white-space:nowrap}
+#splits{min-width:0;white-space:nowrap;color:var(--ink);font-variant-numeric:tabular-nums}
+@media(max-width:540px){
+ main{padding:10px;gap:8px}
+ header{padding-bottom:7px}
+ .intro p{font-size:12px}
+ .stage{border-radius:12px}
+ .stage-head{inset:9px 10px auto;font-size:11px}
+ .controls{gap:7px}
+ .controls button{font-size:13px;padding:6px 8px;column-gap:6px}
+ .controls small{font-size:10px}
+ #cue{font-size:12px;min-height:2em}
+ .footer{font-size:10px;gap:5px}
+}
+@media(max-height:500px){
+ main{padding:6px 12px;gap:5px}
+ h1{font-size:25px}
+ .intro p{font-size:11px}
+ header{padding-bottom:3px}
+ #cue{min-height:0}
+ .controls button{min-height:34px;padding:3px 8px}
+}
+</style>
+</head>
+<body>
+<main>
+  <header><strong>Play Shelf</strong><a href="../index.html#idea/e142">Back to idea</a></header>
+  <section class="intro" aria-label="Game">
+    <div><h1>Marble Switch Racing</h1><p>Pick the chute before your marble reaches the fork.</p></div>
+    <div id="best" class="best">Best —</div>
+  </section>
+  <section class="stage" aria-label="Three-stage marble race track">
+    <canvas id="track" aria-hidden="true"></canvas>
+    <div class="stage-head"><span>You · Lime</span><span id="clock">3 gates · 2 bots</span></div>
+    <div id="launch" class="launch">
+      <b id="result">Catch the lift</b>
+      <p id="result-note">The shortcut saves time when the lift is ready. Take the outside chute when it’s away.</p>
+      <button id="go" class="primary" type="button">Start race</button>
+    </div>
+  </section>
+  <section class="control-block" aria-label="Gate controls">
+    <output id="cue" role="status" aria-live="polite">Two bot rivals. Three chances to make up ground.</output>
+    <div class="controls">
+      <button type="button" id="shortcut" aria-pressed="false" disabled><span class="key" aria-hidden="true">←</span><span>Shortcut<small>Fast if lift is ready</small></span></button>
+      <button type="button" id="outside" aria-pressed="true" disabled><span class="key" aria-hidden="true">→</span><span>Outside<small>Steady, no lift</small></span></button>
+    </div>
+  </section>
+  <footer class="footer"><div id="splits">Gate results appear here</div><button id="reset" type="button" disabled>Restart</button></footer>
+</main>
+<script>
+'use strict';
+const canvas = document.querySelector('#track');
+const ctx = canvas.getContext('2d');
+const byId = id => document.getElementById(id);
+const launch = byId('launch');
+const result = byId('result');
+const note = byId('result-note');
+const go = byId('go');
+const cue = byId('cue');
+const clock = byId('clock');
+const splits = byId('splits');
+const bestLabel = byId('best');
+const shortcut = byId('shortcut');
+const outside = byId('outside');
+const reset = byId('reset');
+const stages = [
+  { approach: 2300, phase: 2440 },
+  { approach: 2150, phase: 8150 },
+  { approach: 2100, phase: 10400 }
+];
+const rivals = [
+  { color: '#70baff', delay: 90, routes: [false, true, false] },
+  { color: '#ffac79', delay: 230, routes: [false, false, true] }
+];
+const routeNames = { caught:'Lift caught', missed:'Lift missed', outside:'Outside' };
+let width = 760, height = 490;
+let startTime = 0, elapsed = 0, best = Infinity;
+let selected = false, playing = false, lastCue = '';
+let racers = [];
+
+const clamp = (n, min = 0, max = 1) => Math.max(min, Math.min(max, n));
+const liftPhase = (index, ms) => ((ms - stages[index].phase) % 4200 + 4200) % 4200;
+const liftReady = (index, arrival) => liftPhase(index, arrival + 600) < 1350;
+
+function newRace() {
+  racers = [
+    { color:'#bbff75', delay:0, routes:null },
+    ...rivals
+  ].map(racer => ({
+    ...racer, index:0, entry:racer.delay, fork:null, finish:Infinity, history:[]
+  }));
+}
+
+function start() {
+  newRace();
+  startTime = performance.now();
+  elapsed = 0;
+  playing = true;
+  selected = false;
+  lastCue = '';
+  splits.textContent = 'Gate results appear here';
+  launch.hidden = true;
+  reset.disabled = false;
+  syncButtons();
+}
+
+function choose(value) {
+  if (!playing || racers[0].fork || racers[0].index >= stages.length) return;
+  selected = value;
+  syncButtons();
+}
+
+function syncButtons() {
+  shortcut.setAttribute('aria-pressed', String(selected));
+  outside.setAttribute('aria-pressed', String(!selected));
+  const locked = !playing || Boolean(racers[0].fork) || racers[0].index >= stages.length;
+  shortcut.disabled = locked;
+  outside.disabled = locked;
+}
+
+function moveRacer(racer, now) {
+  while (racer.index < stages.length) {
+    const gate = racer.entry + stages[racer.index].approach;
+    if (now < gate) break;
+    if (!racer.fork) {
+      const usesLift = racer.routes ? racer.routes[racer.index] : selected;
+      const outcome = usesLift ? (liftReady(racer.index, gate) ? 'caught' : 'missed') : 'outside';
+      const duration = { caught:1300, missed:3450, outside:2400 }[outcome];
+      racer.fork = { gate, outcome, end:gate + duration };
+      racer.history.push(outcome);
+    }
+    if (now < racer.fork.end) break;
+    racer.entry = racer.fork.end;
+    racer.fork = null;
+    racer.index += 1;
+    if (!racer.routes) selected = false;
+  }
+  if (racer.index === stages.length) racer.finish = racer.entry;
+}
+
+function syncInfo() {
+  const player = racers[0];
+  const message = player.index === stages.length ? 'Across the line' :
+    player.fork ? routeNames[player.fork.outcome] + ' · next gate ahead' :
+    'Gate ' + (player.index + 1) + ' · lift ' +
+      (liftReady(player.index, player.entry + stages[player.index].approach) ? 'ready on arrival' : 'away on arrival');
+  if (message !== lastCue) {
+    lastCue = message;
+    cue.textContent = message;
+    syncButtons();
+  }
+  const written = player.history.map(value => routeNames[value]).join(' · ');
+  if (written && splits.textContent !== written) splits.textContent = written;
+  clock.textContent = '2 bots · ' + (Math.min(elapsed, player.finish) / 1000).toFixed(1) + 's';
+}
+
+function endRace() {
+  playing = false;
+  const player = racers[0];
+  const place = racers.filter(racer => racer.finish < player.finish).length + 1;
+  const time = (player.finish / 1000).toFixed(1) + 's';
+  const improved = player.finish < best;
+  best = Math.min(best, player.finish);
+  bestLabel.textContent = 'Best ' + (best / 1000).toFixed(1) + 's';
+  result.textContent = ['1st','2nd','3rd'][place-1] + ' · ' + time;
+  note.textContent = improved ? 'New best. Can you beat your next split?' : 'Same track. Try a different chute at a fork.';
+  go.textContent = 'Race again';
+  launch.hidden = false;
+  syncButtons();
+}
+
+function resize() {
+  const box = canvas.getBoundingClientRect();
+  const scale = Math.min(devicePixelRatio || 1, 2);
+  width = Math.max(1, box.width);
+  height = Math.max(1, box.height);
+  canvas.width = Math.round(width * scale);
+  canvas.height = Math.round(height * scale);
+  ctx.setTransform(scale, 0, 0, scale, 0, 0);
+}
+
+function geometry(index) {
+  const edge = width < 500 ? 22 : 40;
+  const band = (height - 57) / 3;
+  const y = 45 + (index + .5) * band;
+  return {
+    left:edge, run:width - edge * 2, y, band,
+    side:index % 2 === 0 ? 1 : -1,
+    rise:Math.min(band * .24, 38),
+    rail:width < 500 ? 10 : 15
+  };
+}
+
+function trackPoint(g, f, lane = 0) {
+  const bend = f < .25 ? 0 : Math.sin(Math.PI * (f - .25) / .75) ** 1.2;
+  return [g.left + (g.side === 1 ? f : 1 - f) * g.run, g.y +
+    Math.sin(Math.PI * f) * g.band * .09 + bend * lane * g.rise];
+}
+
+function path(points) {
+  ctx.beginPath();
+  points.forEach(([x,y],i) => i ? ctx.lineTo(x,y) : ctx.moveTo(x,y));
+}
+
+function stroke(points, color, lineWidth) {
+  path(points);
+  ctx.lineWidth = lineWidth;
+  ctx.strokeStyle = color;
+  ctx.stroke();
+}
+
+function rail(points, size, color, highlight) {
+  stroke(points.map(([x,y]) => [x,y + 7]), '#09091a', size + 7);
+  stroke(points, '#5b537f', size + 5);
+  stroke(points, color, size);
+  stroke(points.map(([x,y]) => [x,y - 3]), highlight, 1);
+}
+
+function rounded(x,y,w,h,r,fill) {
+  ctx.beginPath();
+  ctx.roundRect(x,y,w,h,r);
+  ctx.fillStyle = fill;
+  ctx.fill();
+}
+
+function label(value,x,y,color,size=11,align='left') {
+  ctx.font = '750 ' + size + 'px system-ui';
+  ctx.fillStyle = color;
+  ctx.textAlign = align;
+  ctx.fillText(value,x,y);
+}
+
+function drawCourse(now) {
+  const gradient = ctx.createLinearGradient(0,0,width,height);
+  gradient.addColorStop(0,'#262145');
+  gradient.addColorStop(1,'#14142a');
+  ctx.fillStyle = gradient;
+  ctx.fillRect(0,0,width,height);
+  for (let x=14; x<width; x+=25) {
+    for (let y=13; y<height; y+=25) {
+      ctx.fillStyle='#beb1ea16';
+      ctx.fillRect(x,y,1,1);
+    }
+  }
+  ctx.lineJoin = 'round';
+  ctx.lineCap = 'round';
+  stages.forEach((_,i) => {
+    const g = geometry(i);
+    rounded(6,g.y-g.band*.49,width-12,g.band*.96,12,
+      playing && racers[0].index === i ? '#383359' : '#211f37');
+  });
+  stages.forEach((_,i) => {
+    const g = geometry(i);
+    const player = racers[0];
+    const current = playing && player.index === i;
+    const small = width < 500;
+    const railPoints = (from,to,lane) => Array.from({length:51},(_,j) =>
+      trackPoint(g,from+(to-from)*j/50,lane));
+    const [,base] = trackPoint(g,0);
+    if (i < 2) {
+      const next = geometry(i+1);
+      const [x,y] = trackPoint(g,1);
+      const turn = g.side * Math.min(15,g.left*.6);
+      rail([[x,y],[x+turn,y+7],[x+turn,next.y-7],[x,next.y]],g.rail,'#393654','#807baa');
+    }
+    rail(railPoints(.25,1,-1),g.rail,'#385a52','#a7ee91');
+    rail(railPoints(.25,1,1),g.rail,'#424776','#a5bcff');
+    rail(railPoints(0,.25,0),g.rail,'#4a446f','#c5b4f2');
+    const [gateX,gateY] = trackPoint(g,.25);
+    const lifted = current && (player.fork ? player.fork.outcome !== 'outside' : selected);
+    stroke([[gateX-5*g.side,gateY],[gateX+14*g.side,gateY+(lifted?-5:6)]],
+      current ? '#baff78' : '#9a8fc9',4);
+    const [liftX,liftY] = trackPoint(g,.62,-1);
+    const phase = liftPhase(i, now);
+    const ready = phase < 1350;
+    const liftHeight = 5 + (ready ? 0 : Math.sin(Math.PI*(phase-1350)/2850)**2 * 7);
+    rounded(liftX-10,liftY-10,20,19,3,'#191e34');
+    rounded(liftX-8,liftY+3-liftHeight,16,7,2,ready?'#c7ff85':'#f69e78');
+    const heading = i === 2 ? '03   FINAL FORK' : '0'+(i+1)+'   GATE';
+    label(heading,20,base-g.band*.38,current?'#c5fc9b':'#b7aad4',small?9:11);
+    if (current && !player.fork) {
+      const remain = 1-clamp((now-player.entry)/stages[i].approach);
+      const meterWidth = small ? 48 : 75;
+      const meterX = width-22-meterWidth;
+      rounded(meterX,base-g.band*.38-5,meterWidth,4,2,'#64577e');
+      if (remain > 0) rounded(meterX,base-g.band*.38-5,meterWidth*remain,4,2,'#c2fb84');
+    }
+    if (g.band > 85) {
+      const [outsideX,outsideY] = trackPoint(g,.65,1);
+      label('OUTSIDE',outsideX,outsideY+g.rail+13,'#c7d4ff',small?8:10,'center');
+      label('LIFT',liftX+17*g.side,liftY-13,'#ccfda9',small?8:10,'center');
+    }
+    if (i===2) {
+      const [x,y]=trackPoint(g,1);
+      for(let a=0;a<3;a++) for(let b=0;b<4;b++) {
+        ctx.fillStyle=(a+b)%2?'#2c274e':'#e4dcf9';
+        ctx.fillRect(x-2+a*3,y-7+b*3,3,3);
+      }
+    }
+  });
+}
+
+function racerPoint(racer, now) {
+  const lane = racer.history[racer.index] === 'outside' ? 1 : -1;
+  if (racer.index === stages.length) return trackPoint(geometry(2),1,1);
+  const g = geometry(racer.index);
+  if (!racer.fork) {
+    const transfer = racer.index ? 220 : 0;
+    const time = now-racer.entry;
+    if (time < transfer) {
+      const previous = geometry(racer.index-1);
+      const [fromX,fromY] = trackPoint(previous,1);
+      const [,toY] = trackPoint(g,0);
+      const fraction = clamp(time/transfer);
+      const bulge = Math.sin(fraction*Math.PI);
+      return [fromX+bulge*previous.side*Math.min(15,g.left*.6),fromY+(toY-fromY)*fraction];
+    }
+    const fraction = clamp((time-transfer)/(stages[racer.index].approach-transfer));
+    return trackPoint(g,.25*fraction,0);
+  }
+  const progress = clamp((now-racer.fork.gate)/(racer.fork.end-racer.fork.gate));
+  let along = progress;
+  if (racer.fork.outcome === 'missed') {
+    if (progress < .19) along = progress * 2.6;
+    else if (progress < .68) along = .494;
+    else along = .494 + (progress-.68)*(.506/.32);
+  } else if (racer.fork.outcome === 'caught') {
+    along = 1-(1-progress)**1.55;
+  }
+  return trackPoint(g,.25+.75*along,lane);
+}
+
+function marble(racer,index,now) {
+  const [x,base] = racerPoint(racer,now);
+  const r = width < 500 ? (index===0?7.5:6) : (index===0?11:8.5);
+  const y = base - 4 + (index-1)*4;
+  if (playing && racer.index < stages.length) {
+    const [previousX,previousY] = racerPoint(racer,Math.max(racer.entry,now-120));
+    if (Math.hypot(x-previousX,base-previousY) > 2) {
+      const tail = ctx.createLinearGradient(previousX,previousY,x,base);
+      tail.addColorStop(0,racer.color+'00');
+      tail.addColorStop(1,racer.color+'90');
+      stroke([[previousX,previousY-4+(index-1)*4],[x,y]],tail,r*.7);
+    }
+    if (racer.fork && racer.fork.outcome === 'caught') {
+      const age = now-racer.fork.gate-440;
+      if (age >= 0 && age < 390) {
+        const [fx,fy] = trackPoint(geometry(racer.index),.62,-1);
+        ctx.beginPath();
+        ctx.arc(fx,fy,9+age*.05,0,Math.PI*2);
+        ctx.strokeStyle = '#caff9f';
+        ctx.globalAlpha = (1-age/390)*.85;
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        ctx.globalAlpha = 1;
+      }
+    }
+  }
+  ctx.shadowColor = racer.color;
+  ctx.shadowBlur = index===0 ? 14 : 8;
+  const gloss = ctx.createRadialGradient(x-r*.3,y-r*.42,1,x,y,r);
+  gloss.addColorStop(0,'#fff');
+  gloss.addColorStop(.38,racer.color);
+  gloss.addColorStop(1,'#302450');
+  ctx.beginPath();
+  ctx.arc(x,y,r,0,Math.PI*2);
+  ctx.fillStyle = gloss;
+  ctx.fill();
+  ctx.shadowBlur = 0;
+  ctx.strokeStyle = racer.color;
+  ctx.lineWidth = 1;
+  ctx.stroke();
+  const rotate = now/180 + index;
+  ctx.fillStyle = '#fff9';
+  ctx.beginPath();
+  ctx.ellipse(x+Math.cos(rotate)*r*.4,y+Math.sin(rotate)*r*.4,r*.29,r*.14,rotate,0,Math.PI*2);
+  ctx.fill();
+}
+
+function frame(now) {
+  if (playing) {
+    elapsed = now-startTime;
+    racers.forEach(racer => moveRacer(racer,elapsed));
+    syncInfo();
+    if (racers.every(racer => Number.isFinite(racer.finish))) endRace();
+  }
+  drawCourse(playing ? elapsed : now*.55);
+  for (let i=racers.length-1;i>=0;i--) marble(racers[i],i,elapsed);
+  requestAnimationFrame(frame);
+}
+
+shortcut.addEventListener('click',() => choose(true));
+outside.addEventListener('click',() => choose(false));
+go.addEventListener('click',start);
+reset.addEventListener('click',start);
+document.addEventListener('keydown',event => {
+  if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+    event.preventDefault();
+    choose(event.key === 'ArrowLeft');
+  }
+  if (event.key.toLowerCase() === 'r') start();
+});
+newRace();
+new ResizeObserver(resize).observe(canvas);
+resize();
+requestAnimationFrame(frame);
+</script>
+<script>if(parent!==window){document.querySelectorAll('a[href*="#idea/"]').forEach(a=>{a.style.visibility='hidden';a.tabIndex=-1})}</script></body>
+</html>

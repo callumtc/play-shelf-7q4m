@@ -1,0 +1,378 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Penalty Catch Academy</title>
+<style>
+:root{color-scheme:dark;font-family:system-ui,sans-serif;background:#0a1220;color:#eefbfa}
+*{box-sizing:border-box}
+body{margin:0}
+main{width:min(540px,100%);margin:auto;padding:10px 12px 16px}
+header{display:flex;justify-content:space-between;align-items:center;font-size:.76rem;letter-spacing:.08em}
+header strong{color:#67ffff;text-transform:uppercase}
+a{color:#c2dcdf;text-underline-offset:3px}
+h1{font-size:clamp(1.38rem,5vw,2.2rem);line-height:1.12;margin:10px 0 6px;letter-spacing:-.045em}
+#mode{color:#a3c2cb;font-size:.82rem;margin:0 0 9px}
+.score{display:flex;justify-content:space-between;align-items:center;padding:7px 11px;margin-bottom:6px;border:1px solid #345065;border-radius:9px;background:#121e2d;min-height:35px}
+#score{font-variant-numeric:tabular-nums;font-weight:700;font-size:.84rem}
+#pips{display:flex;gap:5px}
+.pip{width:11px;height:11px;border-radius:50%;border:1px solid #6b8594;background:#24384a}
+.pip.catch{background:#77ffbd}.pip.parry{background:#ffd06b}.pip.goal{background:#ff7a77}
+.arena{position:relative;border:1px solid #406b74;border-radius:13px;overflow:hidden;background:#1e4253;box-shadow:0 14px 30px #050b16}
+canvas{display:block;width:100%;height:min(55dvh,505px);min-height:240px;touch-action:none;user-select:none}
+#feedback{position:absolute;top:8px;left:50%;transform:translateX(-50%);margin:0;padding:5px 12px;border-radius:6px;background:#081521ed;font-weight:850;font-size:1rem;text-align:center;white-space:nowrap;pointer-events:none}
+#feedback[data-result=catch]{color:#92ffc5}#feedback[data-result=parry]{color:#ffdb90}#feedback[data-result=goal]{color:#ffb0aa}
+#guide{margin:9px 0 6px;color:#c3dadd;font-size:.78rem;line-height:1.4}
+.controls{display:flex;flex-wrap:wrap;gap:7px}
+button{min-height:41px;padding:7px 11px;border-radius:8px;border:1px solid #246a71;font:700 .84rem system-ui;background:#75ebce;color:#082922;cursor:pointer}
+button.secondary{background:#172b3a;color:#ebf7f8;border-color:#4e7181}
+:focus-visible{outline:3px solid #fff;outline-offset:2px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+<header><strong>Play Shelf</strong><a href="../index.html#idea/b081">Back to idea</a></header>
+<h1>Penalty Catch Academy</h1>
+<p id="mode">Five shots against a scripted striker</p>
+<div class="score"><span id="score">0 of 5 saved</span><span id="pips" aria-hidden="true"></span></div>
+<div class="arena">
+<canvas width="480" height="520" aria-label="Penalty practice pitch"></canvas>
+<p id="feedback" role="status">Ready in goal</p>
+</div>
+<p id="guide">Swipe from the gloves toward the ring. Short catches. Long dives. Keys ← ↓ → or Shift to dive.</p>
+<div class="controls">
+<button id="start">Start five shots</button>
+<button class="secondary" id="practice" hidden>Practice with Dipper</button>
+</div>
+</main>
+<script>
+const canvas = document.querySelector('canvas');
+const ctx = canvas.getContext('2d');
+const width = canvas.width;
+const height = canvas.height;
+const feedback = document.querySelector('#feedback');
+const modeLabel = document.querySelector('#mode');
+const score = document.querySelector('#score');
+const pips = document.querySelector('#pips');
+const start = document.querySelector('#start');
+const practice = document.querySelector('#practice');
+const gloveHome = { x: .5, y: .77 };
+const dipper = { dx: .12, dy: -.12, type: 'dip' };
+const match = [
+  { dx: -.16, dy: -.14, type: 'flat' },
+  { dx: .37, dy: -.38, type: 'curl' },
+  { dx: 0, dy: -.20, type: 'flat' },
+  { dx: -.38, dy: -.39, type: 'curl' },
+  dipper
+];
+const flightTime = 1560;
+const dipReveal = .38;
+const storageKey = 'play-shelf-b081-dipper';
+let ballEarned = false;
+try { ballEarned = localStorage.getItem(storageKey) === 'yes'; } catch {}
+let sequence = match;
+let mode = 'match';
+let index = 0;
+let outcomes = [];
+let phase = 'ready';
+let phaseAt = performance.now();
+let gesture = null;
+let committed = null;
+let timer = 0;
+let result = '';
+
+function setPhase(next) {
+  phase = next;
+  phaseAt = performance.now();
+  canvas.dataset.phase = next;
+  canvas.dataset.shot = String(index + 1);
+}
+
+function announce(text, kind = '') {
+  feedback.textContent = text;
+  feedback.dataset.result = kind;
+}
+
+function updateScore() {
+  const saves = outcomes.filter(outcome => outcome !== 'goal').length;
+  score.textContent = saves + ' of ' + sequence.length + ' saved';
+  pips.replaceChildren(...sequence.map((_, position) => {
+    const dot = document.createElement('span');
+    dot.className = 'pip ' + (outcomes[position] || '');
+    return dot;
+  }));
+  practice.hidden = !ballEarned || (phase !== 'ready' && phase !== 'finished');
+}
+
+function begin(nextMode) {
+  clearTimeout(timer);
+  mode = nextMode;
+  sequence = mode === 'practice' ? [dipper, dipper, dipper] : match;
+  index = 0;
+  outcomes = [];
+  start.textContent = 'Restart five shots';
+  modeLabel.textContent = mode === 'practice' ? 'Dipper practice' : 'Five shots against a scripted striker';
+  prepare();
+}
+
+function prepare() {
+  setPhase('set');
+  result = '';
+  gesture = null;
+  committed = null;
+  updateScore();
+  announce('Shot ' + (index + 1) + ' of ' + sequence.length);
+  timer = setTimeout(() => {
+    setPhase('flight');
+    announce(sequence[index].type === 'dip' ? 'Watch the late dip' : 'Swipe to the ring');
+    timer = setTimeout(resolve, flightTime);
+  }, 650);
+}
+
+function setOutcome() {
+  if (!committed) return 'goal';
+  const { dx, dy } = sequence[index];
+  const distance = Math.hypot(committed.dx - dx, committed.dy - dy);
+  const reach = Math.hypot(committed.dx, committed.dy);
+  const wanted = Math.hypot(dx, dy);
+  if (wanted < .34 && reach > .045 && reach < .34 && distance < .10) return 'catch';
+  if (wanted >= .34 && reach >= .34 && distance < .19) return 'parry';
+  return 'goal';
+}
+
+function resolve() {
+  gesture = null;
+  result = setOutcome();
+  outcomes.push(result);
+  if (mode === 'match' && index === match.length - 1 && result === 'catch') {
+    ballEarned = true;
+    try { localStorage.setItem(storageKey, 'yes'); } catch {}
+  }
+  setPhase('result');
+  updateScore();
+  announce({ catch: 'Clean catch', parry: 'Tipped wide', goal: 'Goal' }[result], result);
+  timer = setTimeout(() => {
+    if (index + 1 < sequence.length) {
+      index++;
+      prepare();
+      return;
+    }
+    setPhase('finished');
+    updateScore();
+    start.textContent = 'Play five again';
+    const wins = outcomes.filter(outcome => outcome !== 'goal').length >= 3;
+    announce(mode === 'practice' ? 'Practice complete' : wins ? 'Match won' : 'Match lost');
+    if (ballEarned && mode === 'match') modeLabel.textContent = 'Dipper unlocked · replay its late dip in practice';
+  }, 1250);
+}
+
+function canAim() {
+  return phase === 'flight' && (sequence[index].type !== 'dip' || performance.now() - phaseAt >= flightTime * dipReveal);
+}
+
+function point(event) {
+  const rect = canvas.getBoundingClientRect();
+  return { x: (event.clientX - rect.left) / rect.width, y: (event.clientY - rect.top) / rect.height };
+}
+
+canvas.addEventListener('pointerdown', event => {
+  if (!canAim() || committed || !event.isPrimary) return;
+  const origin = point(event);
+  if (Math.hypot(origin.x - gloveHome.x, origin.y - gloveHome.y) > .24) return;
+  canvas.setPointerCapture(event.pointerId);
+  gesture = { id: event.pointerId, origin, dx: 0, dy: 0 };
+});
+
+function updateGesture(event) {
+  if (!gesture || gesture.id !== event.pointerId) return;
+  const end = point(event);
+  gesture.dx = end.x - gesture.origin.x;
+  gesture.dy = end.y - gesture.origin.y;
+}
+
+canvas.addEventListener('pointermove', updateGesture);
+canvas.addEventListener('pointerup', event => {
+  if (!gesture || gesture.id !== event.pointerId || phase !== 'flight') return;
+  updateGesture(event);
+  if (Math.hypot(gesture.dx, gesture.dy) >= .045) committed = gesture;
+  gesture = null;
+});
+canvas.addEventListener('pointercancel', () => { gesture = null; });
+
+document.addEventListener('keydown', event => {
+  const directions = { ArrowLeft: -1, ArrowDown: 0, ArrowRight: 1 };
+  if (!canAim() || committed || !(event.key in directions)) return;
+  event.preventDefault();
+  const direction = directions[event.key];
+  committed = { dx: direction * (event.shiftKey ? .37 : .15), dy: event.shiftKey ? -.39 : -.15 };
+});
+start.onclick = () => begin('match');
+practice.onclick = () => begin('practice');
+updateScore();
+setPhase('ready');
+
+function polygon(points, color) {
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  points.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y));
+  ctx.closePath();
+  ctx.fill();
+}
+
+function line(x1, y1, x2, y2, color, weight) {
+  ctx.strokeStyle = color;
+  ctx.lineWidth = weight;
+  ctx.beginPath();
+  ctx.moveTo(x1, y1);
+  ctx.lineTo(x2, y2);
+  ctx.stroke();
+}
+
+function disk(x, y, radius, color) {
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.arc(x, y, radius, 0, Math.PI * 2);
+  ctx.fill();
+}
+
+function stadium(now) {
+  const sky = ctx.createLinearGradient(0, 0, 0, 270);
+  sky.addColorStop(0, '#101931');
+  sky.addColorStop(1, '#356076');
+  ctx.fillStyle = sky;
+  ctx.fillRect(0, 0, width, height);
+  for (let row = 0; row < 3; row++) {
+    ctx.fillStyle = ['#243448', '#203447', '#16293f'][row];
+    ctx.fillRect(0, 61 + row * 22, width, 18);
+    for (let i = 0; i < 48; i++) {
+      disk(i * 10 + 3, 67 + row * 22 + (i % 3), 1.4, ['#f7c780', '#81b8c4', '#ad7e77'][(i * 3 + row + i % 4) % 3]);
+    }
+  }
+  for (const x of [39, 441]) {
+    line(x, 42, x, 111, '#537889', 3);
+    for (let i = -2; i <= 2; i++) disk(x + i * 6, 39, 2.9, '#fff5ca');
+  }
+  const turf = ctx.createLinearGradient(0, 117, 0, 520);
+  turf.addColorStop(0, '#2a5547');
+  turf.addColorStop(1, '#183e33');
+  ctx.fillStyle = turf;
+  ctx.fillRect(0, 121, width, 399);
+  for (let i = 0; i < 6; i++) {
+    const top = 123 + i * i * 10;
+    ctx.fillStyle = i % 2 ? '#b7ffb713' : '#071d151e';
+    ctx.fillRect(0, top, width, 10 + i * 20);
+  }
+  polygon([[183,144],[297,144],[477,427],[3,427]], '#75d69a12');
+  line(183, 144, 3, 427, '#90d2ac76', 2);
+  line(297, 144, 477, 427, '#90d2ac76', 2);
+  line(3, 427, 477, 427, '#b0e4cb9d', 4);
+  for (let i = 0; i <= 16; i++) {
+    const x = 9 + i * 29;
+    line(x, 155, x + (x - 240) * .032, 429, '#d5fff312', 1);
+  }
+  for (let y = 157; y <= 427; y += 26) {
+    const shake = result === 'goal' && phase === 'result' ? Math.sin(now / 36 + y) * 3 : 0;
+    line(7, y + shake, 473, y - shake, '#dcfff31b', 1);
+  }
+  line(9, 155, 471, 155, '#e5fff269', 4);
+  line(9, 155, 4, 429, '#e5fff269', 4);
+  line(471, 155, 476, 429, '#e5fff269', 4);
+  const t = phase === 'flight' ? Math.min(1, (now - phaseAt) / flightTime) : 0;
+  const kick = Math.sin(t * Math.PI * 3) * Math.max(0, 1 - t * 5);
+  ctx.fillStyle = '#f57758';
+  ctx.fillRect(231, 128, 18, 20);
+  disk(240, 123, 7, '#e9ac82');
+  line(235, 147, 232 - kick * 9, 159, '#e9ecea', 5);
+  line(245, 147, 249 + kick * 12, 159, '#e9ecea', 5);
+}
+
+function glove(x, y, angle) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(angle);
+  ctx.fillStyle = '#b9551f';
+  ctx.fillRect(-13, 5, 26, 17);
+  ctx.fillStyle = '#ffb350';
+  ctx.beginPath();
+  ctx.roundRect(-18, -18, 36, 32, 10);
+  ctx.fill();
+  for (let finger = 0; finger < 4; finger++) {
+    line(-12 + finger * 8, -16, -12 + finger * 8, -5, '#d66f31', 2);
+  }
+  disk(-15, 3, 7, '#ffce75');
+  ctx.restore();
+}
+
+function football(x, y, r, special) {
+  const sheen = ctx.createRadialGradient(x - r / 3, y - r / 2, 0, x, y, r);
+  sheen.addColorStop(0, '#ffffff');
+  sheen.addColorStop(1, special ? '#47d9e5' : '#92a6aa');
+  disk(x, y, r, sheen);
+  const pentagon = Array.from({ length: 5 }, (_, i) => {
+    const angle = i * Math.PI * .4 - Math.PI / 2;
+    return [x + Math.cos(angle) * r * .46, y + Math.sin(angle) * r * .46];
+  });
+  polygon(pentagon, special ? '#14526d' : '#1b2933');
+  pentagon.forEach(([px, py]) => line(px, py, x + (px - x) * 2.04, y + (py - y) * 2.04, '#253d495d', 1.2));
+}
+
+function arrival(shot, t) {
+  const endX = (gloveHome.x + shot.dx) * width;
+  const endY = (gloveHome.y + shot.dy) * height;
+  const curve = Math.sin(t * Math.PI) * (shot.type === 'curl' ? shot.dx * -105 : 0);
+  const dip = shot.type === 'dip' ? -65 * Math.sin(t * Math.PI) * t : -36 * Math.sin(t * Math.PI);
+  return [240 + (endX - 240) * t ** 1.38 + curve, 157 + (endY - 157) * t + dip];
+}
+
+function draw(now) {
+  stadium(now);
+  const shot = sequence[index];
+  const endX = (gloveHome.x + shot.dx) * width;
+  const endY = (gloveHome.y + shot.dy) * height;
+  let handX = gloveHome.x * width;
+  let handY = gloveHome.y * height;
+  const hand = gesture || committed;
+  if (hand && (phase === 'flight' || phase === 'result')) {
+    handX = Math.max(20, Math.min(width - 20, handX + hand.dx * width));
+    handY = Math.max(105, Math.min(height - 24, handY + hand.dy * height));
+  }
+  if (phase === 'flight') {
+    const progress = Math.min(1, (now - phaseAt) / flightTime);
+    if (shot.type !== 'dip' || progress >= dipReveal) {
+      ctx.strokeStyle = shot.type === 'dip' ? '#7df8ff' : '#ffdb84';
+      ctx.lineWidth = 2;
+      ctx.setLineDash([5, 3]);
+      ctx.beginPath();
+      ctx.arc(endX, endY, 21 + 4 * Math.sin(now / 100), 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
+    const [x, y] = arrival(shot, progress);
+    football(x, y, 5 + progress ** 2 * 20, shot.type === 'dip');
+  }
+  const catchPose = result === 'catch' && phase === 'result';
+  if (catchPose) {
+    handX = endX;
+    handY = endY;
+  }
+  glove(handX - 23, handY, -.24);
+  glove(handX + 23, handY, .24);
+  if (catchPose) football(endX, endY - 5, 23, shot.type === 'dip');
+  if (phase === 'result' && result !== 'catch') {
+    const elapsed = (now - phaseAt) / 1000;
+    if (result === 'parry') {
+      const side = Math.sign(shot.dx) || 1;
+      football(endX + side * 520 * elapsed, endY - 180 * elapsed, 25 - Math.min(12, elapsed * 20), shot.type === 'dip');
+    } else {
+      football(endX, Math.min(height + 30, endY + 280 * elapsed), 25 + elapsed * 11, shot.type === 'dip');
+    }
+  }
+  requestAnimationFrame(draw);
+}
+requestAnimationFrame(draw);
+</script>
+<script>if(parent!==window){document.querySelectorAll('a[href*="#idea/"]').forEach(a=>{a.style.visibility='hidden';a.tabIndex=-1})}</script></body>
+</html>

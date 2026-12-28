@@ -1,0 +1,333 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Swing Over the Surge</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;font-family:system-ui,sans-serif;background:#071927;color:#effbf9;--cyan:#78ede8}
+body{margin:0;min-height:100dvh;background:radial-gradient(ellipse at 65% 16%,#14384a,#071927 64%)}
+main{width:min(680px,100%);margin:auto;padding:12px 12px 18px}
+header{display:flex;align-items:center;justify-content:space-between;font-size:12px;font-weight:750;margin-bottom:14px}
+header span{color:var(--cyan);letter-spacing:.15em}
+header a{color:#adc9d5;text-decoration:none}
+h1{font-size:clamp(25px,5vw,42px);line-height:1;margin:0 0 6px;letter-spacing:-.055em}
+.deck{color:#b6cfdb;font-size:13px;margin:0 0 12px}
+.game{background:#102a3b;overflow:hidden;border:1px solid #285365;border-radius:18px;box-shadow:0 16px 50px #01080a88}
+.hud{display:flex;justify-content:space-between;align-items:center;padding:8px 12px;gap:8px;font-size:11px;font-weight:750;letter-spacing:.11em;text-transform:uppercase}
+.hud span:first-child{color:var(--cyan)}.hud span:last-child{color:#ffd982}
+.board{position:relative;width:100%;height:min(56dvh,540px);touch-action:none;overflow:hidden;background:#17556c}
+canvas{display:block;width:100%;height:100%}
+.anchor{position:absolute;transform:translate(-50%,-50%);width:52px;height:52px;border:2px solid #ffdb68;background:#142432;border-radius:50%;color:#ffdb68;display:grid;place-items:center;padding:0;cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none;box-shadow:0 0 0 5px #ffdb6830,0 4px 12px #03121a95}
+.anchor[hidden]{display:none}.anchor.blue{color:#99ffff;border-color:#99ffff;box-shadow:0 0 0 5px #99ffff30,0 4px 12px #03121a95}
+.anchor:active{background:#46687d}.anchor svg{width:23px;height:23px}
+.panel{display:flex;align-items:center;justify-content:space-between;gap:7px;min-height:84px;padding:10px 12px;background:#102b3d}
+#status strong,#status small{display:block}#status strong{font-size:clamp(16px,3vw,24px);line-height:1.08;letter-spacing:-.03em;color:#f5faf7}
+#status small{font-size:12px;line-height:1.3;color:#b2cbd7;margin-top:5px}
+#status[data-good=true] strong{color:#a7ff98}
+.actions{display:flex;gap:6px;align-items:center}
+.actions button{font:inherit;font-size:12px;font-weight:800;min-height:44px;padding:6px 9px;border-radius:9px;cursor:pointer;border:1px solid #3f6578;background:#183749;color:#e5faff}
+#alley{background:#8ce7e2;color:#0b2735;border-color:#8ce7e2}button[hidden]{display:none}
+footer{color:#a9c2d0;font-size:11px;margin:10px 1px 0}
+@media(max-width:420px){main{padding:10px 8px}.hud{padding-inline:9px}.panel{padding-inline:8px}.anchor{width:46px;height:46px}.deck{font-size:12px}}
+@media(max-height:660px){.board{height:53dvh}header{margin-bottom:8px}.panel{min-height:68px}}
+</style>
+</head>
+<body>
+<main>
+<header><span>PLAY SHELF</span><a href="../index.html#idea/b151">Back to idea ↗</a></header>
+<h1>Swing Over the Surge</h1>
+<p class="deck">Hold a post to swing. Let go when the ring turns green.</p>
+<section class="game" aria-label="Flood rescue">
+<div class="hud"><span id="route">Flooded block</span><span id="rope">Long rope</span></div>
+<div class="board" id="board">
+<canvas id="river" role="img" aria-label="A flooded street with a rescue ring, a stranded passenger and a dock"></canvas>
+<button class="anchor" id="street" aria-label="Yellow street post"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 21v-9q0-7 7-7m-4 4h7M8 21h8"/></svg></button>
+<button class="anchor blue" id="dock" aria-label="Blue dock post" hidden><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 21V4m-4 4h8M5 13q0 7 7 7t7-7M9 21h6"/></svg></button>
+</div>
+<div class="panel">
+<div id="status" role="status" aria-live="polite"><strong>Hold the yellow post</strong><small>Swing close to the bus to pick up the passenger.</small></div>
+<div class="actions"><button id="retry" type="button">Retry</button><button id="alley" type="button" hidden>Try the alley</button></div>
+</div>
+</section>
+<footer>Solo rescue with scripted currents · Hold Space on keyboard</footer>
+</main>
+<script>
+const canvas = document.querySelector('#river');
+const board = document.querySelector('#board');
+const ctx = canvas.getContext('2d');
+const street = document.querySelector('#street');
+const dock = document.querySelector('#dock');
+const alley = document.querySelector('#alley');
+const status = document.querySelector('#status');
+const route = document.querySelector('#route');
+const rope = document.querySelector('#rope');
+
+const width = 520;
+const height = 490;
+const routes = [
+  [
+    { x: 153, y: 305, radius: 121, start: 1.35, sweep: -2.23, end: [272, 293] },
+    { x: 360, y: 240, radius: 103, start: 2.61, sweep: 2.02, end: [424, 116] }
+  ],
+  [
+    { x: 155, y: 326, radius: 81, start: 1.48, sweep: -2.36, end: [240, 290] },
+    { x: 317, y: 253, radius: 85, start: 2.68, sweep: 2.14, end: [390, 136] }
+  ]
+];
+const fullSwing = 2300;
+const releaseWindows = [[.62,.94],[.68,.9]];
+let unlocked = false;
+try { unlocked = localStorage.getItem('surge-short-rope') === 'yes'; } catch {}
+let level = 0;
+let leg = 0;
+let mode = 'ready';
+let motionStarted = 0;
+let position;
+let coast;
+let pickedUp = false;
+let view;
+
+function swingPoint(anchor, t) {
+  const theta = anchor.start + anchor.sweep * t;
+  return [anchor.x + Math.cos(theta) * anchor.radius, anchor.y + Math.sin(theta) * anchor.radius];
+}
+
+function say(title, line, good = false) {
+  if (status.firstElementChild.textContent === title) return;
+  status.firstElementChild.textContent = title;
+  status.lastElementChild.textContent = line;
+  status.dataset.good = good;
+}
+
+function showPosts() {
+  street.hidden = leg !== 0 || !['ready','hold'].includes(mode);
+  dock.hidden = leg !== 1 || !['ready','hold'].includes(mode);
+  alley.hidden = !unlocked || level === 1 || leg === 1 && mode !== 'win' || mode === 'hold' || mode === 'coast';
+}
+
+function reset(nextLevel = level) {
+  level = nextLevel;
+  leg = 0;
+  mode = 'ready';
+  pickedUp = false;
+  position = swingPoint(routes[level][0], 0);
+  route.textContent = level ? 'Narrow alley' : 'Flooded block';
+  rope.textContent = level ? 'Short rope equipped' : 'Long rope';
+  say('Hold the yellow post', level ? 'Use the short rope to clear the walls.' : 'Swing close to the bus to pick up the passenger.');
+  showPosts();
+  fit();
+}
+
+function fit() {
+  const rect = board.getBoundingClientRect();
+  const dpr = Math.min(devicePixelRatio || 1, 2);
+  const scale = Math.min(rect.width / width, rect.height / height);
+  view = { scale, dpr, x: (rect.width - width * scale) / 2, y: (rect.height - height * scale) / 2 };
+  canvas.width = Math.round(rect.width * dpr);
+  canvas.height = Math.round(rect.height * dpr);
+  [street,dock].forEach((button,index) => {
+    const point = routes[level][index];
+    button.style.left = view.x + point.x * scale + 'px';
+    button.style.top = view.y + point.y * scale + 'px';
+  });
+}
+
+function start(index) {
+  if (mode !== 'ready' || index !== leg) return;
+  mode = 'hold';
+  motionStarted = performance.now();
+  say('Keep holding', leg ? 'Wait for the ring to line up with the dock.' : 'The current will swing you around the post.');
+  showPosts();
+}
+
+function finish() {
+  if (mode !== 'hold') return;
+  const phase = (performance.now() - motionStarted) / fullSwing;
+  const [greenAt,greenEnd] = releaseWindows[level];
+  const valid = phase >= greenAt && phase <= greenEnd;
+  const anchor = routes[level][leg];
+  const at = Math.min(1, phase);
+  const from = swingPoint(anchor, at);
+  const ahead = swingPoint(anchor, at + .16);
+  const safeLanding = leg ? anchor.end : swingPoint(routes[level][1],0);
+  const target = valid ? safeLanding : [from[0] + (ahead[0]-from[0])*1.8,from[1] + (ahead[1]-from[1])*1.8 + 30];
+  coast = { from, ahead, target, valid };
+  motionStarted = performance.now();
+  mode = 'coast';
+  showPosts();
+  if (valid) say('Rope released', leg ? 'Coasting into the dock.' : 'Passenger aboard. Swing up to the dock.');
+}
+
+function landed() {
+  if (!coast.valid) {
+    mode = 'miss';
+    if (!leg) say('Missed the bus', 'Retry and release while the ring is green.');
+    else say('Missed the dock', 'Retry and time the second swing.');
+  } else if (leg === 0) {
+    pickedUp = true;
+    leg = 1;
+    mode = 'ready';
+    position = swingPoint(routes[level][leg],0);
+    say('Hold the dock post', 'The blue post swings both of you onto dry land.');
+  } else {
+    mode = 'win';
+    if (level) say('Alley rescue complete', 'You brought the alley passenger back to the dock.');
+    else {
+      unlocked = true;
+      try { localStorage.setItem('surge-short-rope','yes'); } catch {}
+      say('Short rope unlocked', 'Take a tighter swing on the alley route.');
+    }
+  }
+  showPosts();
+}
+
+function rounded(x,y,w,h,r,color) {
+  ctx.fillStyle = color; ctx.beginPath(); ctx.roundRect(x,y,w,h,r); ctx.fill();
+}
+function line(x,y,x2,y2,color,w=2) {
+  ctx.strokeStyle = color; ctx.lineWidth=w; ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x2,y2);ctx.stroke();
+}
+function dot(x,y,r,color) {
+  ctx.fillStyle=color;ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();
+}
+function label(t,x,y,color='#e1f1f5') {
+  ctx.font='800 13px system-ui';ctx.fillStyle=color;ctx.textAlign='center';ctx.fillText(t,x,y);
+}
+function passenger(x,y,jacket) {
+  rounded(x-8,y-1,16,13,4,jacket);
+  rounded(x-7,y-12,14,14,4,'#ffc37f');
+  rounded(x-7,y-13,14,5,2,'#50332b');
+  dot(x-2,y-5,1,'#17202a');dot(x+3,y-5,1,'#17202a');
+}
+
+function scenery(now) {
+  const g=ctx.createLinearGradient(0,0,350,490);
+  g.addColorStop(0,'#0c394d');g.addColorStop(.58,'#146a87');g.addColorStop(1,'#0a405c');
+  ctx.fillStyle=g;ctx.fillRect(-400,-400,1320,1300);
+  for(let i=0;i<38;i++){
+    const x=(i*91+now*.054)%610-45;
+    const y=(i*47+Math.sin(now*.002+i)*6)%height;
+    ctx.strokeStyle=i%4?'#8be7f131':'#bcf5f37a';ctx.lineWidth=i%4?1:2;
+    ctx.beginPath();ctx.moveTo(x,y);ctx.quadraticCurveTo(x+17,y-4,x+36+(i%5)*4,y+2);ctx.stroke();
+  }
+  rounded(4,21,124,195,13,'#092c3b');
+  rounded(0,9,123,185,11,level?'#446474':'#935838');
+  rounded(0,10,119,169,10,level?'#698e9e':'#c78357');
+  for(let y=29;y<164;y+=33){
+    rounded(11,y,92,21,4,'#192c3d');
+    line(17,y+19,97,y+19,'#e5b075',2);
+    line(49,y+2,49,y+18,'#567587',3);line(73,y+2,73,y+18,'#567587',3);
+  }
+  rounded(427,270,106,218,11,'#163348');
+  rounded(440,263,86,217,9,level?'#587486':'#8a667f');
+  for(let y=282;y<466;y+=37) rounded(454,y,55,23,4,'#2b415d');
+  if(level){
+    rounded(6,285,93,190,10,'#385769');
+    rounded(8,279,88,185,8,'#5e7885');
+    rounded(261,343,138,147,10,'#37576b');
+    rounded(268,339,124,151,10,'#658190');
+  }
+  const anchor=routes[level][0];
+  const catchPoint=swingPoint(anchor,.54);
+  const busX=catchPoint[0]+35,busY=catchPoint[1]+35;
+  ctx.save();ctx.translate(busX,busY);ctx.rotate(-.22);
+  rounded(-40,-31,112,61,11,'#123442');
+  rounded(-41,-37,106,56,10,'#eca634');
+  rounded(-43,-39,105,43,9,'#ffd36b');
+  rounded(41,-33,15,29,5,'#305973');
+  line(-35,-32,34,-32,'#fff6cb',3);line(-33,-4,31,-4,'#e8ab45',3);
+  ctx.restore();
+  if(!pickedUp) passenger(catchPoint[0]+8,catchPoint[1]+12,'#ffb95c');
+  const [goalX,goalY]=routes[level][1].end;
+  rounded(goalX-25,goalY-50,120,80,9,'#0b3a46');
+  rounded(goalX-23,goalY-55,120,76,9,'#ab7a4b');
+  for(let i=0;i<6;i++) line(goalX-19+i*20,goalY-51,goalX-19+i*20,goalY+16,'#805738',2);
+  rounded(goalX-12,goalY-18,30,25,5,'#dcebad');
+  label('DOCK',goalX+28,goalY-29,'#fff1c8');
+}
+
+function arc(anchor,from,to,color,size,dashed=false) {
+  const start=anchor.start+anchor.sweep*from;
+  const end=anchor.start+anchor.sweep*to;
+  ctx.strokeStyle=color;ctx.lineWidth=size;ctx.lineCap='round';
+  ctx.setLineDash(dashed?[5,8]:[]);
+  ctx.beginPath();ctx.arc(anchor.x,anchor.y,anchor.radius,start,end,anchor.sweep<0);ctx.stroke();
+  ctx.setLineDash([]);
+}
+
+function animate(now) {
+  const [greenAt,greenEnd] = releaseWindows[level];
+  const anchor=routes[level][leg];
+  let green=false;
+  if(mode==='hold'){
+    const phase=Math.min(1,(now-motionStarted)/fullSwing);
+    position=swingPoint(anchor,phase);
+    if(leg===0 && phase>.54) pickedUp=true;
+    green=phase>=greenAt && phase<=greenEnd;
+    if(green) say('Release now', leg?'Let go to land on the dock.':'Let go to carry the passenger clear.',true);
+    if(phase>greenEnd) say('Held too long', 'Release, then retry the swing.');
+    if(phase===1) finish();
+  } else if(mode==='coast'){
+    const t=Math.min(1,(now-motionStarted)/550);
+    const inv=1-t;
+    position=coast.from.map((value,i)=>inv*inv*value+2*inv*t*coast.ahead[i]+t*t*coast.target[i]);
+    if(t===1) landed();
+  }
+  const scale=view.scale*view.dpr;
+  ctx.setTransform(scale,0,0,scale,view.x*view.dpr,view.y*view.dpr);
+  scenery(now);
+  if(mode==='ready'||mode==='hold'){
+    arc(anchor,0,1,'#d1f6f58a',2,true);
+    arc(anchor,greenAt,greenEnd,'#c0ff99',5);
+    if(mode==='hold') line(anchor.x,anchor.y,position[0],position[1],'#fff1c9',4);
+  }
+  if(mode==='win'){
+    passenger(position[0]+16,position[1]-10,'#ffb95c');
+    label('SAFE',position[0],position[1]+36,'#c0ff99');
+  }
+  const bob=(mode==='ready'||mode==='hold') ? Math.sin(now*.007)*2 : 0;
+  const [x,y]=position;
+  ctx.strokeStyle='#baf7f578';ctx.lineWidth=3;
+  ctx.beginPath();ctx.ellipse(x,y+13,26,12,0,0,Math.PI);ctx.stroke();
+  if(green) dot(x,y+bob,24,'#bcff8268');
+  dot(x,y+bob,18,green?'#c4ff8c':'#ffac3d');
+  dot(x,y+bob,11,'#33475b');
+  for(let a=0;a<4;a++){
+    const theta=a*Math.PI/2+.35;
+    line(x+Math.cos(theta)*11,y+bob+Math.sin(theta)*11,x+Math.cos(theta)*17,y+bob+Math.sin(theta)*17,'#fff1d3',5);
+  }
+  passenger(x+(pickedUp?-5:0),y+bob-4,'#539ec7');
+  if(pickedUp&&mode!=='win') passenger(x+8,y+bob+2,'#ffb95c');
+  requestAnimationFrame(animate);
+}
+
+[street,dock].forEach((button,index)=>{
+  button.addEventListener('pointerdown',event=>{
+    if(event.button!==0) return;
+    event.preventDefault();
+    button.setPointerCapture(event.pointerId);
+    start(index);
+  });
+  button.addEventListener('pointerup', finish);
+  button.addEventListener('pointercancel',()=>reset());
+  button.addEventListener('keydown',event=>{
+    if(event.key==='Enter'&&!event.repeat){event.preventDefault();start(index);}
+  });
+  button.addEventListener('keyup',event=>{if(event.key==='Enter') finish();});
+});
+document.addEventListener('keydown',event=>{
+  if(event.code==='Space'&&!event.repeat&&!event.target.closest('.actions')){
+    event.preventDefault();start(leg);
+  }
+});
+document.addEventListener('keyup',event=>{if(event.code==='Space'&&mode==='hold'){event.preventDefault();finish();}});
+document.querySelector('#retry').addEventListener('click',()=>reset());
+alley.addEventListener('click',()=>reset(1));
+new ResizeObserver(fit).observe(board);
+reset();
+requestAnimationFrame(animate);
+</script>
+<script>if(parent!==window){document.querySelectorAll('a[href*="#idea/"]').forEach(a=>{a.style.visibility='hidden';a.tabIndex=-1})}</script></body>
+</html>

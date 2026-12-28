@@ -1,0 +1,610 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>Mow With Your Clones! · Play Shelf</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;font:15px/1.3 system-ui,sans-serif;background:#101d19;color:#fff8df}
+body{margin:0}
+main{width:min(calc(100% - 16px),clamp(344px,calc((100svh - 214px)*.93),620px));margin:auto}
+header{display:flex;justify-content:space-between;align-items:center;padding:9px 0 6px;gap:10px}
+a{color:#75e7ed;font-size:.77rem;font-weight:800;letter-spacing:.12em;text-decoration:none;text-transform:uppercase}
+button{font:inherit;font-weight:800;min-height:40px;border:1px solid #536c5c;background:#233a30;color:#fff8df;border-radius:8px;padding:0 11px;cursor:pointer;touch-action:manipulation}
+button:focus-visible,a:focus-visible,canvas:focus-visible{outline:3px solid #9affea;outline-offset:2px}
+button:hover{background:#335244}
+button[hidden]{display:none}
+h1{font-size:clamp(1.35rem,4.8vw,2rem);margin:0;letter-spacing:-.05em}
+.stats{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:.78rem;color:#d8e8cd;margin:5px 0 9px;font-variant-numeric:tabular-nums}
+.stats strong{color:#ffe985}
+canvas{display:block;width:100%;height:auto;aspect-ratio:560/602;background:#244638;border:1px solid #53745b;border-radius:12px;touch-action:none;cursor:crosshair}
+.actions{display:flex;gap:6px;margin-top:8px;min-height:41px}
+.actions button{flex:1}
+.actions .primary{background:#f8da77;color:#272b21;border-color:#f8da77}
+.actions .primary:hover{background:#ffe598}
+.help{margin:6px 0 8px;color:#b7cec1;font-size:.76rem}
+#status{color:#e8ffd6;font-size:.8rem;min-height:1.15em;margin:5px 0 0}
+</style>
+</head>
+<body>
+<main>
+<header><a href="../index.html#idea/r162">Play Shelf</a><button id="restart">Restart</button></header>
+<h1>Mow With Your Clones!</h1>
+<div class="stats"><span id="site"></span><span id="coverage"></span><strong id="bank"></strong></div>
+<canvas id="field" width="560" height="602" tabindex="0" aria-label="Two side-by-side lawns. Tap or drag to steer and press arrow keys to drive."></canvas>
+<div class="actions">
+<button id="upgrade" class="primary" hidden>Buy ride-on · 20 coins</button>
+<button id="reel" class="primary" hidden>Take reel</button>
+<button id="ride" class="primary" hidden>Take ride-on</button>
+<button id="next" class="primary" hidden>Take the orchard job</button>
+</div>
+<p id="status" role="status"></p>
+<p id="help" class="help"></p>
+</main>
+<script>
+'use strict';
+
+const ui = name => document.getElementById(name);
+const main = document.querySelector('main');
+const field = ui('field');
+const ctx = field.getContext('2d');
+const ground = document.createElement('canvas');
+const grass = document.createElement('canvas');
+for (const layer of [ground, grass]) {
+  layer.width = field.width;
+  layer.height = field.height;
+}
+const turf = grass.getContext('2d');
+const auto = location.hash === '#auto';
+const lessMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const cols = 14;
+const rows = 15;
+const cellWidth = 36;
+const cellHeight = 34;
+const insetX = 28;
+const insetY = 66;
+const driveTime = {ride: .135, reel: .118};
+const directions = [[0,-1],[1,0],[0,1],[-1,0]];
+const keyDirection = {ArrowUp:0,w:0,ArrowRight:1,d:1,ArrowDown:2,s:2,ArrowLeft:3,a:3};
+let game;
+let particles = [];
+let arrow = null;
+let pointer = null;
+
+function box(g,x,y,w,h,r,color) {
+  g.fillStyle = color;
+  g.beginPath();
+  g.roundRect(x,y,w,h,r);
+  g.fill();
+}
+function oval(g,x,y,rx,ry,color) {
+  g.fillStyle=color;
+  g.beginPath();
+  g.ellipse(x,y,rx,ry,0,0,Math.PI*2);
+  g.fill();
+}
+function label(g,text,x,y,size,color) {
+  g.font = '800 ' + size + 'px system-ui';
+  g.textAlign='center';
+  g.fillStyle=color;
+  g.fillText(text,x,y);
+}
+function key(x,y) { return y*cols+x; }
+function at(id) { return [id%cols, Math.floor(id/cols)]; }
+function px(x) { return insetX+(x+.5)*cellWidth; }
+function py(y) { return insetY+(y+.5)*cellHeight; }
+function noise(n) {
+  const v=Math.sin(n*631.93+43.74)*18261.538;
+  return v-Math.floor(v);
+}
+function mower(x,y) {
+  return {x,y,fromX:x,fromY:y,t:1,angle:0,heading:0,wheel:0,route:[]};
+}
+
+function buildJob(job, coins = 0) {
+  const wideBlocks=job===2 ? [[2,5],[3,5],[6,8],[6,9]] : [];
+  const sideBlocks=job===1
+    ? [[11,3],[11,4],[11,5],[11,6],[12,11],[12,12]]
+    : job===2 ? [[10,3],[10,4],[12,5],[12,6],[11,9],[11,10]] : [[10,5],[10,6],[12,9],[12,10]];
+  const blocks=new Set([...wideBlocks,...sideBlocks].map(([x,y])=>key(x,y)));
+  const patches=[];
+  for (let y=0;y<rows;y++) {
+    for (let x=0;x<cols;x++) {
+      if (x!==8 && !blocks.has(key(x,y))) patches.push(key(x,y));
+    }
+  }
+  game={
+    job, coins, blocks, patches, cut:new Set(), phase:job===1?'first':'crew',
+    seat:job===1?'reel':'ride', reel:mower(job===1?2:10,13),ride:mower(2,12),
+    target:null, cutWide:0, cutSide:0, totalWide:patches.filter(id=>at(id)[0]<8).length,
+    lanes:[...patches].sort((a,b)=>laneOrder(a)-laneOrder(b))
+  };
+  game.reel.kind=job===3?'ride':'reel';
+  game.ride.kind=job===3?'stadium':'ride';
+  game.unfold=job===3&&!lessMotion?0:1;
+  if(job===3) {
+    game.ride=mower(3,12);
+    game.ride.kind='stadium';
+    game.parked={...mower(8,13),kind:'reel'};
+  }
+  game.totalSide=patches.length-game.totalWide;
+  game.reel.heading=0;
+  game.ride.heading=0;
+  particles=[];
+  arrow=pointer=null;
+  drawGround();
+  drawTurf();
+  sync();
+}
+
+function laneOrder(id) {
+  const [x,y]=at(id);
+  return x*rows+(x%2 ? rows-1-y : y);
+}
+
+function valid(driver,x,y) {
+  if (x<0||x>=cols||y<0||y>=rows||x===8||game.blocks.has(key(x,y))) return false;
+  return game.phase==='first' ? x<8 : driver==='ride' ? x<8 : x>8;
+}
+
+function route(driver, goalX, goalY) {
+  const rig=game[driver];
+  if (!valid(driver,goalX,goalY)) return [];
+  const start=key(rig.x,rig.y);
+  const end=key(goalX,goalY);
+  const frontier=[start];
+  const parents=new Map([[start,-1]]);
+  for(let cursor=0;cursor<frontier.length;cursor++) {
+    const id=frontier[cursor];
+    if (id===end) {
+      const path=[];
+      for(let step=id;step!==start;step=parents.get(step)) path.unshift(at(step));
+      return path;
+    }
+    const [x,y]=at(id);
+    for (const [dx,dy] of directions) {
+      const nx=x+dx;
+      const ny=y+dy;
+      const next=key(nx,ny);
+      if (!valid(driver,nx,ny)||parents.has(next)) continue;
+      parents.set(next,id);
+      frontier.push(next);
+    }
+  }
+  return [];
+}
+
+function nextAutomatic(driver) {
+  const rig=game[driver];
+  while (rig.route.length) {
+    const next = rig.route.shift();
+    if (valid(driver,...next)) return next;
+  }
+  const nextLine=game.lanes.find(id=>{
+    const [x,y]=at(id);
+    return valid(driver,x,y)&&!game.cut.has(id)&&(auto||driver==='ride'||x<12);
+  });
+  if (nextLine===undefined) return null;
+  rig.route=route(driver,...at(nextLine));
+  if (!rig.route.length) {
+    mow(driver);
+    return null;
+  }
+  return rig.route.shift();
+}
+
+function drive(driver,x,y) {
+  if (!valid(driver,x,y)) return;
+  const rig=game[driver];
+  const dx=x-rig.x;
+  const dy=y-rig.y;
+  rig.heading=Math.atan2(dx,-dy);
+  rig.fromX=rig.x;
+  rig.fromY=rig.y;
+  rig.x=x;
+  rig.y=y;
+  rig.t=0;
+}
+
+function updateDriver(driver, dt) {
+  const rig=game[driver];
+  if (rig.t<1) {
+    rig.t=Math.min(1,rig.t+dt/driveTime[driver]);
+    rig.wheel+=dt*26;
+    if (rig.t===1) mow(driver);
+    return;
+  }
+  if (driver!==game.seat) {
+    const step=nextAutomatic(driver);
+    if (step) drive(driver,...step);
+  } else if (arrow!==null) {
+    const [dx,dy]=directions[arrow];
+    drive(driver,rig.x+dx,rig.y+dy);
+  } else if (game.target) {
+    const next=route(driver,...game.target)[0];
+    if (next) drive(driver,...next);
+    else game.target=null;
+  }
+}
+
+function mow(driver) {
+  const rig=game[driver];
+  const sideX=rig.x===rig.fromX?1:0;
+  const sideY=1-sideX;
+  const span=rig.kind==='stadium'?2:rig.kind==='ride'?1:0;
+  let changed=false;
+  for (let offset=-span;offset<=span;offset++) {
+    const x=rig.x+offset*sideX;
+    const y=rig.y+offset*sideY;
+    const id=key(x,y);
+    if (!valid(driver,x,y)||game.cut.has(id)) continue;
+    game.cut.add(id);
+    if(x<8) game.cutWide++;
+    else game.cutSide++;
+    turf.clearRect(insetX+x*cellWidth,insetY+y*cellHeight,cellWidth,cellHeight);
+    if(!lessMotion) burst(px(x),py(y));
+    changed=true;
+  }
+  if (!changed) return;
+  if (game.phase==='first' && game.cutWide>=4) {
+    game.coins+=20;
+    game.target=null;
+    game.phase='buy';
+  }
+  if (game.phase==='crew' && game.cut.size===game.patches.length) {
+    game.phase='done';
+    game.coins+=60;
+    if(!lessMotion) {
+      burst(px(3),py(7));
+      burst(px(4),py(7));
+      burst(px(11),py(7));
+    }
+  }
+  sync();
+}
+
+function switchSeat(driver) {
+  if (auto||game.phase!=='crew'||driver===game.seat) return;
+  game[driver].route=[];
+  game[game.seat].route=[];
+  game.seat=driver;
+  game.target=null;
+  arrow=null;
+  sync();
+}
+
+function buy() {
+  if (game.phase!=='buy') return;
+  game.coins-=20;
+  game.phase='crew';
+  game.seat='ride';
+  game.reel=mower(10,13);
+  game.reel.kind='reel';
+  arrow=null;
+  sync();
+}
+
+function sync() {
+  const {job,phase,seat,coins,cutWide,cutSide,totalWide,totalSide}=game;
+  Object.assign(main.dataset,{job,seat,coins,phase,side:cutSide,wide:cutWide,mode:auto?'auto':'swap'});
+  const site=['Tiger Park','Orchard Grounds','Club Stadium'][job-1];
+  ui('site').textContent='0'+job+' · '+site;
+  ui('coverage').textContent=Math.floor(100*(cutWide+cutSide)/(totalWide+totalSide))+'% cut';
+  ui('bank').textContent=coins+' coins';
+  ui('upgrade').hidden=phase!=='buy';
+  ui('next').hidden=phase!=='done'||job===3;
+  ui('next').textContent=job===1?'Take the orchard job':'Take the stadium job';
+  ui('reel').hidden=phase!=='crew'||auto||seat==='reel';
+  ui('ride').hidden=phase!=='crew'||auto||seat==='ride';
+  ui('reel').textContent=job===3?'Take ride-on':'Take reel';
+  ui('ride').textContent=job===3?'Take stadium mower':job===1?'Take ride-on':'Take wide tractor';
+  const message={
+    first:'Cut four patches to earn your ride-on.',
+    buy:'Your first cut earned 20 coins.',
+    crew:job===3?'The stadium mower cuts five rows. Your old ride-on tackles the side lawn.':auto?'Drive midfield. The clone covers the side lawn.':seat==='ride'?'Take the reel for the pockets on the far side.':'Cut the pockets while your clone drives midfield.',
+    done:site+' cleared · 60 coins earned.'
+  };
+  if(ui('status').textContent!==message[phase]) ui('status').textContent=message[phase];
+  ui('help').textContent=auto
+    ? 'Tap or drag to steer. Arrow keys work too. The other seat is automatic.'
+    : 'Tap or drag to steer. Tap the other mower to swap seats. Keyboard arrows and 1 or 2.';
+}
+
+function drawGround() {
+  const g=ground.getContext('2d');
+  const stadium=game.job===3;
+  g.fillStyle=stadium?'#172e39':'#213d31';
+  g.fillRect(0,0,560,602);
+  box(g,16,50,528,536,14,'#93ae69');
+  box(g,20,55,520,527,12,'#4e773f');
+  for(let y=0;y<rows;y++) {
+    for(let x=0;x<cols;x++) {
+      if(x===8) {
+        box(g,insetX+x*cellWidth,insetY+y*cellHeight,cellWidth,cellHeight,0,y%2?'#d1bd88':'#d9c795');
+      } else {
+        box(g,insetX+x*cellWidth,insetY+y*cellHeight,cellWidth,cellHeight,0,x%2?'#6ea542':'#79b749');
+      }
+    }
+  }
+  g.strokeStyle='#dceba5';
+  g.lineWidth=3;
+  g.strokeRect(insetX+9,insetY+9,cellWidth*8-18,cellHeight*rows-18);
+  g.beginPath();
+  g.moveTo(insetX+9,py(7));g.lineTo(insetX+cellWidth*8-9,py(7));
+  g.stroke();
+  g.beginPath();
+  g.arc(px(3.5),py(7),61,0,Math.PI*2);
+  g.stroke();
+  if(stadium) {
+    drawClubCrest(g,px(3.5),py(7));
+    for(let x=24;x<536;x+=32) {
+      box(g,x,49,27,9,3,'#538698');
+      box(g,x+2,51,23,2,1,'#a0d0c9');
+      box(g,x,578,27,9,3,'#538698');
+    }
+  } else drawMascot(g,px(3.5),py(7));
+  label(g,'MAIN PITCH',px(3.5),37,15,'#dcf8bc');
+  label(g,['BENCH LAWN','ORCHARD','CREW LAWN'][game.job-1],px(11),37,15,'#f3e7b5');
+  for(const id of game.blocks) {
+    const [x,y]=at(id);
+    const bx=px(x),by=py(y);
+    if(game.job!==2) {
+      box(g,bx-14,by-8,28,22,4,'#335633');
+      box(g,bx-12,by-11,24,16,3,'#c28552');
+      box(g,bx-12,by-4,24,3,1,'#f2bf7b');
+    } else {
+      oval(g,bx+3,by+8,15,11,'#467537');
+      box(g,bx-2,by-2,6,16,2,'#813d24');
+      oval(g,bx,by-5,15,13,'#27624a');
+      oval(g,bx-4,by-8,10,8,'#48864e');
+      oval(g,bx+4,by-6,2,2,'#fa8060');
+    }
+  }
+}
+
+function drawClubCrest(g,x,y) {
+  g.save();
+  g.translate(x,y);
+  g.beginPath();
+  g.moveTo(-99,-102);
+  g.lineTo(99,-102);
+  g.lineTo(90,40);
+  g.quadraticCurveTo(77,85,0,116);
+  g.quadraticCurveTo(-77,85,-90,40);
+  g.closePath();
+  g.fillStyle='#1f5956';
+  g.strokeStyle='#ffe19a';
+  g.lineWidth=10;
+  g.fill();
+  g.stroke();
+  g.scale(1.26,1.26);
+  drawTiger(g,0,-7);
+  g.restore();
+}
+
+function drawMascot(g,x,y) {
+  if(game.job===1) drawTiger(g,x,y);
+  else {
+    oval(g,x-16,y+1,33,34,'#dd7951');
+    oval(g,x+16,y+1,33,34,'#f58c5b');
+    oval(g,x+18,y-31,22,9,'#bfd56d');
+  }
+}
+
+function drawTiger(g,x,y) {
+    oval(g,x-34,y-33,18,20,'#eaa643');
+    oval(g,x+34,y-33,18,20,'#eaa643');
+    oval(g,x,y,53,44,'#ffd36c');
+    oval(g,x,y+18,32,18,'#fdecab');
+    oval(g,x-18,y-4,5,7,'#59382c');
+    oval(g,x+18,y-4,5,7,'#59382c');
+    oval(g,x,y+11,8,5,'#59382c');
+    for(const sign of [-1,1]) {
+      for(let index=0;index<3;index++) {
+        g.save();
+        g.translate(x+sign*(43-index*3),y-14+index*10);
+        g.rotate(sign*.2);
+        box(g,-8,-2,16,4,2,'#a75d32');
+        g.restore();
+      }
+    }
+}
+
+function drawTurf() {
+  turf.clearRect(0,0,560,602);
+  for(const id of game.patches) {
+    const [x,y]=at(id);
+    const sx=insetX+x*cellWidth;
+    const sy=insetY+y*cellHeight;
+    const hue=105+noise(id)*18;
+    turf.fillStyle='hsl('+hue+' 54% '+(26+(x%2)*4)+'%)';
+    turf.fillRect(sx,sy,cellWidth,cellHeight);
+    for(let blade=0;blade<23;blade++) {
+      const seed=id*31+blade;
+      const bx=sx+3+noise(seed)*30;
+      const by=sy+10+noise(seed+4000)*23;
+      const h=3+noise(seed+6000)*7;
+      turf.fillStyle='hsl('+(hue+noise(seed+7000)*8)+' 57% '+(31+noise(seed+8000)*18)+'%)';
+      turf.beginPath();
+      turf.moveTo(bx-2,by);
+      turf.lineTo(bx+noise(seed+9000)*5-2,by-h);
+      turf.lineTo(bx+2,by);
+      turf.fill();
+    }
+  }
+}
+
+function burst(x,y) {
+  for(let i=0;i<9;i++) {
+    const vx=(Math.random()-.5)*110;
+    const vy=-35-Math.random()*100;
+    particles.push({x,y,vx,vy,life:.25+Math.random()*.2,bright:i%3===0});
+  }
+}
+
+function drawDriver(driver,dt) {
+  const rig=game[driver];
+  const t=rig.t;
+  const x=px(rig.fromX+(rig.x-rig.fromX)*t);
+  const y=py(rig.fromY+(rig.y-rig.fromY)*t);
+  const parked=driver==='parked';
+  const active=game.seat===driver;
+  const stadium=rig.kind==='stadium';
+  const big=rig.kind!=='reel';
+  const width=stadium?83:big?(driver==='reel'?62:77):33;
+  const wings=stadium?47*game.unfold:0;
+  const diff=Math.atan2(Math.sin(rig.heading-rig.angle),Math.cos(rig.heading-rig.angle));
+  rig.angle+=diff*Math.min(1,dt*18);
+  oval(ctx,x+3,y+5,width*.48+wings,stadium?28:20,'#143322a0');
+  if(active) {
+    ctx.strokeStyle='#ffed97';
+    ctx.lineWidth=2;
+    ctx.beginPath();
+    ctx.ellipse(x,y,width*.52+6,stadium?32:24,0,0,Math.PI*2);
+    ctx.stroke();
+  }
+  ctx.save();
+  ctx.translate(x,y);
+  ctx.rotate(rig.angle);
+  for(const side of [-1,1]) {
+    for(const axle of [-1,1]) {
+      const wx=side*(stadium?24:big?18:11);
+      const wy=axle*(stadium?20:big?14:8);
+      box(ctx,wx-6,wy-8,12,16,4,'#192e2a');
+      const tread=(rig.wheel%1)*5;
+      box(ctx,wx-4,wy-6+tread,8,2,1,'#72867b');
+      box(ctx,wx-4,wy-1+tread,8,2,1,'#72867b');
+    }
+  }
+  const body=stadium?'#28ad9b':big?(game.job===2?'#e7b34e':'#ed6747'):'#f1a03d';
+  if(stadium) {
+    for(const side of [-1,1]) {
+      ctx.save();
+      ctx.translate(side*(width/2-1),-10);
+      ctx.scale(side,1);
+      ctx.rotate((1-game.unfold)*Math.PI/2);
+      box(ctx,0,-10,47,23,6,'#0e6059');
+      box(ctx,2,-9,43,14,5,'#3ed2b5');
+      oval(ctx,43,3,4.5,8,'#162f35');
+      ctx.restore();
+      oval(ctx,side*(width/2-1),-10,5,5,'#ffcf76');
+    }
+    box(ctx,-19,-23,38,53,8,'#177f7c');
+    box(ctx,-17,-21,34,15,6,'#69e0c2');
+  }
+  box(ctx,-width/2,-17,width,16,5,'#d36037');
+  box(ctx,-width/2+3,-17,width-6,11,4,body);
+  box(ctx,big?-15:-7,-20,big?30:14,big?44:31,5,body);
+  box(ctx,big?-12:-5,-19,big?24:10,11,3,'#ffc76b');
+  if(big) box(ctx,-11,5,22,17,4,'#343d34');
+  else box(ctx,-7,8,14,16,3,'#a85d40');
+  if(parked) {
+    ctx.restore();
+    return;
+  }
+  box(ctx,-8,2,16,16,4,'#223e69');
+  box(ctx,-11,1,5,10,2,'#4e84a1');
+  box(ctx,6,1,5,10,2,'#4e84a1');
+  box(ctx,-7,-3,14,13,3,'#c69268');
+  box(ctx,-8,-5,16,7,3,'#ffe08a');
+  box(ctx,-10,-2,20,3,2,'#edb953');
+  box(ctx,-4,-1,2,2,1,'#563e34');
+  box(ctx,2,-1,2,2,1,'#563e34');
+  ctx.restore();
+  label(ctx,active?'YOU':'CLONE',x,y-29,active?11:9,active?'#fff4b0':'#d9fbca');
+}
+
+function frame(now) {
+  const dt=Math.min(.04,(now-(frame.last||now))/1000);
+  frame.last=now;
+  game.unfold=Math.min(1,game.unfold+dt*1.2);
+  if(game.phase==='first'||game.phase==='crew') {
+    if(game.phase==='crew'&&game.unfold===1) updateDriver('ride',dt);
+    if(game.phase==='first'||game.phase==='crew') updateDriver('reel',dt);
+  }
+  ctx.drawImage(ground,0,0);
+  ctx.drawImage(grass,0,0);
+  if(game.target && !lessMotion) {
+    const [x,y]=game.target;
+    ctx.strokeStyle='#fff4b380';
+    ctx.lineWidth=2;
+    ctx.beginPath();
+    ctx.arc(px(x),py(y),5,0,Math.PI*2);
+    ctx.stroke();
+  }
+  for(const p of particles) {
+    p.life-=dt;
+    p.x+=p.vx*dt;
+    p.y+=p.vy*dt;
+    p.vy+=dt*230;
+    if(p.life>0) box(ctx,p.x,p.y,p.bright?6:4,2,1,p.bright?'#dcf491':'#94d94a');
+  }
+  particles=particles.filter(p=>p.life>0);
+  if(game.phase==='crew'||game.phase==='done') drawDriver('ride',dt);
+  if(game.parked) drawDriver('parked',dt);
+  drawDriver('reel',dt);
+  if(game.phase==='done') {
+    box(ctx,17,12,526,34,9,'#314e32');
+    label(ctx,['TIGER PARK CLEAR','ORCHARD CLEAR','STADIUM CLEAR'][game.job-1],280,36,20,'#ffdf81');
+  }
+  requestAnimationFrame(frame);
+}
+
+function inputCell(event) {
+  const bounds=field.getBoundingClientRect();
+  const fx=(event.clientX-bounds.left)*560/bounds.width;
+  const fy=(event.clientY-bounds.top)*602/bounds.height;
+  return [Math.floor((fx-insetX)/cellWidth), Math.floor((fy-insetY)/cellHeight)];
+}
+function aim(event, canSwitch) {
+  const [x,y]=inputCell(event);
+  if(game.phase!=='first'&&game.phase!=='crew') return;
+  if(canSwitch&&game.phase==='crew'&&!auto) {
+    const other=game.seat==='ride'?'reel':'ride';
+    if(Math.abs(game[other].x-x)+Math.abs(game[other].y-y)<2) {
+      switchSeat(other);
+      return;
+    }
+  }
+  if(valid(game.seat,x,y)) game.target=[x,y];
+}
+
+field.addEventListener('pointerdown',event=>{
+  if(event.button!==0) return;
+  pointer=event.pointerId;
+  field.setPointerCapture(pointer);
+  aim(event,true);
+});
+field.addEventListener('pointermove',event=>{
+  if(event.pointerId===pointer) aim(event,false);
+});
+for(const type of ['pointerup','pointercancel','lostpointercapture']) {
+  field.addEventListener(type,()=>pointer=null);
+}
+window.addEventListener('keydown',event=>{
+  if(event.altKey||event.ctrlKey||event.metaKey) return;
+  const direction=keyDirection[event.key];
+  if(direction!==undefined) {
+    event.preventDefault();
+    arrow=direction;
+    game.target=null;
+  }
+  if(event.key==='1') switchSeat('ride');
+  if(event.key==='2') switchSeat('reel');
+});
+window.addEventListener('keyup',event=>{
+  if(keyDirection[event.key]===arrow) arrow=null;
+});
+window.addEventListener('blur',()=>arrow=null);
+ui('restart').onclick=()=>buildJob(1);
+ui('upgrade').onclick=buy;
+ui('next').onclick=()=>buildJob(game.job+1,game.coins);
+ui('reel').onclick=()=>switchSeat('reel');
+ui('ride').onclick=()=>switchSeat('ride');
+buildJob(1);
+requestAnimationFrame(frame);
+</script>
+<script>if(parent!==window){document.querySelectorAll('a[href*="#idea/"]').forEach(a=>{a.style.visibility='hidden';a.tabIndex=-1})}</script></body>
+</html>

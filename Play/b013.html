@@ -1,0 +1,288 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Birthday Freeze · Play Shelf</title>
+<style>
+:root{color-scheme:dark;--ink:#fcf7ff;--muted:#c1afca;--cyan:#8df7f0;--rose:#ffa8d7}
+*{box-sizing:border-box}
+body{margin:0;height:100vh;height:100dvh;background:radial-gradient(ellipse at top,#2c1735,#110c1a 72%);color:var(--ink);font:15px system-ui,sans-serif}
+main{height:100%;width:min(100%,960px);margin:auto;display:grid;grid-template-rows:auto auto minmax(0,1fr) auto auto;gap:12px;padding:16px 20px 14px}
+header,.stats,.controls{display:flex;justify-content:space-between;align-items:center;gap:12px}
+header{font-size:12px;letter-spacing:.06em;padding-bottom:10px;border-bottom:1px solid #65476c}
+header strong{color:var(--cyan);text-transform:uppercase;letter-spacing:.16em}
+a{color:#e8daf0;text-underline-offset:4px}
+h1{font-size:clamp(27px,5.2vw,50px);letter-spacing:-.055em;line-height:1;margin:5px 0 7px}
+p{margin:0}.intro p,.controls p{color:var(--muted)}
+.kicker{color:var(--rose);font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.2em}
+.stats{padding:0 2px;color:var(--muted);font-variant-numeric:tabular-nums;font-size:13px}
+.stats strong{color:var(--ink);font-size:17px;margin-right:4px}
+#clock{color:var(--rose)}
+.stage{position:relative;min-height:0;display:flex;align-items:center;justify-content:center}
+#room{height:100%;width:100%;max-width:710px;touch-action:none;user-select:none;cursor:crosshair;border-radius:17px;background:#190f23;box-shadow:0 0 0 1px #775180,0 24px 50px #08050d80}
+#room:focus-visible,button:focus-visible,a:focus-visible{outline:2px solid var(--cyan);outline-offset:3px}
+#message{min-height:2.6em;display:grid;place-items:center;text-align:center;padding:4px 8px;background:#2a1d35;border:1px solid #65476c;border-radius:8px;color:var(--cyan);font-weight:650;font-size:13px}
+button{border:1px solid #825e89;border-radius:7px;color:var(--ink);background:#36253e;font:inherit;font-weight:700;padding:9px 13px;white-space:nowrap;cursor:pointer}
+button:hover{background:#513858}#next{border:0;color:#152226;background:var(--cyan)}
+.buttons{display:flex;gap:7px}
+.controls p{font-size:11px;line-height:1.45}
+@media(max-width:520px){main{padding:12px;gap:8px}header{padding-bottom:8px}.intro p{font-size:13px}.stats{font-size:12px}#room{border-radius:10px}.controls{gap:5px}button{font-size:12px;padding:8px}}
+</style>
+</head>
+<body>
+<main>
+  <header><strong>Play Shelf</strong><a href="../index.html#idea/b013">Back to the idea ↗</a></header>
+  <section class="intro">
+    <p class="kicker" id="mode">Party room</p>
+    <h1>Birthday Freeze</h1>
+    <p>Freeze the gliding doubles. Leave the walking guests free to escape.</p>
+  </section>
+  <div class="stage">
+    <svg id="room" viewBox="0 0 420 440" tabindex="0" role="application" aria-label="Party room. Tap a double or drag a frame. Arrow keys aim and Space takes the photo.">
+      <defs>
+        <linearGradient id="floor" x2="0" y2="1"><stop stop-color="#43274e"/><stop offset="1" stop-color="#21142d"/></linearGradient>
+        <radialGradient id="spot"><stop stop-color="#f48bc0" stop-opacity=".26"/><stop offset="1" stop-color="#f48bc0" stop-opacity="0"/></radialGradient>
+        <pattern id="tiles" width="30" height="30" patternUnits="userSpaceOnUse"><path d="M30 0H0V30" fill="none" stroke="#dc9ae6" stroke-opacity=".14"/></pattern>
+        <pattern id="hatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(35)"><path d="M0 0V8" stroke="#f8c3cf" stroke-opacity=".45" stroke-width="3"/></pattern>
+      </defs>
+      <rect width="420" height="440" rx="16" fill="#191021"/>
+      <path d="M0 96H420V440H0Z" fill="url(#floor)"/>
+      <path d="M0 96H420V440H0Z" fill="url(#tiles)"/>
+      <ellipse cx="204" cy="165" rx="224" ry="180" fill="url(#spot)"/>
+      <path d="M0 19Q210 77 420 19" fill="none" stroke="#ba78ae" stroke-width="2"/>
+      <path d="M30 28l28 5-11 19zm55 13 27 4-12 19zm56 8 27 3-13 19zm58 4h26l-13 19zm57-2 28-3-11 22zm57-6 27-5-9 22zm55-10 26-7-8 23z" fill="#fd98bd"/>
+      <path d="M57 34l28 6-10 18zm55 12 29 3-12 20zm58 6 28 1-13 20zm55 1 30-2-11 20zm59-5 29-4-10 22zm56-9 28-5-8 22z" fill="#aa8df3"/>
+      <g transform="translate(210 99)">
+        <ellipse cy="6" rx="64" ry="22" fill="#120917"/>
+        <path d="M-61-9H61V11Q0 36-61 11Z" fill="#9c426e"/>
+        <ellipse cy="-9" rx="61" ry="22" fill="#ed85b4"/>
+        <path d="M-22-21H22V-7Q0 2-22-7Z" fill="#b56087"/>
+        <ellipse cy="-21" rx="22" ry="8" fill="#ffe4d6"/>
+        <path d="M-10-22v-10M0-24v-12M10-22v-10" stroke="#7252d5" stroke-width="3"/>
+        <path d="M-10-34v-3M0-38v-3M10-34v-3" stroke="#ffe397" stroke-width="3" stroke-linecap="round"/>
+      </g>
+      <g id="lanes"></g>
+      <g id="actors"></g>
+      <rect id="frame" visibility="hidden" rx="4" fill="#a0fff31a" stroke="#b8fff4" stroke-width="2" stroke-dasharray="7 4" pointer-events="none"/>
+      <rect id="flash" visibility="hidden" fill="#dfffff" rx="3" pointer-events="none"/>
+    </svg>
+  </div>
+  <section aria-label="Round status">
+    <div class="stats"><span><strong id="score">0 / 3</strong> guests safe</span><span id="clock">0:45</span></div>
+    <p id="message" role="status">Tap a double or drag a frame around it.</p>
+  </section>
+  <footer class="controls">
+    <p>Guests move on their own.<br>Keyboard · arrow keys and Space</p>
+    <div class="buttons"><button id="next" hidden>Try timer round</button><button id="restart">Restart</button></div>
+  </footer>
+</main>
+<script>
+'use strict';
+const byId = id => document.getElementById(id);
+const room = byId('room');
+const frame = byId('frame');
+const flash = byId('flash');
+const colors = ['#ff94bb','#83cbfb','#ffe091'];
+const rows = [188,286,384];
+const pairs = rows.map((y, index) => ({y, index, color:colors[index]}));
+byId('lanes').innerHTML = pairs.map(({y,index}) => `
+  <g transform="translate(0 ${y})">
+    <path d="M26 22H383" stroke="#d7a2d5" stroke-opacity=".22" stroke-width="2" stroke-dasharray="4 8"/>
+    <path d="M347-32H403V36H347Z" fill="#160f21" stroke="#795183" stroke-width="3"/>
+    <path id="gate${index}" d="M352-25H398V29H352Z" fill="url(#hatch)"/>
+    <path d="M366-1h15m-6-6 6 6-6 6" stroke="#fff0f4" stroke-width="2" fill="none"/>
+    <circle cx="30" cy="24" r="11" fill="#372043" stroke="#8e6590"/>
+    <text x="30" y="28" fill="#f0d4ea" text-anchor="middle" font-size="11">${index+1}</text>
+  </g>`).join('');
+
+function actorMarkup(id, color, copy) {
+  return `<g id="${id}">
+  <ellipse class="shadow" cy="${copy?29:22}" rx="${copy?15:19}" ry="6" fill="#0c0813" opacity=".8"/>
+  <path class="legs" d="M-8 7v15m16-15v15" stroke="#25213c" stroke-width="9" stroke-linecap="round"/>
+  <path d="M-15-8h30l6 13m-36-13-6 13" fill="none" stroke="${color}" stroke-width="7" stroke-linecap="round"/>
+  <rect class="body" x="-15" y="-12" width="30" height="24" rx="5" fill="${color}"/>
+  <rect x="-13" y="-34" width="26" height="25" rx="7" fill="#ecc4a6"/>
+  <path d="M-14-23v-9q10-12 28 0v6l-8-6-8 6z" fill="#362338"/>
+  <path d="M-5-23v4m10-4v4" stroke="${copy?'#72254c':'#382634'}" stroke-width="${copy?3:2}" stroke-linecap="round"/>
+  <circle class="ice" visibility="hidden" cy="-6" r="26" fill="#8df7f027" stroke="#b6fff7" stroke-width="2" stroke-dasharray="4 3"/>
+  </g>`;
+}
+byId('actors').innerHTML = pairs.map(p => actorMarkup('guest'+p.index,p.color,false)+actorMarkup('copy'+p.index,p.color,true)).join('');
+for (const pair of pairs) {
+  pair.guest = byId('guest'+pair.index);
+  pair.copy = byId('copy'+pair.index);
+  pair.legs = pair.guest.querySelector('.legs');
+  pair.guestIce = pair.guest.querySelector('.ice');
+  pair.copyIce = pair.copy.querySelector('.ice');
+  pair.gate = byId('gate'+pair.index);
+}
+let elapsed, previous, round, count, over, resultFlash, pending, drag;
+const aim = {x:220,y:188};
+
+function restart(nextRound) {
+  round = nextRound;
+  elapsed = 0;
+  previous = null;
+  count = 0;
+  over = false;
+  resultFlash = null;
+  pending = null;
+  drag = null;
+  for (const pair of pairs) Object.assign(pair,{guestX:98, guestUntil:0, copyUntil:0, safe:false});
+  byId('score').textContent = '0 / 3';
+  byId('clock').textContent = '0:45';
+  byId('mode').textContent = round ? 'Timer round' : 'Party room';
+  byId('next').hidden = true;
+  byId('message').textContent = round ? 'Your shutter fires after a short delay. Lead the moving doubles.' : 'Tap a double or drag a frame around it.';
+  frame.setAttribute('visibility','hidden');
+  flash.setAttribute('visibility','hidden');
+  render(0);
+}
+function visible(element, value) {
+  element.setAttribute('visibility',value ? 'visible' : 'hidden');
+}
+function position(pair) {
+  const phase = pair.index * 1.6;
+  return 224 + (round ? 65 : 31) * Math.sin(elapsed * (round ? 2.55 : 1.65) + phase);
+}
+function render(dt) {
+  for (const pair of pairs) {
+    const frozen = elapsed < pair.copyUntil;
+    const guestFrozen = elapsed < pair.guestUntil;
+    if (!frozen) pair.copyX = position(pair);
+    if (!over && !pair.safe && frozen && !guestFrozen) {
+      pair.guestX += dt * 190;
+      if (pair.guestX >= 380) {
+        pair.safe = true;
+        count++;
+        byId('score').textContent = count + ' / 3';
+        byId('message').textContent = count === 3 ? 'Everyone is safe. Your timer shutter is ready.' : 'Guest safe. Find the next gliding double.';
+        if (count === 3) {
+          over = true;
+          byId('next').textContent = round ? 'Play party room' : 'Try timer round';
+          byId('next').hidden = false;
+          if (round) byId('message').textContent = 'Everyone is safe. You cleared the timer round.';
+        }
+      }
+    }
+    if (!frozen && !guestFrozen && !pair.safe && pair.guestX > 98) pair.guestX = Math.max(98, pair.guestX - dt*164);
+    const hesitation = pair.guestX <= 98 ? Math.sin(elapsed*4 + pair.index) * 12 : 0;
+    if (!guestFrozen) pair.guestDrawX = pair.guestX + hesitation;
+    pair.guest.setAttribute('transform', `translate(${pair.guestDrawX} ${pair.y})`);
+    pair.legs.setAttribute('transform', guestFrozen ? '' : `skewX(${Math.sin(elapsed*21 + pair.index)*14})`);
+    pair.copy.setAttribute('transform', `translate(${pair.copyX} ${pair.y - 7})`);
+    visible(pair.guest, !pair.safe);
+    visible(pair.copy, !pair.safe);
+    visible(pair.guestIce, guestFrozen && !pair.safe);
+    visible(pair.copyIce, frozen && !pair.safe);
+    pair.gate.setAttribute('fill',pair.safe ? '#369b8a' : frozen ? '#286976' : 'url(#hatch)');
+  }
+}
+function shoot(box) {
+  const hit = (x,y) => Math.abs(x-box.x) <= box.w/2 && Math.abs(y-box.y) <= box.h/2;
+  let doubles = 0;
+  let guests = 0;
+  for (const pair of pairs) {
+    if (pair.safe) continue;
+    if (hit(pair.copyX,pair.y-7)) {
+      pair.copyUntil = elapsed + 3;
+      doubles++;
+    }
+    if (hit(pair.guestDrawX,pair.y)) {
+      pair.guestUntil = elapsed + 3;
+      guests++;
+    }
+  }
+  resultFlash = {box, until:elapsed+.23};
+  byId('message').textContent = guests ? 'Guest frozen too. Wait for the ice to clear.' : doubles ? 'Double frozen. The exit is open!' : 'Empty photo. Aim at the gliding copy.';
+}
+function showBox(element,box) {
+  for (const [attr,value] of Object.entries({x:box.x-box.w/2,y:box.y-box.h/2,width:box.w,height:box.h})) element.setAttribute(attr,value);
+  visible(element,true);
+}
+function loop(now) {
+  const dt = previous === null ? 0 : Math.min(.04,(now-previous)/1000);
+  previous = now;
+  if (!over) {
+    elapsed += dt;
+    if (pending && elapsed >= pending.due) {
+      shoot(pending.box);
+      pending = null;
+      visible(frame,false);
+    }
+    render(dt);
+    const remaining = Math.max(0,Math.ceil(45-elapsed));
+    byId('clock').textContent = '0:' + String(remaining).padStart(2,'0');
+    if (elapsed >= 45 && !over) {
+      over = true;
+      byId('message').textContent = 'The party doors closed. Restart for another shot.';
+      visible(frame,false);
+    }
+  }
+  if (resultFlash && !over && elapsed < resultFlash.until) {
+    showBox(flash,resultFlash.box);
+    flash.setAttribute('opacity', (resultFlash.until-elapsed)*2.9);
+  } else visible(flash,false);
+  requestAnimationFrame(loop);
+}
+function point(event) {
+  const {x,y} = new DOMPoint(event.clientX,event.clientY).matrixTransform(room.getScreenCTM().inverse());
+  return {x:Math.max(0,Math.min(420,x)),y:Math.max(0,Math.min(440,y))};
+}
+function rectangle(start,end) {
+  return {x:(start.x+end.x)/2,y:(start.y+end.y)/2,w:Math.max(44,Math.abs(start.x-end.x)),h:Math.max(44,Math.abs(start.y-end.y))};
+}
+function snap(box) {
+  if (over || pending) return;
+  if (round) {
+    pending = {box,due:elapsed+.7};
+    showBox(frame,box);
+    byId('message').textContent = 'Shutter in a moment…';
+  } else shoot(box);
+}
+room.addEventListener('pointerdown',event => {
+  if (event.button !== 0 || over || pending || drag) return;
+  const start = point(event);
+  drag = {id:event.pointerId,start};
+  room.focus({preventScroll:true});
+  room.setPointerCapture(event.pointerId);
+  showBox(frame,rectangle(start,start));
+});
+room.addEventListener('pointermove',event => {
+  if (drag?.id === event.pointerId) showBox(frame,rectangle(drag.start,point(event)));
+});
+room.addEventListener('pointerup',event => {
+  if (drag?.id !== event.pointerId) return;
+  const box = rectangle(drag.start,point(event));
+  drag = null;
+  visible(frame,false);
+  snap(box);
+});
+room.addEventListener('lostpointercapture',event => {
+  if (drag?.id !== event.pointerId) return;
+  drag = null;
+  visible(frame,false);
+});
+room.addEventListener('keydown',event => {
+  const moves = {ArrowUp:[0,-12],ArrowDown:[0,12],ArrowLeft:[-12,0],ArrowRight:[12,0]};
+  if (over || pending || (!moves[event.key] && event.code !== 'Space')) return;
+  event.preventDefault();
+  if (event.code === 'Space') snap(rectangle(aim,aim));
+  else {
+    aim.x = Math.min(410,Math.max(10,aim.x+moves[event.key][0]));
+    aim.y = Math.min(430,Math.max(10,aim.y+moves[event.key][1]));
+    showBox(frame,rectangle(aim,aim));
+  }
+});
+byId('restart').addEventListener('click',() => restart(round));
+byId('next').addEventListener('click',() => {
+  restart(round ? 0 : 1);
+  room.focus();
+});
+restart(0);
+requestAnimationFrame(loop);
+</script>
+<script>if(parent!==window){document.querySelectorAll('a[href*="#idea/"]').forEach(a=>{a.style.visibility='hidden';a.tabIndex=-1})}</script></body>
+</html>

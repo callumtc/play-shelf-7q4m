@@ -1,0 +1,471 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Build a Sleepover Room</title>
+<style>
+:root{color-scheme:dark;--background:#160f23;--panel:#251831;--line:#4b354e;--cream:#fff3e9;--muted:#c3adcc;--cyan:#a6f4ed;--pink:#ffa7bd}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at 35% 30%,#342041 0,transparent 57%),var(--background);color:var(--cream);font:500 15px/1.45 system-ui,sans-serif;min-height:100svh}
+.shell{max-width:1120px;margin:auto;padding:24px}
+header,footer,.topline,.tools,.actions,.checks{display:flex;align-items:center;gap:8px}
+header{justify-content:space-between;font-size:13px}
+.brand{color:var(--cyan);font-weight:800;letter-spacing:.08em}
+a{color:var(--muted);text-decoration:none}
+a:hover{text-decoration:underline}
+h1{font-family:Georgia,serif;font-size:clamp(30px,5vw,58px);letter-spacing:-.05em;font-weight:500;margin:16px 0 12px;line-height:1}
+main{display:grid;grid-template-columns:minmax(0,640px) minmax(260px,1fr);gap:20px;align-items:start}
+.room-frame,.brief{border:1px solid var(--line);border-radius:24px;background:#221729;overflow:hidden;box-shadow:0 18px 45px #0d081644}
+.topline{height:46px;justify-content:space-between;padding:0 15px;color:var(--muted);font-size:12px}
+.tag,.checks span{border-radius:999px;background:#38283e;padding:5px 9px}
+.board{position:relative;aspect-ratio:6/5;margin:0 14px 14px;border-radius:12px;overflow:hidden;touch-action:none;background:#694657}
+canvas{display:block;width:100%;height:100%}
+.grid{position:absolute;inset:0;display:grid;grid-template:repeat(5,1fr)/repeat(6,1fr)}
+.grid button{padding:0;border:0;border-radius:0;background:transparent;touch-action:none}
+.grid button:focus-visible{outline:3px solid var(--cyan);outline-offset:-5px}
+.brief{padding:22px;display:grid;gap:12px}
+h2{font:500 32px/1 Georgia,serif;margin:0;letter-spacing:-.03em}
+p{margin:0;color:var(--muted)}
+.checks{flex-wrap:wrap;font-size:12px;color:var(--muted)}
+.checks .ready{background:#243d39;color:#c1f9dd}
+.tools{flex-wrap:wrap;padding-top:2px}
+button{font:inherit;cursor:pointer;color:inherit;border:1px solid var(--line);border-radius:11px;background:#37263e;padding:8px 11px;min-height:39px}
+button[aria-pressed=true]{border-color:var(--pink);color:var(--pink)}
+button:disabled{opacity:.46;cursor:default}
+button:focus-visible,a:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+.actions button:first-child{color:#311829;background:var(--pink);border-color:transparent;font-weight:800}
+.actions #next{color:#132a30;background:var(--cyan);font-weight:800}
+#feedback{min-height:2.9em;font-size:13px;line-height:1.4}
+footer{margin-top:10px;justify-content:space-between;font-size:11px;color:var(--muted)}
+[hidden]{display:none!important}
+@media(max-width:770px){
+ .shell{padding:12px}
+ h1{margin:10px 0}
+ main{display:block}
+ .room-frame,.brief{border-radius:17px}
+ .board{margin:0 8px 8px}
+ .topline{height:34px;padding:0 9px}
+ .brief{margin-top:8px;padding:10px;gap:6px}
+ h2{font-size:23px}
+ p{font-size:12px}
+ .checks span{padding:3px 7px}
+ #feedback{min-height:1.4em;font-size:11px}
+ .tools,.actions,.checks{gap:5px}
+ .tools button,.actions button{font-size:12px;padding:5px 8px;min-height:34px}
+ footer{margin-top:5px}
+}
+@media(max-height:600px) and (min-width:771px){.board{max-height:calc(100svh - 180px);aspect-ratio:auto}.shell{padding:12px}h1{font-size:34px}}
+</style>
+</head>
+<body>
+<div class="shell">
+  <header><span class="brand">PLAY SHELF</span><a href="../index.html#idea/e071">Back to idea ↗</a></header>
+  <h1>Build a Sleepover Room</h1>
+  <main>
+    <section class="room-frame" aria-label="Sleepover room">
+      <div class="topline"><span>The attic den</span><span id="arrivals" class="tag"></span></div>
+      <div class="board" id="board">
+        <canvas width="960" height="800" aria-hidden="true"></canvas>
+        <div class="grid" id="grid" role="group" aria-label="Room tiles"></div>
+      </div>
+    </section>
+    <section class="brief" aria-label="Party controls">
+      <h2 id="booking"></h2>
+      <p id="request"></p>
+      <div class="checks" id="checks" aria-label="Guest needs"></div>
+      <div class="tools">
+        <button data-tool="sofa" aria-pressed="false">Sofa</button>
+        <button data-tool="cart" aria-pressed="false">Snack cart</button>
+        <button data-tool="bench" aria-pressed="false" hidden>Folding bench</button>
+        <button id="turn">Turn seats</button>
+      </div>
+      <p id="feedback" aria-live="polite"></p>
+      <div class="actions">
+        <button id="host"></button>
+        <button id="next" hidden>Next party</button>
+        <button id="reset">Reset room</button>
+      </div>
+    </section>
+  </main>
+  <footer><span>Drag furniture or pick a piece and tap a tile</span><span>Scripted guests</span></footer>
+</div>
+<script>
+const get = id => document.getElementById(id);
+const grid = get('grid');
+const board = get('board');
+const ctx = board.querySelector('canvas').getContext('2d');
+const side = 80;
+ctx.scale(2,2);
+const tools = [...document.querySelectorAll('[data-tool]')];
+const names = {sofa:'Sofa', cart:'Snack cart', bench:'Folding bench'};
+const swatches = ['#f2ab72','#d894aa','#d79564','#b76d54'];
+const jumpers = ['#8edecc','#eac5ff','#ffcc79','#91bdfc'];
+const hair = ['#482a2c','#63404b','#773e36','#30233f'];
+let pieces, party, selected, hosted, note, drag, hover, animation, suppressClick, routes;
+
+function reset(){
+  pieces={sofa:{x:2,y:2,w:2,north:true},cart:{x:0,y:3,w:1}};
+  party=0;
+  selected=null;
+  hosted=false;
+  note='';
+  drag=null;
+  hover=null;
+  routes=[];
+  render();
+}
+
+function pieceAt(x,y,except) {
+  return Object.keys(pieces).find(name=>{
+    const p=pieces[name];
+    return name!==except && p.y===y && x>=p.x && x<p.x+p.w;
+  });
+}
+
+function canPlace(name,x,y){
+  const p=pieces[name];
+  if(!p || x<0 || x+p.w>6 || y<0 || y>4) return false;
+  for(let c=x;c<x+p.w;c++){
+    if((y===0 && (c===2 || c===3)) || (y===4 && c===0) || pieceAt(c,y,name)) return false;
+  }
+  return true;
+}
+
+function place(name,x,y){
+  if(canPlace(name,x,y)){
+    Object.assign(pieces[name],{x,y});
+    note='';
+  } else {
+    note='That piece needs a clear tile for each section.';
+  }
+}
+
+function seats(p){
+  return [{x:p.x,y:p.y},{x:p.x+1,y:p.y}];
+}
+
+function guestRoute(seat){
+  const queue=[[{x:0,y:4}]];
+  const visited=new Set(['0,4']);
+  while(queue.length){
+    const path=queue.shift();
+    const {x,y}=path.at(-1);
+    for(const [nx,ny] of [[x+1,y],[x,y-1],[x-1,y],[x,y+1]]){
+      if(nx===seat.x && ny===seat.y) return [...path,seat];
+      const key=[nx,ny].join(',');
+      if(nx<0 || nx>5 || ny<0 || ny>4 || visited.has(key) ||
+        pieceAt(nx,ny) || (ny===0 && (nx===2 || nx===3))) continue;
+      visited.add(key);
+      queue.push([...path,{x:nx,y:ny}]);
+    }
+  }
+  return [{x:0,y:4},seat];
+}
+
+function check(){
+  const { sofa, cart, bench }=pieces;
+  const clear=!pieceAt(0,3);
+  const all=party ? [...seats(sofa),...seats(bench)] : seats(sofa);
+  if(!party){
+    const aligned=sofa.north && sofa.y>0 && sofa.x>=1 && sofa.x<=3;
+    const visible=aligned && seats(sofa).every(s=>{
+      for(let row=1;row<sofa.y;row++) if(pieceAt(s.x,row,'sofa')) return false;
+      return true;
+    });
+    const snack=all.every(p=>Math.abs(p.x-cart.x)+Math.abs(p.y-cart.y)<=2);
+    return [['Door clear',clear],['Screen in view',visible],['Popcorn in reach',snack]];
+  }
+  const top=sofa.y<bench.y ? sofa : bench;
+  const bottom=top===sofa ? bench : sofa;
+  const facing=!top.north && bottom.north && bottom.y-top.y===2 && Math.abs(top.x-bottom.x)<=1;
+  const between=cart.y===top.y+1 && all.every(p=>Math.abs(p.x-cart.x)+Math.abs(p.y-cart.y)<=3);
+  return [['Door clear',clear],['Seats face in',facing],['Cocoa between seats',between]];
+}
+
+function round(x,y,w,h,r,fill,stroke){
+  ctx.beginPath();
+  ctx.roundRect(x,y,w,h,r);
+  ctx.fillStyle=fill;
+  ctx.fill();
+  if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=2;ctx.stroke();}
+}
+function dot(x,y,r,fill){
+  ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fillStyle=fill;ctx.fill();
+}
+function line(x,y,u,v,color,width=2){
+  ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(u,v);ctx.strokeStyle=color;ctx.lineWidth=width;ctx.stroke();
+}
+
+function floor(){
+  const boards=ctx.createLinearGradient(0,0,480,400);
+  boards.addColorStop(0,'#ae756e');
+  boards.addColorStop(1,'#56344d');
+  round(0,0,480,400,0,boards);
+  for(let row=0;row<10;row++){
+    line(0,row*40,480,row*40,'#43283966',1);
+    for(let seam=row%2?56:0;seam<480;seam+=120) line(seam,row*40,seam,row*40+40,'#43283966',1);
+  }
+  round(79,87,322,285,28,'#724d75aa','#d59ab171');
+  round(88,96,304,267,24,'#875c8180','#c28da384');
+  for(let i=0;i<6;i++) for(let j=0;j<5;j++){
+    round(i*80+2,j*80+2,76,76,12,'#180d2309','#fff0ed2b');
+  }
+  round(252,18,183,50,15,'#e6a69b22');
+  round(23,16,103,42,8,'#382c4e','#d38c86');
+  round(29,23,91,30,5,'#595172');
+  line(73,24,73,52,'#f6b59c');
+  dot(93,33,7,'#ffe6b2');
+  for(let n=0;n<4;n++) line(37+n*21,42+(n%2)*5,35+n*21,47+(n%2)*5,'#e8c8f5');
+  round(173,13,134,55,10,'#482a37');
+  round(179,17,122,41,7,'#1d1d36','#9e6680');
+  round(185,22,110,28,4,hosted && !party?'#86e0e3':'#446176');
+  line(189,43,226,25,'#b8eeef99',2);
+  round(191,58,98,8,3,'#ab6f79');
+  for(const x of [146,335,370,404,440]){
+    dot(x,16,10,'#ffbf8144');dot(x,16,3,'#ffe3a4');
+  }
+  round(10,332,59,66,14,'#41344c','#be8c99');
+  round(20,341,39,56,8,'#6e4e67');
+  line(27,385,53,385,'#a78eac');
+  if(pieceAt(0,3)) round(3,241,74,78,12,'#ff779933','#f3a293');
+}
+
+function furniture(name,p){
+  const x=p.x*side;
+  const y=p.y*side;
+  const w=p.w*side;
+  if(name==='cart'){
+    round(x+15,y+16,52,53,13,'#261c3277');
+    for(const shift of [20,58]) dot(x+shift,y+61,6,'#3b293c');
+    round(x+16,y+15,48,46,9,'#4a898d','#b2ded7');
+    round(x+18,y+16,44,35,7,'#7bcbc1');
+    if(party){
+      for(const [dx,dy] of [[29,27],[49,27],[29,41],[49,41]]){
+        dot(x+dx+4,y+dy,4,'#fff1ce');
+        dot(x+dx,y+dy,6,'#d99879');
+        dot(x+dx,y+dy,3.5,'#6d3748');
+      }
+    } else {
+      for(const shift of [28,43,55]){
+        round(x+shift-4,y+28,10,11,3,'#ed7291');
+        dot(x+shift,y+28,5,'#ffe5a1');
+      }
+    }
+    return;
+  }
+  const bench=name==='bench';
+  const mainColor=bench?'#81a6b2':'#e08ba2';
+  const cushion=bench?'#b9dad8':'#ffbac5';
+  const trim=bench?'#4f6f80':'#85516d';
+  const back=p.north?51:9;
+  const face=p.north?16:34;
+  round(x+5,y+13,w-9,61,17,'#2d1e327a');
+  round(x+5,y+9,w-10,60,16,trim);
+  round(x+8,y+10,w-16,52,13,mainColor);
+  for(let n=0;n<2;n++){
+    round(x+18+n*66,y+face,59,29,9,cushion);
+    line(x+24+n*66,y+face+21,x+69+n*66,y+face+21,mainColor,1);
+  }
+  round(x+13,y+back,w-26,16,6,mainColor);
+  line(x+20,y+back+4,x+w-20,y+back+4,cushion,2);
+  round(x+7,y+22,15,39,7,mainColor);
+  round(x+w-22,y+22,15,39,7,mainColor);
+  const tip=p.north?9:70;
+  const base=p.north?15:64;
+  line(x+w/2-4,y+base,x+w/2,y+tip,'#fff4eb');
+  line(x+w/2,y+tip,x+w/2+4,y+base,'#fff4eb');
+}
+
+function person(x,y,i,motion=0,sitting=false){
+  round(x-17,y+13,37,10,5,'#27182f88');
+  for(const n of [-1,1]){
+    round(x+n*9-4,y+8,9,14,3,'#4e395b');
+    round(x+n*9-5,y+16,10,5,2,'#ffe9db');
+  }
+  const bob=Math.sin(motion+i)*2;
+  round(x-13,y-8+bob,26,25,5,jumpers[i]);
+  round(x-17,y-3+bob,7,16,3,jumpers[i]);
+  round(x+11,y-3+bob,7,16,3,jumpers[i]);
+  if(sitting){
+    round(x+10,y+3+bob,9,9,2,party?'#ffe4bb':'#ff829f');
+    dot(x+14,y+2+bob,4,party?'#8f4f4e':'#ffe5a1');
+  }
+  round(x-11,y-24+bob,23,21,5,swatches[i]);
+  round(x-12,y-27+bob,25,9,5,hair[i]);
+  round(x-12,y-22+bob,5,8,2,hair[i]);
+  dot(x-3,y-15+bob,1.5,'#432833');
+  dot(x+5,y-15+bob,1.5,'#432833');
+  line(x-1,y-9+bob,x+4,y-9+bob,'#843c53',1.4);
+}
+
+function draw(t=1,time=0){
+  floor();
+  const stat=check();
+  if(!hosted && selected){
+    for(let y=0;y<5;y++) for(let x=0;x<6;x++){
+      if(canPlace(selected,x,y)) dot(x*80+40,y*80+40,2.3,'#fbe3de83');
+    }
+    const p=pieces[selected];
+    round(p.x*80+4,p.y*80+4,p.w*80-8,72,13,'#f4cee412','#ffe2ed');
+    if(hover && canPlace(selected,hover.x,hover.y)){
+      round(hover.x*80+3,hover.y*80+3,p.w*80-6,74,12,'#b5f8df45','#b5f8df');
+    }
+  }
+  for(const [name,p] of Object.entries(pieces)) furniture(name,p);
+  const all=party?[...seats(pieces.sofa),...seats(pieces.bench)]:seats(pieces.sofa);
+  all.forEach((seat,i)=>{
+    const startX=24+i*11;
+    const startY=359+(i%2)*12;
+    const u=hosted?Math.max(0,Math.min(1,t*1.5-i*.14)):0;
+    const path=routes[i];
+    if(!path || u===0){
+      person(startX,startY,i);
+      return;
+    }
+    const along=u*(path.length-1);
+    const step=Math.min(path.length-2,Math.floor(along));
+    const amount=along-step;
+    const a=path[step];
+    const b=path[step+1];
+    const originX=step===0?startX:a.x*80+40;
+    const originY=step===0?startY:a.y*80+43;
+    const targetX=b.x*80+40;
+    const targetY=b.y*80+43;
+    person(originX+(targetX-originX)*amount,originY+(targetY-originY)*amount,i,time,u>.96);
+  });
+  if(hosted && t>.5){
+    for(let i=0;i<7;i++){
+      const x=115+i*39;
+      const y=89+Math.sin(i*2+time)*13;
+      dot(x,y,2+i%3,i%2?'#ffd1d8':'#c3f7df');
+    }
+  } else if(stat.every(([,ok])=>ok)) {
+    dot(455,378,5,'#b4f2ca');
+  }
+}
+
+function render(){
+  cancelAnimationFrame(animation);
+  get('booking').textContent=hosted?(party?'Story circle hosted':'Movie night hosted'):(party?'Cocoa and stories':'Movie night');
+  get('request').textContent=hosted?(party?'Four cups, four seats and one good story.':'Everyone has a seat and popcorn. The bench is yours for the next party.'):(party?'Face four seats inward with cocoa between the rows.':'Seat both guests facing the TV and park popcorn within reach.');
+  get('arrivals').textContent=hosted?'Guests coming in':party?'4 guests at the door':'2 guests at the door';
+  const rules=check();
+  get('checks').replaceChildren(...rules.map(([label,ok])=>{
+    const badge=document.createElement('span');
+    badge.className=ok?'ready':'';
+    badge.textContent=(ok?'✓ ':'○ ')+label;
+    return badge;
+  }));
+  get('feedback').textContent=hosted?(party?'Reset to try a different room.':'A second booking needs a different arrangement.'):(note || (party?'Leave a whole row between the seats for the cart.':'Try the snack cart beside the sofa. Keep the doorway open.'));
+  for(const button of tools){
+    const name=button.dataset.tool;
+    button.hidden=!pieces[name];
+    button.disabled=hosted;
+    button.setAttribute('aria-pressed',String(name===selected));
+  }
+  get('turn').disabled=hosted || !selected || selected==='cart';
+  get('host').textContent=party?'Start story circle':'Start movie';
+  get('host').hidden=hosted;
+  get('host').disabled=hosted || !rules.every(([,ok])=>ok);
+  get('next').hidden=!hosted || !!party;
+  for(const button of grid.children){
+    const [x,y]=button.dataset.cell.split(',').map(Number);
+    const name=pieceAt(x,y);
+    button.disabled=hosted;
+    button.setAttribute('aria-label',name?`${names[name]} on tile ${x+1}, ${y+1}`:`Tile ${x+1}, ${y+1}`);
+  }
+  draw();
+}
+
+function coords(event){
+  const rect=grid.getBoundingClientRect();
+  return {x:Math.floor((event.clientX-rect.left)*6/rect.width),y:Math.floor((event.clientY-rect.top)*5/rect.height)};
+}
+for(let y=0;y<5;y++) for(let x=0;x<6;x++){
+  const button=document.createElement('button');
+  button.dataset.cell=`${x},${y}`;
+  button.addEventListener('click',()=>{
+    if(suppressClick || hosted) return;
+    const name=pieceAt(x,y);
+    if(name) selected=name;
+    else if(selected) place(selected,x,y);
+    render();
+  });
+  grid.append(button);
+}
+
+grid.addEventListener('pointerdown',event=>{
+  if(hosted || event.button!==0) return;
+  const {x,y}=coords(event);
+  const name=pieceAt(x,y);
+  if(!name) return;
+  selected=name;
+  drag={name,offset:x-pieces[name].x,startX:event.clientX,startY:event.clientY,moved:false};
+  render();
+});
+window.addEventListener('pointermove',event=>{
+  if(!drag) return;
+  drag.moved ||= Math.hypot(event.clientX-drag.startX,event.clientY-drag.startY)>8;
+  if(!drag.moved) return;
+  hover=coords(event);
+  hover.x-=drag.offset;
+  draw();
+});
+window.addEventListener('pointerup',()=>{
+  if(!drag) return;
+  if(drag.moved && hover){
+    place(drag.name,hover.x,hover.y);
+    suppressClick=true;
+    setTimeout(()=>{suppressClick=false;},0);
+  }
+  drag=null;
+  hover=null;
+  render();
+});
+window.addEventListener('pointercancel',()=>{
+  drag=null;
+  hover=null;
+  draw();
+});
+for(const button of tools) button.addEventListener('click',()=>{
+  selected=button.dataset.tool;
+  note='';
+  render();
+});
+get('turn').addEventListener('click',()=>{
+  pieces[selected].north=!pieces[selected].north;
+  note='';
+  render();
+});
+get('host').addEventListener('click',()=>{
+  if(!check().every(([,ok])=>ok)) return;
+  routes=(party?[...seats(pieces.sofa),...seats(pieces.bench)]:seats(pieces.sofa)).map(guestRoute);
+  hosted=true;
+  selected=null;
+  render();
+  const start=performance.now();
+  const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function walk(now){
+    const seconds=(now-start)/1000;
+    draw(reduce?1:Math.min(1,seconds),reduce?0:seconds*5);
+    if(reduce || seconds>=1) get('arrivals').textContent='Guests seated';
+    if(!reduce && seconds<2.5) animation=requestAnimationFrame(walk);
+  }
+  animation=requestAnimationFrame(walk);
+});
+get('next').addEventListener('click',()=>{
+  party=1;
+  hosted=false;
+  note='';
+  const spawn=[[2,3],[0,1],[4,4]].find(([x,y])=>!pieceAt(x,y) && !pieceAt(x+1,y));
+  pieces.bench={x:spawn[0],y:spawn[1],w:2,north:true};
+  selected='bench';
+  render();
+});
+get('reset').addEventListener('click',reset);
+reset();
+</script>
+<script>if(parent!==window){document.querySelectorAll('a[href*="#idea/"]').forEach(a=>{a.style.visibility='hidden';a.tabIndex=-1})}</script></body>
+</html>
