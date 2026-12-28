@@ -1,0 +1,298 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>+1 Claw Power! · Play Shelf</title><meta name="referrer" content="no-referrer">
+<style>
+*{box-sizing:border-box}
+:root{font-family:ui-rounded,'Arial Rounded MT Bold',system-ui,sans-serif;color:#242039;background:#fff2d8;color-scheme:light;--ink:#251d46;--red:#df3c31;--cream:#fffaf1}
+body{margin:0;min-height:100svh;background:radial-gradient(#deb46c50 1.1px,transparent 1.1px) 0 0/19px 19px,radial-gradient(ellipse at center 38%,#fffaee 0%,#ffefce 80%)}
+button,input{font:inherit}
+main{width:min(96vw,620px,77svh);min-width:min(96vw,360px);margin:auto;padding:8px 4px 40px}
+nav,header,.row,.play,.bottom,.flex{display:flex;align-items:center;gap:8px;justify-content:space-between}
+nav{font-size:13px;margin-bottom:10px}
+nav a{color:var(--ink);font-weight:820;text-decoration:none;padding:10px 0}
+nav span{font-weight:630;font-size:11px;color:#63556a}
+button{border:2px solid var(--ink);background:#fffcf6;border-radius:13px;color:var(--ink);font-weight:830;cursor:pointer;box-shadow:0 3px var(--ink);padding:10px 13px;line-height:1.15;touch-action:manipulation}
+button:active:not([disabled]){transform:translateY(2px);box-shadow:0 1px var(--ink)}
+button:focus-visible,a:focus-visible,input:focus-visible,canvas:focus-visible{outline:3px solid #199e9c;outline-offset:3px}
+button:disabled{cursor:default}
+#reset{background:transparent;border:0;padding:10px 0;box-shadow:none;display:flex;gap:5px;align-items:center}
+header{padding:0 2px;margin:4px 0 11px}
+h1{letter-spacing:-.057em;font-size:clamp(25px,6.65vw,39px);line-height:1.02;margin:0;font-weight:930;color:#221d3f}h1 span{color:#b52e23}
+#tally{background:#282047;color:white;border-radius:24px;font-size:clamp(11px,3.4vw,16px);padding:7px 12px;font-variant-numeric:tabular-nums;font-weight:850;white-space:nowrap}
+.cab{background:#fa684e;border:3px solid var(--ink);border-radius:25px;box-shadow:0 6px var(--ink),inset 0 4px #ff9880,inset 0 -7px #b82d33;position:relative;padding:9px 9px 14px}
+.marquee{display:flex;align-items:center;justify-content:space-between;padding:3px 6px 9px;color:#311f40;font-weight:880;font-size:clamp(12px,3vw,15px);letter-spacing:.025em;font-variant-numeric:tabular-nums}
+.marquee div{display:flex;align-items:center;gap:7px}
+.light{height:11px;width:11px;border-radius:50%;background:#fff7af;box-shadow:0 0 8px #fff87c;border:1px solid #772e37}
+#glass{display:block;width:100%;height:auto;touch-action:none;cursor:crosshair;border-radius:15px;outline:3px solid #332047;outline-offset:-1px;background:#4a258c}
+#glass:focus-visible{outline:3px solid white}
+.instructions{padding:12px 5px 7px;margin:6px 0 3px;text-align:center}
+#cue{margin:1px 0 3px;font-size:clamp(17px,4.5vw,23px);font-weight:890;letter-spacing:-.045em;line-height:1.1;text-wrap:balance}
+#hint{margin:5px 0 0;font-size:clamp(13px,3.5vw,16px);font-weight:570;line-height:1.3;color:#534764;text-wrap:balance}
+.play{gap:9px;margin:5px 0 15px}
+#drop,.cta{background:linear-gradient(#ffdd6e,#ffc541);font-weight:910;font-size:clamp(20px,5.8vw,27px);padding:12px 10px;flex:1;box-shadow:0 4px var(--ink),inset 0 -5px #eb9227,inset 0 3px #fff4b1;border-radius:16px;border:3px solid var(--ink);min-height:55px}
+#drop:disabled{opacity:.87}
+.step{width:17%;font-weight:880;font-size:22px;min-height:54px}
+#widths{gap:6px;justify-content:center;margin-bottom:12px}
+#widths button{flex:1;font-size:clamp(12px,3.2vw,15px);min-height:43px;white-space:nowrap}
+#widths button[aria-pressed=true]{background:#2b2450;color:white}
+.bottom{font-size:13px;padding:8px 0 0;flex-wrap:wrap}#machine{font-weight:800;color:#594873}
+.bottom button{padding:9px 12px}
+.card{background:var(--cream);border:2px solid #34274a;border-radius:20px;padding:14px;margin:17px 0 8px}
+.card strong{font-size:16px;letter-spacing:-.025em}
+.card p,p.sm{font-size:14px;line-height:1.42;color:#514160;margin:7px 0}
+.flex{gap:9px;flex-wrap:wrap;justify-content:flex-start}
+.flex button{font-size:14px;flex:auto}
+#challengeLink{width:100%;margin:12px 0 5px;border:1px solid #827590;color:#3b2b54;background:#fff;border-radius:9px;font-size:16px;padding:11px}
+#scoreline{font-size:21px}#opponent{font-weight:810;color:#46275d;text-align:center;font-size:14px;margin-bottom:9px}#opponent:empty{display:none}
+#quick{color:#413754;font-size:14px;font-weight:770;padding:8px 0;border:0;box-shadow:none;text-decoration:underline;background:none}
+#rush{font-size:18px;width:100%}
+details{font-size:14px;color:#574868;padding:14px 3px}summary{font-weight:740;cursor:pointer}
+#summary{font-size:13px;margin:9px 0;line-height:1.4}
+footer{font-size:12px;color:#665875;line-height:1.5;padding:0 4px}footer a{color:inherit}
+[hidden]{display:none!important}
+@media(max-height:730px){main{padding-top:4px}nav{margin:0}header{margin:0 0 9px}.cab{padding:5px 7px 10px}.marquee{padding:4px 5px 7px}.instructions{padding:8px 0 4px}#hint{font-size:13px}.step,#drop{padding:9px;min-height:45px}#widths{margin-bottom:8px}.play{margin-bottom:9px}.bottom{padding-top:4px}}
+@media(max-width:370px){nav span{display:none}#tally{padding:6px 8px}.cab{border-width:2px}#widths button{padding:9px 4px}#cue{font-size:17px}.marquee{font-size:11px}}
+body{background:radial-gradient(#8ad9bc88 1.2px,transparent 1.2px) 0 0 / 24px 24px,#e6f9eb}main{width:min(96vw,568px,68svh);padding-bottom:20px}.cab{padding:8px 8px 11px;background:#04a392;box-shadow:0 5px var(--ink),inset 0 4px #87e8c8,inset 0 -6px #175979;border-radius:22px}.marquee{color:#fffef6;font-weight:800;letter-spacing:0;font-size:14px}.marquee div{white-space:nowrap}#crane{display:block;width:100%;background:#0c273b;border:2px solid var(--ink);border-radius:13px;touch-action:manipulation;aspect-ratio:720/372}nav{margin-bottom:5px}
+#power{font-size:1.15em;font-variant-numeric:tabular-nums}#tally{background:#342051;color:#fff6e6}#stage{font-variant-numeric:tabular-nums}
+#operate{background:linear-gradient(#ffe98e,#ffbd31);padding:12px 7px;font-size:clamp(19px,5vw,25px);margin:0;width:100%}
+#operate:disabled{color:#857582;background:#e3e6d9;box-shadow:0 3px #36294b}
+.gauge{background:#28455b;border:2px solid #24163f;height:13px;border-radius:10px;overflow:hidden;margin:8px 3px 0}
+.gauge span{display:block;height:100%;background:#f7fa8b;box-shadow:inset 0 2px #fff7;transition:width .25s}
+.gauge.bad span{background:#ff8a72}
+#items{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px;margin:9px 0 11px;min-height:0}
+#items:empty{display:none}#items button{font-size:17px;line-height:1;min-height:63px;padding:4px 0 6px;position:relative;display:grid;place-items:center;border-radius:13px;gap:2px}
+#items button[aria-pressed=true]{background:#e7e5e9;color:#716880;border-color:#635673;box-shadow:none;transform:translateY(3px)}
+#items button[aria-pressed=true] canvas{opacity:.43}
+#items button[aria-pressed=true]:after{content:'';position:absolute;bottom:52%;width:77%;height:4px;transform:rotate(-32deg);border-radius:6px;background:#c43739}
+#items button[data-gold=true][aria-pressed=false]{background:#ffe67e}
+#items canvas{width:100%;height:37px;display:block;pointer-events:none}
+#toyshelf{margin:13px 0 6px;background:#fcfff2;padding:13px}
+#case{font-size:14px;color:#453157;font-weight:700;overflow-wrap:anywhere;line-height:1.45}
+#prizes{display:flex;gap:5px;flex-wrap:wrap;margin:8px 0 4px}#prizes span{background:#e4f2de;padding:5px 10px;font-size:13px;border-radius:99px;font-weight:700}#prizes span.won{background:#ffe681;color:#341d35}
+#record{font-size:13px;color:#4e495e}#cue{line-height:1.15}#again{box-shadow:none;border:0;background:none;padding:6px}#hint{font-weight:610}
+#switch{font:inherit;font-weight:760;color:#47265c}#quick{margin:0}#end{margin-top:16px}
+@media(max-height:720px){main{width:min(96vw,470px);min-width:0;padding:2px 1px}.cab{padding:6px 6px 9px}.gauge{height:10px;margin-top:6px}.marquee{padding:2px 3px 5px;font-size:12px}nav{margin:0}nav a{padding:7px 0}header{margin-bottom:6px}.instructions{margin:3px 0 3px;padding:8px 1px 3px}#items button{min-height:50px;font-size:14px}#items canvas{height:30px}#items{gap:4px}#operate{padding:8px}#tally{font-size:12px}}
+@media(max-width:360px){#items{gap:3px}#items button{border-radius:9px}h1{font-size:23px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%23183c30'/%3E%3Cpath d='M16 0v9M13 12l-6 6 3 7m9-13 6 6-3 7' fill='none' stroke='%23effad7' stroke-width='3' stroke-linecap='round'/%3E%3Crect x='9' y='6' width='14' height='9' rx='4' fill='%23ff6943'/%3E%3Ccircle cx='16' cy='22' r='5' fill='%23d5fa65'/%3E%3C/svg%3E"><meta name="robots" content="noindex,nofollow"></head>
+<body><main>
+<nav><a href="studio.html#overload">← Play Shelf</a><span id="label">Free grabs</span><button id="again">↻ Restart</button></nav>
+<header><h1><span>+1</span> Claw Power!</h1><div id="tally">Power <span id="power">1</span></div></header>
+<div class="cab">
+<div class="marquee"><div><i class="light"></i><span id="stage">Warm up</span></div><span id="mass"></span></div>
+<canvas id="crane" width="1440" height="744" aria-label="A prize crane lifting a row of toys"></canvas>
+<div class="gauge"><span id="bar"></span></div></div>
+<div class="instructions" aria-live="polite"><p id="cue"></p><p id="hint"></p></div>
+<div id="items" aria-label="Tap a toy to drop it or bring it back"></div>
+<button class="cta" id="operate">Lift a duck</button>
+<div id="end" class="flex" hidden><button id="repeat">Try again</button><button id="link">Challenge a friend</button></div><div id="myLink" hidden><input id="challengeLink" readonly aria-label="Share this version"><p class="sm" id="msg"></p></div>
+<div class="card" id="toyshelf"><div class="row"><strong>Your haul</strong><span id="record">0 toys</span></div><div id="prizes"></div><div id="case"></div></div>
+<div class="bottom"><a href="#plain" id="switch">Try without the helper</a><button id="quick">Skip warm-up →</button></div>
+<details><summary>Rules &amp; controls</summary><p id="rules"></p><p>Pick up toys using the big button or the space bar. Tap a toy or press keys 1 to 6 to leave it behind. Tap it again to put it back. Overload choices are reversible until you bank your load.</p><p>You get six grabs after the warm-up. Chase three goals. Collect six gold toys, grow to 23 power or catch the final crystal whale. Compare both versions of the same six trays. There are no paid boosts.</p></details>
+<footer>Solo browser test · No account or purchases · A refresh resets the run. Challenge links include the mode and your score. <a href="studio.html#overload">See the design</a></footer>
+</main>
+<script>
+'use strict';
+
+const $=id=>document.getElementById(id),cn=$('crane'),c=cn.getContext('2d'),reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+c.scale(2,2);c.lineCap='round';c.lineJoin='round';
+const ink='#211943',tau=2*Math.PI,clamp=(a,x,b)=>Math.min(b,Math.max(a,x)),mix=(a,b,t)=>a+(b-a)*t;
+function grad(x,y,X,Y,...stops){const g=c.createLinearGradient(x,y,X,Y);stops.forEach((k,i)=>g.addColorStop(i/(stops.length-1),k));return g}
+function shape(fill,stroke=ink,w=4){if(fill){c.fillStyle=fill;c.fill()}if(stroke&&w>0){c.strokeStyle=stroke;c.lineWidth=w;c.stroke()}}
+function rect(x,y,w,h,r,color,edge=ink,sw=4){c.beginPath();c.roundRect(x,y,w,h,r);shape(color,edge,sw)}
+function oval(x,y,w,h,fill,edge=ink,sw=4,a=0){c.beginPath();c.ellipse(x,y,w,h,a,0,tau);shape(fill,edge,sw)}
+function stroke(color,w,...v){c.beginPath();c.moveTo(v[0],v[1]);for(let j=2;j<v.length;j+=2)c.lineTo(v[j],v[j+1]);shape('',color,w)}
+function poly(fill,edge,...v){c.beginPath();c.moveTo(v[0],v[1]);for(let j=2;j<v.length;j+=2)c.lineTo(v[j],v[j+1]);c.closePath();shape(fill,edge)}
+function txt(t,x,y,z,color='#fff',align='center',wt=870){c.fillStyle=color;c.font=wt+' '+z+'px system-ui';c.textAlign=align;c.textBaseline='middle';c.fillText(t,x,y)}
+function place(x,y,k,a,fn){c.save();c.translate(x,y);c.rotate(a);c.scale(k,k);fn();c.restore()}
+function flash(x,y,r,col){poly(col,'',x,y-r,x+r*.27,y-r*.24,x+r,y,x+r*.27,y+r*.24,x,y+r,x-r*.27,y+r*.24,x-r,y,x-r*.27,y-r*.24)}
+function eyes(x,y,s=1,gap=19){
+ for(let i of [-1,1]){let v=x+gap*i*s;oval(v,y,6*s,9*s,ink,'');oval(v+1.5*s,y-3*s,2.1*s,2.6*s,'white','');oval(v+8*i*s,y+11*s,8*s,4*s,'#fb7887bb','')}
+ c.beginPath();c.arc(x,y+6*s,6*s,.12,Math.PI-.12);shape(null,ink,s*3)
+}
+const goldFelt=['#fff9bb','#ffd648','#ec892c'],sky=['#b6fff0','#27dbbf','#069b90'];
+function toy(type,x,y,k=1,a=0){place(x,y,k,a,()=>{
+ let blue=type==='frog',cat=type==='cat',duck=type==='duck'||type==='gold';
+ let ink1=cat?['#fff0f9','#ff98c4','#c64e93']:duck?goldFelt:blue?['#ecffad','#99e450','#3fb766']:['#d4f8ff','#83b2ff','#5d6be1'];
+ let skin=grad(0,-50,0,54,...ink1)
+ if(cat){
+  for(let i of [-1,1]){
+   poly('#ff9ac8',ink,i*18,-27,i*42,-62,i*51,-15)
+   poly('#f36f9e','',i*27,-27,i*40,-48,i*45,-19)
+  }
+ }else if(blue){for(let i of [-1,1])oval(30*i,-35,22,23,'#adf961')}
+ else if(duck){oval(0,-34,12,23,'#ffca4d',ink,4,.4)}
+ else {for(let i of [-1,1]){oval(36*i,-35,22,22,'#7dbeff');oval(36*i,-35,11,11,'#e7e1fc','')}}
+ oval(0,4,55,48,skin);oval(-15,-30,19,6,'#FFFFFF69','',0,-.2);
+ for(let i of [-1,1])oval(23*i,42,19,12,duck?'#fd9642':ink1[1],ink,3,i*.14);
+ if(duck){eyes(0,0,1.15,22);oval(0,13,20,10,'#ff883d','#8f4938',3);stroke('#ad4c31',2,-13,14,14,14)}
+ else if(blue){eyes(0,-17,1.3,23);oval(0,24,32,13,'#f3ffb5','')}
+ else{oval(0,12,27,19,'#fff1dd','');eyes(0,0,1.12,20);
+ if(cat)for(let i of[-1,1]){stroke('#61334d',2,i*40,7,i*58,3);stroke('#61334d',2,i*39,14,i*59,19)}}
+})}
+
+const levels=[
+ [[1],0,'duck'],
+ [[1,1],0,'cat'],
+ [[4],0,'bear'],
+ [[1,1,5,1,1,1],3,'gold'],
+ [[2,3,2,3,1,2],2,'frog'],
+ [[2,4,2,1,4,3],5,'cat'],
+ [[5,4,3,2,4,2],1,'bear'],
+ [[3,2,6,7,3,3],4,'frog'],
+ [[5,4,3,4,2,19],6,'whale']
+];
+const regular=['bear','cat','frog','duck'];
+const qv=location.hash,helper=!qv.startsWith('#plain'),replayTag=qv.match(/^#(?:plain|rescue)-(\d{1,2})-(\d)$/)
+let level=0,power=1,mode='ready',ducky=false,gold=0,whale=false,items=[],jewels=[],best=0,raf=0,active=false,dropTime=0,callbacks=[],msg='';
+function tray(no){
+ const [values,idx,rare]=levels[no];
+ return values.map((weight,j)=>({weight,type:j===idx-1||no<3?rare:no===3?'bear':regular[(no+j)%4],rare:idx===j+1,off:false}))
+}
+function keep(a,cap,helperOn){
+ let locked=a.filter(o=>!o.off),weight=locked.reduce((n,o)=>n+o.weight,0)
+ let save=helperOn?a.filter(o=>o.off&&o.weight<=cap).sort((x,y)=>y.weight-x.weight)[0]:null
+ return {locked,weight,save,valid:weight<=cap&&locked.length>0}
+}
+const pack=()=>keep(items,power,ducky&&helper)
+const delay=(ms,fn)=>callbacks.push(setTimeout(fn,reduce?30:ms));
+function prompt(t,h){$('cue').textContent=t;$('hint').textContent=h}
+function word(o){return o.type==='gold'?'gold duck':(o.rare?'gold ':'')+o.type}
+function drawToy(o,x,y,size,ctx=c){
+ if(o.type==='whale'){
+  ctx.save();ctx.translate(x,y);ctx.scale(size,size);
+  ctx.fillStyle='#7ac3ff';ctx.strokeStyle=ink;ctx.lineWidth=4;
+  ctx.beginPath();ctx.moveTo(15,6);ctx.lineTo(68,-42);ctx.lineTo(72,-19);ctx.lineTo(90,-12);ctx.lineTo(47,21);ctx.closePath();ctx.fill();ctx.stroke()
+  ctx.beginPath();ctx.ellipse(-5,7,60,45,0,0,tau);ctx.fill();ctx.stroke();ctx.fillStyle='#d2fff6';ctx.beginPath();ctx.ellipse(-14,25,40,15,0,0,tau);ctx.fill();
+  ctx.fillStyle=ink;ctx.beginPath();ctx.ellipse(-26,5,6,8,0,0,tau);ctx.fill();ctx.restore()
+ }else if(ctx===c)toy(o.type,x,y,size)
+ if(o.rare&&ctx===c){place(x,y-41*size,size*.85,0,()=>{poly('#ffde39','#6e3f18',-28,9,-36,-27,-14,-14,0,-41,14,-14,36,-27,28,9);oval(0,-8,6,6,'#ff6247','')})}
+}
+function draw(){
+ if(raf)cancelAnimationFrame(raf);raf=0
+ let r=performance.now(),u=active?(reduce?.72:clamp(0,(r-dropTime)/620,1)):mode==='sort'?1:0;
+ let dip=u<.43?u/.43:u<.6?1:1-(u-.6)/.4;
+ let y=60+dip*103,up=u<=.6?0:1-dip;
+ c.clearRect(0,0,720,372)
+ rect(0,0,720,372,17,grad(0,0,0,372,'#0c253d','#123a68','#156789','#30acc1'),null)
+ for(let i=0;i<19;i++){let x=34+((i*299)%655),yy=40+((i*107)%240);flash(x,yy,i%2?5:9,'#ffffff53')}
+ for(let x of [15,694])rect(x,18,11,298,5,'#77ffd0',null)
+ rect(0,316,720,56,1,grad(0,316,0,372,'#2ae5cc','#167277','#24516b'),ink,4)
+ stroke('#9afff1',5,10,321,710,321)
+ rect(20,6,680,20,6,grad(0,6,0,26,'#dbe7e1','#7ca7b8','#eef0ff'),ink,4);
+ rect(311,2,98,34,8,'#ff7057');stroke('#24203e',20,360,35,360,y);stroke('#acafca',8,360,35,360,y);
+ const m=items.length,step=m===6?104:143;
+ const span=(m-1)*step/2+(m>=5?53:80);
+ if(mode==='done'){
+  txt(whale?'WHALE RESCUED!':'HAUL COMPLETE',360,89,37,'#fff3a8')
+  if(whale)drawToy({type:'whale',rare:true},337,222,1.53)
+  else for(let i=0;i<5;i++)drawToy({type:regular[i%4],rare:i<gold},110+i*124,222,1)
+  txt('POWER '+power+'     /     '+gold+' GOLD',360,345,23,'#fff');
+  return
+ }
+ for(let j of [-1,1]){
+  let root=360+j*span,elbow=root+(j*5),tip=root-j*(24+up*14)
+  let points=[root-j*9,y,elbow,y+51,tip,y+137,tip-j*24,y+147];
+  stroke(ink,23,...points);stroke('#97a9c7',15,...points);stroke('#e6fffb',6,...points);oval(elbow,y+51,12,12,'#f0ad3c')
+ }
+ rect(360-span-7,y-14,2*span+14,34,11,grad(0,y-14,0,y+20,'#ff9075','#ee4735','#bc2734'))
+ rect(293,y-25,134,55,16,'#ffb846',ink,5);txt(power+' PWR',360,y+2,25,ink)
+ const {save}=pack()
+ for(let i=0;i<m;i++){
+  let item=items[i],x=360+(i-(m-1)/2)*step
+  let here=save===item,drop=item.off&&!here,py=253-(drop?0:up*96)+(item.rare?-6:0),k=(m>3?.79:1.02)*(item.type==='whale'?.76:1)
+  c.globalAlpha=drop?.5:1;
+  if(!drop&&up>.05)stroke(here?'#ffe16f':'#79d4c3',5,x,y+22,x,py-30)
+  oval(x,311,k*45,7,'#1415377d',null);drawToy(item,x,py,k);
+  rect(x-31,py+32,62,33,13,here?'#a4f3b5':item.rare?'#ffe674':'#fff6dc',ink,3);txt(here?'FREE':item.weight,x,py+49,here?16:23,ink)
+  if(drop)stroke('#ff574a',7,x-21,py-6,x+25,py+26)
+  c.globalAlpha=1
+ }
+ txt(mode==='sort'?(save?'GOLD DUCK SAVES ONE':'TAP TOYS TO DROP'):(level<3?'EACH TOY ADDS +1 POWER':'ONE SCOOP • SIX TOYS'),360,346,22,'#e9ffff');
+ if(active)raf=requestAnimationFrame(draw)
+}
+function buttons(){
+ const wrap=$('items')
+ if(mode!=='sort'){wrap.replaceChildren();return}
+ const take=pack()
+ if(!wrap.childElementCount)items.forEach((o,i)=>{
+  let b=document.createElement('button');b.type='button';b.dataset.toy=i;b.dataset.gold=String(o.rare);b.setAttribute('aria-label',(i+1)+'. '+word(o)+' · weight '+o.weight);
+  let im=document.createElement('canvas');im.width=134;im.height=116;
+  c.save();c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,134,116);drawToy(o,67,65,.78);im.getContext('2d').drawImage(cn,0,0,134,116,0,0,134,116);c.restore()
+  let num=document.createElement('span');b.append(im,num);b.onclick=()=>toggle(i);wrap.append(b)
+ })
+ Array.from(wrap.children).forEach((b,i)=>{b.setAttribute('aria-pressed',String(items[i].off));b.querySelector('span').textContent=items[i]===take.save?'★':items[i].weight})
+}
+function render(){
+ const {locked,weight,save,valid}=pack()
+ let over=weight>power,s=mode==='sort',fin=mode==='done'
+ $('stage').textContent=level<3?'Warm-up '+(level+1)+'/3':fin?'Full run':'Grab '+(level-2)+'/6'
+ $('power').textContent=String(power);$('mass').textContent=fin?'Final haul':(over&&s?'Over by '+(weight-power)+' · ':'Load ')+weight+' / '+power
+ $('bar').style.width=Math.min(100,weight*100/power)+'%';$('bar').parentElement.classList.toggle('bad',!fin&&over)
+ $('operate').hidden=fin;$('operate').disabled=active||(s&&!valid);$('operate').setAttribute('aria-busy',String(active))
+ $('operate').textContent=active?'Grabbing…':s?(valid?'Bank  +'+(locked.length+(save?1:0))+' power':over?'Too heavy  ↓':'Keep a toy'):(level<3?['Grab the duck','Grab both cats','Lift the big bear'][level]:'Scoop the row');
+ $('end').hidden=!fin;$('quick').hidden=level>=3;
+ $('record').textContent=(power-1)+' toys  ·  '+gold+' gold'
+ $('case').textContent=ducky?(helper?'Gold Duck floats your heaviest dropped toy that fits on its own.':'Gold Duck is on display. No lift bonus.'):(power>=10?'Deep cabinet open · Aim for the crystal whale.':'Reach 10 power to open the deep cabinet.')
+ $('prizes').replaceChildren();
+ for(const [condition,title] of [[gold>=6,'6 gold'],[power>=23,'23 power'],[whale,'Whale']]){
+  let el=document.createElement('span');el.textContent=(condition?'✓ ':'')+title;el.className=condition?'won':'';$('prizes').append(el)
+ }
+ if(fin){
+  prompt('Final power '+power+' · '+gold+' gold',whale?'You brought home the crystal whale.':'The whale needs 19 power. Try a bigger haul before its turn.')
+ }else if(active)prompt('Hold on tight!','The claw is weighing your haul.')
+ else if(s){
+  if(over)prompt('Let go of '+(weight-power)+' weight.',level===3?(helper?'Gold Duck saves one toy on later grabs. Five bears double your power.':'Collect the Gold Duck or double your power with five bears.'):'Tap a toy below to drop it. Tap again to put it back.')
+  else if(!valid)prompt('Keep at least one toy.','Tap a crossed-out toy to take it back.')
+  else prompt('That fits. Keep this haul?',(save?'Gold Duck catches the heaviest dropped toy that fits. ':'')+'You can change your mind until you bank.')
+ }else{
+  let text=['Every toy adds +1 power.','Two toys fit now.','You can lift a four-weight bear.','Gold Duck or five bears?','Grab a golden frog.','The gold cat weighs four.','Try for the gold bear.','One more chance to grow.','Catch the crystal whale!'][level]
+  let hint=['Use the claw to start growing.','Both cats together add two power.','Heavy toys still give one power.',helper?'The duck saves one extra dropped toy on future grabs.':'The duck fills your collection. Five bears give you five power.'][level]||(level===8?'The whale needs 19 power on its own.':'Scoop first. Decide what goes back if it’s too heavy.')
+  prompt((msg?msg+'  ':'')+text,hint)
+ }
+ buttons();draw();
+}
+function toggle(i){
+ if(active||mode!=='sort'||!items[i])return;
+ items[i].off=!items[i].off;render()
+}
+function bank(){
+ const a=pack();if(!a.valid)return
+ let kept=a.locked.slice();if(a.save)kept.push(a.save)
+ let rare=kept.find(o=>o.rare)
+ if(rare){gold++;jewels.push(rare.type);if(rare.type==='gold')ducky=true;if(rare.type==='whale')whale=true}
+ let prev=power;power+=kept.length;msg='+'+kept.length+(power>=10&&prev<10?' · New cabinet!':'')
+ window.dispatchEvent(new CustomEvent('scoop',{detail:{level,amount:kept.length,rare:!!rare,power}}))
+ level++;mode=level===levels.length?'done':'ready'
+ if(mode==='ready')items=tray(level);else best=Math.max(best,power);
+ render()
+}
+function operate(){
+ if(active||mode==='done')return
+ if(mode==='sort'){bank();return}
+ active=true;dropTime=performance.now();render()
+ delay(640,()=>{active=false;if(pack().valid)bank();else{mode='sort';render()}})
+}
+function restart(skip=false){
+ callbacks.forEach(clearTimeout);callbacks=[];active=false;liftReset()
+ mode='ready';level=skip?3:0;power=skip?5:1;gold=0;ducky=false;whale=false;jewels=[];msg='';items=tray(level);$('myLink').hidden=true;render()
+}
+function liftReset(){if(raf)cancelAnimationFrame(raf);raf=0}
+$('again').onclick=()=>restart();$('quick').onclick=()=>restart(true);$('repeat').onclick=()=>restart(true);
+$('operate').onclick=operate;
+$('crane').onclick=e=>{if(mode!=='sort'){operate();return}const box=cn.getBoundingClientRect();toggle(Math.round(((e.clientX-box.left)*720/box.width-360)/104+2.5))}
+$('label').textContent=replayTag?'Beat '+replayTag[1]+' power · '+replayTag[2]+' gold':helper?'Duck helper':'Display only';
+$('switch').href=helper?'#plain':'#rescue';$('switch').textContent=helper?'Play without the helper':'Try the duck helper'
+$('switch').onclick=e=>{e.preventDefault();location.hash=helper?'plain':'rescue'}
+window.addEventListener('hashchange',()=>location.reload())
+$('rules').textContent=helper?'Bank Gold Duck on the first full row to float your heaviest dropped toy once per later lift. It must fit on its own. The green FREE badge shows the rescue.':'Gold Duck counts for the collection only. Every lift uses the normal weight limit.'
+$('link').onclick=async()=>{const url=location.href.split(/[?#]/)[0]+(helper?'#rescue-':'#plain-')+power+'-'+gold;$('myLink').hidden=false;$('challengeLink').value=url;$('challengeLink').select();$('msg').textContent='Copy your selected link. Scores are self-reported.';try{await navigator.clipboard.writeText(url);$('msg').textContent='Challenge copied · same mode and trays.'}catch(e){}}
+window.addEventListener('keydown',e=>{if(e.altKey||e.ctrlKey||e.metaKey||e.target.matches('input'))return;
+ if(/^[1-6]$/.test(e.key))toggle(+e.key-1);
+ if(e.code==='Space'&&!e.target.matches('button,summary,a')&&!e.repeat){e.preventDefault();operate()}})
+restart();
+
+</script></body></html>
