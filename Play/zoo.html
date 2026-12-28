@@ -1,0 +1,888 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0a1a24">
+<title>Claw Machine Zoo</title>
+<style>
+  :root {
+    color-scheme: dark;
+    --ink: #ffedca;
+    --muted: #a2bdc5;
+    --mint: #8bffe5;
+    --edge: #2b5461;
+    font-family: system-ui, sans-serif;
+    background: #07151e;
+    color: var(--ink);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background:
+      radial-gradient(ellipse at 18% 5%, #18455380, transparent 42%),
+      radial-gradient(ellipse at 86% 72%, #59452250, transparent 40%),
+      #07151e;
+  }
+  button, a { -webkit-tap-highlight-color: transparent; }
+  :focus-visible { outline: 3px solid #8bffe5; outline-offset: 3px; }
+  .shell { width: min(852px, 100%); padding: 12px 14px 24px; margin: auto; }
+  .top {
+    margin: 0 0 11px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    min-height: 42px;
+    border-bottom: 1px solid #1d414e;
+  }
+  .back {
+    color: var(--muted);
+    align-content: center;
+    min-height: 44px;
+    text-decoration: none;
+    font-weight: 740;
+    font-size: .85rem;
+  }
+  .back:hover { color: var(--mint); }
+  #round { color: var(--mint); font-size: .8rem; font-weight: 750; }
+  .layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  .machine {
+    position: relative;
+    overflow: hidden;
+    min-width: 0;
+    padding: 7px;
+    border-radius: 23px;
+    border: 1px solid #ee7778;
+    background:
+      linear-gradient(96deg, #621428 1%, #f14c4c 3%, transparent 5% 95%, #ff6764 97%, #78172a 99%),
+      linear-gradient(#e63f45 0%, #702131 76%, #2f0d1e 96%);
+    box-shadow: 0 12px 26px #03050a80, inset 0 3px #ff98916e, inset 0 -3px #290a18;
+  }
+  .machine::after {
+    content: "";
+    position: absolute;
+    border-radius: inherit;
+    border: 1px solid #ffac7c5e;
+    pointer-events: none;
+    inset: 3px;
+  }
+  .marquee {
+    display: grid;
+    justify-items: center;
+    position: relative;
+    padding: 6px 4px 10px;
+    margin: 0;
+    background: linear-gradient(95deg, transparent, #ff823a52, transparent);
+    text-align: center;
+  }
+  .marquee::before, .marquee::after {
+    content: "";
+    position: absolute;
+    width: 5px;
+    height: 5px;
+    top: 45%;
+    border-radius: 100%;
+    background: #fff7bc;
+    box-shadow: 0 0 8px #ffdb72, 0 8px #ffab62, 0 -8px #ffab62;
+  }
+  .marquee::before { left: 7px; }
+  .marquee::after { right: 7px; }
+  h1 {
+    margin: 0;
+    font-size: clamp(1.55rem, 6.75vw, 2.66rem);
+    font-weight: 1000;
+    line-height: 1.08;
+    letter-spacing: -.055em;
+    color: #fff2c6;
+    text-shadow: 0 2px #802835, 0 3px #902a30, 0 0 12px #ff822859;
+  }
+  .glass {
+    overflow: hidden;
+    border-radius: 14px;
+    border: 2px solid #43bed5;
+    outline: 2px solid #251d2c;
+    background: #082432;
+    box-shadow: inset 0 0 15px #67eaff5e, 0 0 10px #2ddcfc42;
+  }
+  #board {
+    display: block;
+    width: 100%;
+    aspect-ratio: 400 / 438;
+    touch-action: none;
+    cursor: grab;
+    user-select: none;
+  }
+  #board:active { cursor: grabbing; }
+  .deck {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) max-content;
+    gap: 8px;
+    align-items: center;
+    padding: 7px 3px 3px;
+  }
+  #status {
+    margin: 0;
+    padding: 0 2px 0 5px;
+    color: #fff1d1;
+    font-size: clamp(.76rem, 2.85vw, .91rem);
+    font-weight: 740;
+    line-height: 1.25;
+  }
+  button {
+    min-height: 44px;
+    cursor: pointer;
+    border-radius: 10px;
+    color: inherit;
+    font: inherit;
+    font-size: .84rem;
+    font-weight: 800;
+  }
+  #action {
+    min-width: 104px;
+    padding: 0 11px;
+    background: linear-gradient(#fff086, #ffb757);
+    border: 1px solid #fff9c2;
+    box-shadow: 0 3px #642531, inset 0 -3px #d8833c90;
+    color: #4b1f27;
+  }
+  #action:active { translate: 0 2px; }
+  #action:disabled {
+    background: #502f39;
+    color: #f1c4bb;
+    border-color: #88555e;
+    box-shadow: none;
+    cursor: default;
+  }
+  .side { display: grid; gap: 10px; align-content: start; }
+  .home {
+    overflow: hidden;
+    border-radius: 17px;
+    border: 1px solid var(--edge);
+    background: #102c36;
+  }
+  .home-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 4px;
+    padding: 10px 11px 5px;
+  }
+  h2 { font-size: 1.05rem; margin: 0; letter-spacing: -.023em; }
+  #record {
+    font-size: .75rem;
+    font-weight: 760;
+    color: #ffda8a;
+    white-space: nowrap;
+  }
+  #pond-art { width: 100%; display: block; aspect-ratio: 300 / 114; }
+  .tool-row { display: flex; gap: 7px; }
+  .tool-row button {
+    flex: 1;
+    padding: 0 6px;
+    background: #142e3a;
+    border: 1px solid var(--edge);
+    color: #e2f3ef;
+  }
+  .tool-row button:hover { background: #204350; }
+  .controls { margin: 0; color: var(--muted); font-size: .84rem; line-height: 1.5; }
+  .controls strong { color: #eaf9f1; }
+  .visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  @media (min-width: 680px) {
+    .shell { padding: 20px 22px 30px; }
+    .layout { grid-template-columns: minmax(0, 478px) minmax(0, 285px); gap: 22px; justify-content: center; }
+    .top { margin-bottom: 17px; }
+    .marquee { padding: 9px 4px 14px; }
+    .side { padding-top: 5px; gap: 14px; }
+    .home-head { padding: 14px 13px 8px; }
+    .deck { padding-top: 10px; padding-bottom: 6px; }
+  }
+  @media (max-width: 360px) {
+    .shell { padding: 6px 9px 18px; }
+    .top { margin-bottom: 7px; }
+    .layout { gap: 9px; }
+    .side { gap: 8px; }
+  }
+</style>
+<meta name="robots" content="noindex,nofollow"></head>
+<body>
+<main class="shell">
+  <header class="top">
+    <a class="back" href="studio.html#zoo">← Play Shelf</a>
+    <span id="round"></span>
+  </header>
+  <div class="layout">
+    <section class="machine" aria-labelledby="title">
+      <div class="marquee"><h1 id="title">Claw Machine Zoo</h1></div>
+      <div class="glass">
+        <canvas id="board" width="400" height="438" tabindex="0" aria-label="Claw rescue playing field" aria-describedby="help">
+          Claw Machine Zoo requires a browser with Canvas support.
+        </canvas>
+      </div>
+      <div class="deck">
+        <p id="status" role="status"></p>
+        <button id="action" type="button">Drop claw</button>
+      </div>
+    </section>
+    <aside class="side" aria-labelledby="home-title">
+      <section class="home">
+        <div class="home-head">
+          <h2 id="home-title">Duck pond</h2>
+          <span id="record">Best rescue 0 / 3</span>
+        </div>
+        <canvas id="pond-art" width="300" height="114" aria-hidden="true"></canvas>
+        <ul id="pond" class="visually-hidden" aria-label="Rescued ducks"></ul>
+      </section>
+      <div class="tool-row">
+        <button id="retry" type="button">Retry rescue</button>
+        <button id="next" type="button">Next rescue</button>
+      </div>
+      <p id="help" class="controls"><strong>Drag over Mama and let go to grip.</strong> Sweep past the ducklings, steer clear of the bumpers, then lead the family to HOME. Arrow keys move the claw. Space drops it.</p>
+    </aside>
+  </div>
+</main>
+<script>
+(() => {
+  "use strict";
+
+  const width = 400;
+  const height = 438;
+  const levels = [
+    { name: "First Flight", start: [95, 153], mama: [84, 230], chicks: [[84, 335], [235, 337], [320, 143]],
+      bumpers: [[157, 189, 87, 106]], home: [314, 386] },
+    { name: "Double Bump", start: [306, 145], mama: [311, 207], chicks: [[325, 325], [161, 357], [143, 109]],
+      bumpers: [[172, 170, 80, 101], [59, 231, 67, 77]], home: [71, 384] },
+    { name: "The Squeeze", start: [81, 135], mama: [81, 194], chicks: [[72, 327], [214, 286], [331, 176]],
+      bumpers: [[133, 144, 111, 93], [265, 256, 69, 62]], home: [323, 386] }
+  ];
+  const canvas = document.getElementById("board");
+  const pondCanvas = document.getElementById("pond-art");
+  const action = document.getElementById("action");
+  const status = document.getElementById("status");
+  const round = document.getElementById("round");
+  const record = document.getElementById("record");
+  const pond = document.getElementById("pond");
+  const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+  const strokes = new Map();
+  const records = levels.map(() => null);
+  const keys = new Set();
+  const directions = {
+    ArrowLeft: [-1, 0],
+    ArrowRight: [1, 0],
+    ArrowUp: [0, -1],
+    ArrowDown: [0, 1]
+  };
+  let levelIndex = 0;
+  let level, claw, target, desiredDrop, chicks, trail, phase, elapsed, age, particles, activePointer;
+  let blocked, tailCaught;
+  let last = 0;
+
+  const clamp = (value, low, high) => Math.max(low, Math.min(high, value));
+  const point = ([x, y]) => ({ x, y });
+  const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+
+  function setup() {
+    level = levels[levelIndex];
+    claw = point(level.start);
+    target = { ...claw };
+    desiredDrop = false;
+    chicks = level.chicks.map((position, index) => ({
+      ...point(position), nest: point(position), variant: index, cooldown: 0
+    }));
+    trail = [];
+    phase = "aim";
+    elapsed = age = 0;
+    blocked = tailCaught = false;
+    particles = [];
+    activePointer = null;
+    keys.clear();
+    round.textContent = `${levelIndex + 1} of ${levels.length} · ${level.name}`;
+    updateStatus("Grip Mama, then scoop up her ducklings.");
+    action.textContent = "Drop claw";
+    action.disabled = false;
+    drawPond();
+  }
+
+  function updateStatus(message) {
+    if (status.textContent !== message) status.textContent = message;
+  }
+
+  function tailMessage() {
+    const total = trail.length;
+    return total === 1 ? "1 duckling aboard." : `${total} ducklings aboard.`;
+  }
+
+  function bump(x, y, radius) {
+    return level.bumpers.some(([left, top, w, h]) =>
+      Math.hypot(
+        x - clamp(x, left + 6, left + w - 6),
+        y - clamp(y, top + 6, top + h - 6)
+      ) < radius + 6);
+  }
+
+  function spark(x, y, colors, total) {
+    for (let i = 0; i < total; i++) {
+      const angle = i * 2.39996;
+      const speed = 31 + ((i * 29) % 63);
+      particles.push({ x, y, dx: Math.cos(angle) * speed, dy: Math.sin(angle) * speed - 24,
+        life: .46 + (i % 5) * .087, color: colors[i % colors.length] });
+    }
+  }
+
+  function deliver() {
+    phase = "won";
+    elapsed = 0;
+    keys.clear();
+    const count = trail.length;
+    const previous = records[levelIndex];
+    const beatRecord = count > Math.max(0, ...records.map(result => result?.length ?? 0));
+    if (!previous || previous.length < count) records[levelIndex] = trail.map(duck => duck.variant);
+    action.textContent = "Play again";
+    action.disabled = false;
+    updateStatus(count === 0 ? "Mama is home! Try again for her ducklings."
+      : `${count} duckling${count === 1 ? "" : "s"} home! ${beatRecord ? "New best!" : "Family reunited!"}`);
+    spark(...level.home, ["#ffed88", "#68ffd5", "#ff7185", "#fff6dc"], 32);
+    drawPond();
+  }
+
+  function drop() {
+    if (phase === "won") {
+      setup();
+      return;
+    }
+    if (phase !== "aim") return;
+    phase = "dropping";
+    elapsed = 0;
+    desiredDrop = false;
+    action.disabled = true;
+    action.textContent = "Gripping…";
+  }
+
+  function update(dt) {
+    age += dt;
+    elapsed += dt;
+    for (const duck of chicks) duck.cooldown = Math.max(0, duck.cooldown - dt);
+    for (const particle of particles) {
+      particle.x += particle.dx * dt;
+      particle.y += particle.dy * dt;
+      particle.dy += 130 * dt;
+      particle.life -= dt;
+    }
+    particles = particles.filter(particle => particle.life > 0);
+
+    if (phase === "dropping") {
+      if (elapsed < .27) return;
+      if (distance(claw, point(level.mama)) <= 25) {
+        claw = point(level.mama);
+        target = { ...claw };
+        phase = "carry";
+        updateStatus("Mama is up! Sweep past a duckling.");
+        action.textContent = "Carrying";
+        spark(claw.x, claw.y - 10, ["#fff2a4", "#fffadf"], 10);
+      } else {
+        phase = "aim";
+        updateStatus("Slide over Mama and drop again.");
+        action.textContent = "Drop claw";
+        action.disabled = false;
+      }
+      return;
+    }
+    if (phase === "won") return;
+
+    const steering = [...keys].reduce((vector, key) => {
+      vector.x += directions[key][0];
+      vector.y += directions[key][1];
+      return vector;
+    }, { x: 0, y: 0 });
+    if (steering.x || steering.y) {
+      const scale = 164 * dt / Math.hypot(steering.x, steering.y);
+      target = { x: claw.x + steering.x * scale, y: claw.y + steering.y * scale };
+    }
+    target.x = clamp(target.x, 31, width - 31);
+    target.y = clamp(target.y, 86, height - 30);
+    const travel = distance(claw, target);
+    let touchedBumper = false;
+    if (travel > .12) {
+      const fraction = Math.min(1, 355 * dt / travel);
+      const next = { x: claw.x + (target.x - claw.x) * fraction,
+        y: claw.y + (target.y - claw.y) * fraction };
+      if (phase === "carry") {
+        if (!bump(next.x, claw.y, 14)) claw.x = next.x;
+        else touchedBumper = true;
+        if (!bump(claw.x, next.y, 14)) claw.y = next.y;
+        else touchedBumper = true;
+      } else {
+        claw = next;
+      }
+    }
+    if (touchedBumper && !blocked) updateStatus("Steer around the bumper.");
+    blocked = touchedBumper;
+    if (phase === "aim" && desiredDrop && distance(claw, target) < 1) drop();
+    if (phase !== "carry") return;
+
+    let leader = claw;
+    let clipped = false;
+    trail.forEach((duck, index) => {
+      const rest = index === 0 ? 31 : 24;
+      const dx = leader.x - duck.x;
+      const dy = leader.y + 4 - duck.y;
+      const gap = Math.hypot(dx, dy) || 1;
+      const response = 1 - Math.exp(-15 * dt);
+      duck.x += (dx / gap) * (gap - rest) * response;
+      duck.y += (dy / gap) * (gap - rest) * response;
+      duck.x = clamp(duck.x, 16, width - 16);
+      duck.y = clamp(duck.y, 71, height - 19);
+      leader = duck;
+      if (bump(duck.x, duck.y, 9)) clipped = true;
+    });
+    if (clipped && !tailCaught) {
+      const lost = trail.pop();
+      spark(lost.x, lost.y, ["#ffd569", "#ff786d"], 9);
+      lost.fellFrom = { x: lost.x, y: lost.y };
+      lost.x = lost.nest.x;
+      lost.y = lost.nest.y;
+      lost.cooldown = .85;
+      updateStatus("A bumper shook one loose. Loop back or head home!");
+    }
+    tailCaught = clipped;
+
+    for (const duck of chicks) {
+      if (trail.includes(duck) || duck.cooldown > 0 || distance(duck, claw) > 30) continue;
+      const end = trail.at(-1) ?? claw;
+      if (end !== claw) {
+        duck.x = end.x + clamp(end.x - claw.x, -23, 23);
+        duck.y = end.y + 8;
+      }
+      trail.push(duck);
+      spark(duck.x, duck.y, ["#fff4af", "#ffcd60"], 10);
+      updateStatus(tailMessage());
+    }
+    if (distance(claw, point(level.home)) < 26) deliver();
+  }
+
+  function layoutCanvas(element, logicalWidth, logicalHeight) {
+    const pixelWidth = Math.max(1, Math.round(element.clientWidth * Math.min(2, devicePixelRatio || 1)));
+    const pixelHeight = Math.max(1, Math.round(element.clientHeight * Math.min(2, devicePixelRatio || 1)));
+    if (element.width !== pixelWidth || element.height !== pixelHeight) {
+      element.width = pixelWidth;
+      element.height = pixelHeight;
+    }
+    const context = element.getContext("2d");
+    context.setTransform(pixelWidth / logicalWidth, 0, 0, pixelHeight / logicalHeight, 0, 0);
+    return context;
+  }
+
+  function ramp(ctx, x1, y1, x2, y2, colors) {
+    const gradient = ctx.createLinearGradient(x1, y1, x2, y2);
+    colors.forEach((color, i) => gradient.addColorStop(i / (colors.length - 1), color));
+    return gradient;
+  }
+
+  function glow(ctx, x, y, radius, color) {
+    const gradient = ctx.createRadialGradient(x, y, 0, x, y, radius);
+    gradient.addColorStop(0, color);
+    gradient.addColorStop(1, "transparent");
+    ctx.fillStyle = gradient;
+    ctx.fillRect(x - radius, y - radius, radius * 2, radius * 2);
+  }
+
+  function box(ctx, x, y, w, h, radius, fill, line, lineWidth = 1) {
+    ctx.beginPath();
+    ctx.roundRect(x, y, w, h, radius);
+    if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+    if (line) { ctx.strokeStyle = line; ctx.lineWidth = lineWidth; ctx.stroke(); }
+  }
+
+  function oval(ctx, x, y, rx, ry, fill, rotation = 0) {
+    ctx.fillStyle = fill;
+    ctx.beginPath();
+    ctx.ellipse(x, y, rx, ry, rotation, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  function form(ctx, shape, fill, line, lineWidth = 1) {
+    if (!strokes.has(shape)) strokes.set(shape, new Path2D(shape));
+    const path = strokes.get(shape);
+    if (fill) { ctx.fillStyle = fill; ctx.fill(path); }
+    if (line) { ctx.strokeStyle = line; ctx.lineWidth = lineWidth; ctx.stroke(path); }
+    return path;
+  }
+
+  function lettering(ctx, value, x, y, px, color, bold = 800) {
+    ctx.font = `${bold} ${px}px system-ui, sans-serif`;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillStyle = color;
+    ctx.fillText(value, x, y);
+  }
+
+  const bodyShape = "M-24 3Q-28-4-15-13Q-6-17 9-6Q24-7 32-14Q38-13 31-3Q29 17 12 21Q-13 27-24 14Z";
+  const faceShape = "M-28-21Q-27-36-12-37Q1-38 9-25Q15-13 9-7Q2 2-14-1Q-31-3-28-21Z";
+  const wingShape = "M1-3Q13-8 22 1Q29 9 19 15Q10 19 1 13Q-6 7 1-3Z";
+  const fleece = Array.from({ length: 114 }, (_, i) => ({
+    x: (i * 23.598 % 67) - 31, y: (i * 13.613 % 62) - 37,
+    light: i % 4 < 2, radius: .35 + (i % 5) * .13
+  }));
+  const palettes = [
+    ["#fff5ab", "#ffd44f", "#ec9c29"],
+    ["#ffefcb", "#ffd079", "#e99544"],
+    ["#fff5d2", "#ffe283", "#eeb248"]
+  ];
+
+  function duck(ctx, x, y, scale, variant, mama, smile, flip = false) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(scale * (flip ? -1 : 1), scale);
+    const yarn = palettes[variant % palettes.length];
+    const fabric = ramp(ctx, -15, -31, 15, 24, yarn);
+    const foot = ramp(ctx, 0, 13, 8, 30, ["#ffb264", "#ed7637", "#a64221"]);
+    ctx.lineJoin = "round";
+    oval(ctx, -13, 22, 8, 5, foot, -.25);
+    oval(ctx, 11, 24, 9, 5, foot, .15);
+    const body = form(ctx, bodyShape, fabric, "#ae691f", 1.4);
+    const face = form(ctx, faceShape, ramp(ctx, -22, -36, 4, 1, yarn), "#ba7a2b", 1.15);
+    ctx.save();
+    const clipping = new Path2D(body);
+    clipping.addPath(face);
+    ctx.clip(clipping);
+    for (const fleck of fleece) {
+      oval(ctx, fleck.x, fleck.y, fleck.radius * 1.3, fleck.radius,
+        fleck.light ? "#ffffd667" : "#98551c3e", -.5);
+    }
+    ctx.restore();
+    form(ctx, wingShape, ramp(ctx, 4, -4, 14, 17, yarn), "#c48736", 1.15);
+    ctx.setLineDash([1.5, 1.8]);
+    form(ctx, "M3 13Q14 19 23 9M-21-32Q-25-28-25-23", null, "#fff6b5", .78);
+    ctx.setLineDash([]);
+
+    form(ctx, "M-29-16Q-41-20-38-12Q-34-5-20-8Q-11-11-20-14Z",
+      "#c05a2b", "#a94527", .8);
+    form(ctx, "M-34-19Q-31-22-26-18Q-20-14-17-13Q-24-9-34-13Q-39-15-34-19Z",
+      ramp(ctx, -26, -20, -28, -11, ["#ffcf77", "#ff9144", "#df6030"]), "#e48435", .8);
+    oval(ctx, -12, -10, 4.8, 3.3, "#ee797591", -.15);
+    ctx.lineCap = "round";
+    if (smile) {
+      form(ctx, "M-23-23Q-19-28-16-22", null, "#49321f", 2);
+    } else {
+      oval(ctx, -19, -23.5, 2.35, 3.5, "#37281c");
+      oval(ctx, -19.7, -24.8, .9, .95, "#fffce4");
+    }
+    if (mama) {
+      form(ctx, "M-5-36Q0-48 5-42Q10-39 7-34Q15-38 17-31Q17-26 6-29Q2-27-2-33Z",
+        ramp(ctx, 2, -46, 8, -27, ["#ffb0ad", "#f16472", "#b33058"]), "#9e314a", 1.25);
+      oval(ctx, 6, -34, 2.8, 3.7, "#ee7389", -.35);
+    } else {
+      form(ctx, "M-14-36Q-11-43-7-39Q-3-39-4-35", yarn[0], "#d29847", .7);
+    }
+    ctx.restore();
+  }
+
+  function clawArt(ctx, x, y, close) {
+    const head = y - 56;
+    box(ctx, x - 25, 17, 50, 15, 5, ramp(ctx, 0, 17, 0, 32,
+      ["#719bad", "#152a3a", "#a9c7d1", "#304452"]), "#a0c4c7");
+    box(ctx, x - 11, 26, 22, 9, 3, "#9a273d", "#ff8f86");
+    ctx.beginPath();
+    ctx.moveTo(x, 34);
+    for (let cable = 36; cable < head + 3; cable += 2) {
+      ctx.lineTo(x + Math.sin(cable * 1.7) * 1.9, cable);
+    }
+    ctx.strokeStyle = "#101a25";
+    ctx.lineWidth = 7;
+    ctx.stroke();
+    ctx.strokeStyle = "#70a2aa";
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.save();
+    ctx.translate(x, head);
+    box(ctx, -19, -7, 38, 18, 5, ramp(ctx, 0, -7, 0, 12,
+      ["#ffaca0", "#ef4e5b", "#9e1a31", "#592236"]), "#f47f79");
+    box(ctx, -6, 7, 12, 11, 3, ramp(ctx, -6, 0, 6, 0,
+      ["#243743", "#f6fff6", "#91b5c5", "#192834"]), "#9fa5aa");
+    oval(ctx, -12, -2, 1.6, 1.6, "#fff3d2");
+    oval(ctx, 12, -2, 1.6, 1.6, "#fff3d2");
+    for (const sign of [-1, 1]) {
+      ctx.save();
+      ctx.scale(sign, 1);
+      ctx.translate(14, 6);
+      ctx.rotate(close ? .18 : -.19);
+      const arm = "M-4-3Q9-2 15 9Q18 14 12 21L5 28Q2 30 0 27L7 16Q9 12 5 8L-5 4Z";
+      form(ctx, arm, ramp(ctx, -5, -5, 20, 22,
+        ["#203e55", "#edfffa", "#83b3c5", "#25485f", "#f4c68d"]), "#94bbcb", .9);
+      form(ctx, "M0 1Q11 3 14 12Q15 17 8 22", null, "#edfff4ac", 1.1);
+      oval(ctx, -.7, .9, 3, 3, "#36526c");
+      oval(ctx, -1, .2, 1.25, 1.2, "#d5e5df");
+      ctx.restore();
+    }
+    ctx.restore();
+  }
+
+  function cabinet(ctx) {
+    ctx.fillStyle = ramp(ctx, 0, 0, 0, height, ["#091e30", "#10394d", "#0b2a41"]);
+    ctx.fillRect(0, 0, width, height);
+    glow(ctx, 178, 365, 278, "#1575a657");
+    glow(ctx, 65, 8, 192, "#14bafa48");
+    glow(ctx, 379, 420, 163, "#27ebf14a");
+    ctx.save();
+    form(ctx, "M0 69H400M5 373H395M19 76L3 413M381 77L397 413", null, "#2c759466", 1.2);
+    for (let x = 20; x < width; x += 24) {
+      for (let y = 82; y < height; y += 23) oval(ctx, x, y, .65, .65, "#72d4cd45");
+    }
+    for (const x of [4, 393]) {
+      box(ctx, x, 53, 3, 353, 1.5, "#3acbe48f");
+      box(ctx, x + 4, 59, 2, 341, 1, "#8fffea37");
+    }
+    form(ctx, "M9 98L99 6H153L5 167Z M394 206L320 289L394 170Z", "#94ebfa0a");
+    box(ctx, 9, 8, 382, 28, 8, ramp(ctx, 0, 8, 0, 36, ["#6c9cab", "#20394d", "#101e2e"]), "#1a4e68");
+    box(ctx, 12, 12, 376, 3, 1.5, "#79dcec96");
+    box(ctx, 16, 22, 368, 4, 1.5, "#071823");
+    ctx.restore();
+  }
+
+  function bumperArt(ctx, [x, y, w, h]) {
+    box(ctx, x + 1, y + 7, w, h, 12, "#06152198");
+    box(ctx, x, y, w, h, 11, ramp(ctx, 0, y, 0, y + h,
+      ["#ffa260", "#b7503f", "#703747"]), "#ffab6f", 1.3);
+    box(ctx, x + 5, y + 6, w - 10, h - 12, 7, "#422936", "#5e3442", 2);
+    ctx.save();
+    ctx.beginPath();
+    ctx.roundRect(x + 7, y + 8, w - 14, h - 16, 5);
+    ctx.clip();
+    for (let diagonal = -h; diagonal < w; diagonal += 17) {
+      ctx.strokeStyle = "#db814f42";
+      ctx.lineWidth = 7;
+      ctx.beginPath();
+      ctx.moveTo(x + diagonal, y + h);
+      ctx.lineTo(x + diagonal + h, y);
+      ctx.stroke();
+    }
+    ctx.restore();
+    box(ctx, x + 9, y + h / 2 - 11, w - 18, 22, 4, "#482b35", "#b56a55");
+    lettering(ctx, "BUMPER", x + w / 2, y + h / 2, 9.5, "#ffd199");
+    for (const bx of [x + 8, x + w - 8]) {
+      for (const by of [y + 7, y + h - 7]) {
+        oval(ctx, bx, by, 2.1, 2.1, "#ffc18e");
+      }
+    }
+  }
+
+  function chuteArt(ctx) {
+    const [x, y] = level.home;
+    glow(ctx, x, y, 80, "#53faad61");
+    box(ctx, x - 42, y - 29, 84, 59, 15, "#092b36", "#70f9ca", 2);
+    box(ctx, x - 36, y - 24, 72, 49, 10, ramp(ctx, 0, y - 26, 0, y + 25,
+      ["#091823", "#0f3343", "#157a6d"]), "#469b94");
+    ctx.save();
+    ctx.translate(x, y);
+    form(ctx, "M-12-15L0-8 12-15M-12-8L0-1 12-8", null, "#a1ffe0", 2.3);
+    lettering(ctx, "HOME", 0, 12, 13, "#dcffdb");
+    ctx.restore();
+  }
+
+  function drawBoard() {
+    const ctx = layoutCanvas(canvas, width, height);
+    cabinet(ctx);
+    chuteArt(ctx);
+    level.bumpers.forEach(bumper => bumperArt(ctx, bumper));
+    const [mx, my] = level.mama;
+    if (phase === "aim" || phase === "dropping") {
+      const pulse = reducedMotion.matches ? .6 : .6 + Math.sin(age * 4) * .16;
+      glow(ctx, mx, my, 62, "#f6cb6760");
+      ctx.beginPath();
+      ctx.ellipse(mx, my, 36, 30, 0, 0, Math.PI * 2);
+      ctx.strokeStyle = `rgba(255, 228, 144, ${pulse})`;
+      ctx.lineWidth = 1.8;
+      ctx.setLineDash([4, 4]);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      lettering(ctx, "MAMA", mx, my + 36, 10, "#fff0bc");
+      duck(ctx, mx, my + 2, .8, 0, true, false);
+    }
+    for (const chick of chicks) {
+      if (trail.includes(chick)) continue;
+      const returning = chick.cooldown > 0 && chick.fellFrom && !reducedMotion.matches;
+      const returnProgress = returning ? 1 - chick.cooldown / .85 : 1;
+      const drift = 1 - returnProgress;
+      const x = returning ? chick.x + (chick.fellFrom.x - chick.x) * drift : chick.x;
+      const y = returning ? chick.y + (chick.fellFrom.y - chick.y) * drift
+        + Math.sin(returnProgress * Math.PI) * 18 : chick.y;
+      const lift = reducedMotion.matches ? 0 : Math.sin(age * 3.7 + chick.variant * 2) * 1.8;
+      oval(ctx, x, y + 9, 19, 6, "#0517288c");
+      oval(ctx, x, y + 8, 19, 4, "#33646670");
+      duck(ctx, x, y + lift, .5, chick.variant, false, false);
+    }
+    if (phase === "carry") {
+      let lead = claw;
+      for (const doll of trail) {
+        ctx.beginPath();
+        ctx.moveTo(lead.x, lead.y);
+        ctx.lineTo(doll.x, doll.y);
+        ctx.lineWidth = 3.4;
+        ctx.strokeStyle = "#fbc05b";
+        ctx.stroke();
+        lead = doll;
+      }
+      for (let i = trail.length - 1; i >= 0; i--) {
+        const doll = trail[i];
+        const head = i === 0 ? claw : trail[i - 1];
+        duck(ctx, doll.x, doll.y, .48, doll.variant, false, true, head.x > doll.x);
+      }
+      duck(ctx, claw.x, claw.y, .86, 0, true, true, trail[0]?.x < claw.x);
+    }
+    if (phase === "won" && elapsed < .7 && !reducedMotion.matches) {
+      const [homeX, homeY] = level.home;
+      [claw, ...trail].forEach((doll, i) => {
+        const dropProgress = clamp((elapsed - i * .09) / .37, 0, 1);
+        if (dropProgress === 1) return;
+        const slide = dropProgress * dropProgress;
+        duck(ctx, doll.x + (homeX - doll.x) * dropProgress,
+          doll.y + (homeY + 19 - doll.y) * slide,
+          (i === 0 ? .86 : .48) * (1 - slide), doll.variant ?? 0, i === 0, true);
+      });
+    }
+    const swing = phase === "dropping" ? Math.sin(Math.min(1, elapsed / .27) * Math.PI) * 24 : 0;
+    const retract = phase === "won" && !reducedMotion.matches ? Math.min(elapsed * 130, 85) : 0;
+    clawArt(ctx, claw.x, claw.y + swing - retract - (phase === "aim" ? 4 : 0),
+      phase === "carry" || phase === "dropping");
+    for (const particle of particles) {
+      if (reducedMotion.matches) break;
+      ctx.save();
+      ctx.globalAlpha = Math.min(1, particle.life * 3);
+      ctx.translate(particle.x, particle.y);
+      ctx.rotate(particle.x * .085);
+      ctx.fillStyle = particle.color;
+      ctx.fillRect(-2, -2, 4, 4);
+      ctx.restore();
+    }
+    if (phase === "won" && (elapsed >= .7 || reducedMotion.matches)) {
+      const count = trail.length;
+      box(ctx, 58, 162, 284, 91, 14, "#0e3445f0", "#7df2bf", 1.4);
+      lettering(ctx, count === 3 ? "Whole family home!" : "Safe at the pond!", 200, 192, 24, "#fff2b9", 900);
+      lettering(ctx, `${count} / 3 ducklings rescued`, 200, 222, 14, "#b8f4e2");
+    }
+  }
+
+  function drawPond() {
+    const ctx = layoutCanvas(pondCanvas, 300, 114);
+    ctx.fillStyle = ramp(ctx, 0, 0, 0, 114, ["#112c36", "#1b514b", "#0c2d38"]);
+    ctx.fillRect(0, 0, 300, 114);
+    form(ctx, "M-8 43Q24 20 84 34Q115 44 150 30Q218 6 301 43V120H-8Z", "#397761");
+    form(ctx, "M-3 73Q35 45 76 55Q129 70 180 46Q237 27 303 53V116H-3Z",
+      ramp(ctx, 0, 39, 0, 113, ["#50ac94", "#2f7e80", "#1a526b"]), "#63bba396");
+    for (let i = 0; i < 13; i++) {
+      const x = i * 59 % 296;
+      const y = 62 + (i * 11) % 46;
+      oval(ctx, x, y, 6 + (i % 4) * 3, 1.15, "#95ddd589");
+    }
+    for (const [x, y] of [[12, 94], [289, 76], [273, 102], [30, 56]]) {
+      oval(ctx, x, y, 11, 4.7, "#275b45", -.2);
+      oval(ctx, x, y - 1.5, 10, 3.8, "#6eb263", -.2);
+      ctx.save();
+      ctx.translate(x, y - 1);
+      form(ctx, "M0 0L8-4 8 1Z", "#255b51");
+      ctx.restore();
+    }
+    const residents = records.flatMap((ducks, i) => ducks
+      ? [{ variant: i, mama: true }, ...ducks.map(variant => ({ variant, mama: false }))]
+      : []);
+    if (residents.length === 0) {
+      lettering(ctx, "Waiting for the first family", 150, 78, 12, "#eefbe1", 680);
+    } else {
+      residents.forEach((resident, i) => {
+        const x = 33 + i % 6 * 46;
+        const y = 52 + (i >= 6 ? 41 : 0) + (i % 2) * 9;
+        oval(ctx, x, y + 10, 14, 3.6, "#c1eada89");
+        duck(ctx, x, y, resident.mama ? .56 : .41, resident.variant, resident.mama, true, i % 2 === 1);
+      });
+    }
+  }
+
+  function syncPondList() {
+    const nextResidents = [];
+    for (const ducks of records) {
+      if (!ducks) continue;
+      for (const name of ["Mama duck", ...ducks.map(() => "Duckling")]) {
+        const item = document.createElement("li");
+        item.className = "resident";
+        item.textContent = name;
+        nextResidents.push(item);
+      }
+    }
+    pond.replaceChildren(...nextResidents);
+    record.textContent = `Best rescue ${Math.max(0, ...records.map(ducks => ducks?.length ?? 0))} / 3`;
+  }
+
+  function inputPoint(event) {
+    const bounds = canvas.getBoundingClientRect();
+    return {
+      x: (event.clientX - bounds.left) * width / bounds.width,
+      y: (event.clientY - bounds.top) * height / bounds.height
+    };
+  }
+
+  canvas.addEventListener("pointerdown", event => {
+    if (!event.isPrimary || event.button !== 0 || phase === "won" || phase === "dropping") return;
+    canvas.focus({ preventScroll: true });
+    canvas.setPointerCapture(event.pointerId);
+    activePointer = event.pointerId;
+    desiredDrop = false;
+    target = inputPoint(event);
+  });
+  canvas.addEventListener("pointermove", event => {
+    if (event.pointerId !== activePointer || phase === "dropping" || phase === "won") return;
+    target = inputPoint(event);
+  });
+  canvas.addEventListener("pointerup", event => {
+    if (event.pointerId !== activePointer) return;
+    activePointer = null;
+    desiredDrop = phase === "aim" && distance(target, point(level.mama)) < 28;
+  });
+  canvas.addEventListener("lostpointercapture", () => { activePointer = null; });
+  canvas.addEventListener("pointercancel", () => { activePointer = null; });
+
+  window.addEventListener("keydown", event => {
+    if (event.target.closest("button, a") || event.metaKey || event.ctrlKey || event.altKey) return;
+    if (Object.hasOwn(directions, event.key)) {
+      event.preventDefault();
+      desiredDrop = false;
+      keys.add(event.key);
+    } else if (event.code === "Space" && !event.repeat) {
+      event.preventDefault();
+      drop();
+    }
+  });
+  window.addEventListener("keyup", event => keys.delete(event.key));
+  window.addEventListener("blur", () => keys.clear());
+  action.addEventListener("click", drop);
+  document.getElementById("retry").addEventListener("click", setup);
+  document.getElementById("next").addEventListener("click", () => {
+    levelIndex = (levelIndex + 1) % levels.length;
+    setup();
+  });
+  new ResizeObserver(drawPond).observe(pondCanvas);
+  setup();
+  syncPondList();
+  function frame(now) {
+    const dt = last ? Math.min(.042, (now - last) / 1000) : 0;
+    last = now;
+    const slices = Math.max(1, Math.ceil(dt / .011));
+    const previous = phase;
+    for (let i = 0; i < slices; i++) update(dt / slices);
+    if (previous !== "won" && phase === "won") syncPondList();
+    drawBoard();
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
