@@ -359,6 +359,7 @@ function deckStudy(g){
  const test=g.deckTest
  if(blind||!test)return ''
  return `<section id="deck-trial" class="deck-trial">
+ <a class="small-link f40raceLink" href="#charts/switch">${ic("play")}Compare the two drivers ${ic("next")}</a>
  <div class="deck-head"><div><span class="overline">Browser simulation · Stadium</span>
  <h3>Does handing down the ride-on save time?</h3></div>
  <label>Drive route <select id="deck-path">${test.paths.map((q,i)=>`<option value="${i}">${esc(q.name)}</option>`).join('')}</select></label></div>
@@ -416,7 +417,7 @@ function detail(g,tab='game'){
  d.className='ideaWin'
  d.innerHTML=`<div data-sheet="${g.id}">
  <div class="detailTop"><img class="poster" alt="" src="${g.art}">
- <div class="intro"><div class="byline">${grade(g)}${!blind&&g.status==='Hold'?'<span class="overline" style="color:var(--red)">On hold</span>':''}<span class="overline">${esc(g.genre)}</span>${g.hot?'<span class="hotmark">'+ic('chart')+'Rising reference</span>':''}</div>
+ <div class="intro"><div class="byline">${grade(g)}${reviewAnchor(g)}${!blind&&g.status==='Hold'?'<span class="overline" style="color:var(--red)">On hold</span>':''}<span class="overline">${esc(g.genre)}</span>${g.hot?'<span class="hotmark">'+ic('chart')+'Rising reference</span>':''}</div>
  <h2>${esc(g.title)}</h2><p>${esc(g.hook)}</p>
  <div class="group">${g.demo?'<button class="btn lime" data-play="'+g.id+'">'+ic('play')+'Play test</button>':''}${action(g,'save')}${action(g,'compare')}<button class="round" title="${priv?'Copy title':'Share this idea'}" aria-label="Share this idea" data-share-one="${g.id}">${ic('share')}</button></div></div>
  <button class="round closeSheet" data-close aria-label="Close">${ic('x')}</button></div>
@@ -611,6 +612,7 @@ function showChecks(place){
    <div class="reading-line"><div><span class="overline">${pairFlag[row.growthClass]} · Global · UTC</span><h2>${esc(row.name)}</h2></div>
    ${official(gameLink(row.place),'Roblox game','btn soft')}</div>
    <div class="pair-band">${detail}</div>
+   ${DATA.forward?.labels[row.place]?`<a class="small-link" href="#charts/follow/${row.place}">${ic("chart")} See the next day</a>`:""}
    <div class="reading-line"><p>Up-and-Coming rank on 28 Dec <b>#${row.amRank} → #${row.ranks['up-and-coming']}</b></p><div class="group">${labels}</div></div>
  </section>
  <details class="peer pair-method"><summary>How the two checks work ${ic('more')}</summary>
@@ -635,6 +637,486 @@ function showChecks(place){
  document.querySelectorAll('.pairs-pick [data-group]').forEach(b=>b.onclick=()=>{pairKind=b.dataset.group;document.querySelectorAll('.pairs-pick [data-group]').forEach(s=>s.setAttribute('aria-pressed',String(s===b)));table()})
  table()
 }
+function switchLead(){
+ if(!DATA.screen?.mowing||!index.has('r162'))return ''
+ return `<a class="s40chart f40study" href="#charts/switch"><span class="s40chip mint">${ic('play')} Mow With Your Clones!</span><strong>When did taking over save time?</strong><span>Watch 12 matchups ${ic('next')}</span></a>`
+}
+function reviewAnchor(g){
+ if(blind)return ''
+ const r=DATA.screen?.trial?.ranks.find(v=>v.id===g.id)
+ if(!r)return ''
+ return `<a href="#charts/decide/${g.id}" class="s40recheck">${ic('chart')} Follow-up · ${r.grades[0]}${r.scores[0]} / ${r.grades[1]}${r.scores[1]} ${ic('next')}</a>`
+}
+function railCheck(train){
+ const labels={S:'Summit',L:'Lake',LS:'Either'}
+ const set=train.gallery
+ const codes=['LS','SS','LL']
+ const boxes=codes.map((code,i)=>`<div class="st40chartbox"><b>${['One pair for each','Both for Summit','Both for Lake'][i]}</b><div class="st40train">
+ <span>Lake ↓</span><span>0</span><span>1</span><span>2</span>${[0,1,2].map(l=>`<span>${l}</span>`+set.filter(j=>j[1]===code&&j[2]===l).map(([n,,lake,summit,first,x,y])=>`<a data-job="${n}" data-top="${first}" href="#try/e141/trip-${n}" aria-label="Play charter ${n+1}. ${lake} pairs waiting at Lake and ${summit} at Summit. ${labels[first]} first.">${labels[first]}<small>${x} / ${y}</small></a>`).join('')).join('')}</div></div>`).join('')
+ return `<div data-board="train">
+  <div class="overline">27 passenger lists · Two seats per coach</div>
+  <h3>Four departures make the queue matter</h3>
+  <p>With everyone heading to the same station, go there first on all 18 trips. With a split group, five routes tie and only four reward reading the queues. One trick could solve the whole railway.</p>
+  <div class="s40links"><a class="small-link" href="#try/e141/trip-12">${ic('play')} Play the lake transfer</a><a class="small-link" href="#try/e141/trip-10">${ic('play')} Reverse the queues</a><a class="small-link" href="#try/e141/guided">${ic('play')} Watch the route choices</a></div>
+  <p class="s40fn">Pick any tile to drive. Across is the number of pairs waiting at Summit. Down is the queue at Lake. Tiles show the best first stop and pairs delivered going Lake first / Summit first. Fewer stops win ties.</p>
+  <div class="st40trainset">${boxes}</div>
+  <p><b>Offer to test</b> · Try the glass roof, three views and bell for free. Both trains earn the same credits on all 54 routes. Would a guest pick the view twice? Until then, keep the proposed 149 Robux car out of production.</p>
+  <p class="s40fn">The screenshot featured British Railway. Its <a href="https://apis.roblox.com/game-passes/v1/game-passes/2133402321/product-info" target="_blank" rel="noopener noreferrer">399 Robux Timetable Editor</a> sells control over departures. Run a Train! lists a <a href="https://apis.roblox.com/game-passes/v1/game-passes/2089679664/product-info" target="_blank" rel="noopener noreferrer">99 Robux Luxury Car</a> with higher fares. Neither listing tells us what a view alone will sell. The trip counts come from a model of this browser game.</p>
+ </div>`
+}
+
+function showDecisions(focus){
+ const trial=DATA.screen?.trial
+ if(!trial)return showCharts()
+ const set=trial.ranks
+ const compare=id=>set.find(r=>r.id===id)
+ let order='first',selection=compare(focus)||set[0]
+ const sum=r=>r.ranks.reduce((n,q)=>n+q,0)
+ const by={first:(a,b)=>b.first-a.first||sum(a)-sum(b)||b.low-a.low,test:(a,b)=>b.fund-a.fund||b.low-a.low,floor:(a,b)=>b.low-a.low,old:(a,b)=>b.old-a.old}
+ const plans={
+ c40:['Test first','The same toy is a prize and a new control. Does the recipient design a return puzzle after they can earn every pilot for free?','Give six pairs no reply prompt. Look for eight of twelve unaided second rescues and three completed voluntary exchanges. Then check for a third.'],
+ r162:['Change the offer','The first upgrade makes two machines work. The automatic helper can handle the entire second lawn. A third mower saved a median of one tap.','Keep the handover free. Show players a new venue, then watch whether they invite the same friend back without a reward.'],
+ e141:['Second test','Even a guest can change which group gets a seat. A short loop may lose people who came for a long journey.','Compare an identical ride with a fixed itinerary. Only build booking systems if route choice earns an extra voluntary departure.'],
+ b113:['Test the second show','Painting a stadium has a strong reveal. A border pack depends on players wanting to show a second design.','Give both versions the same picture. Only one lets the player change the reveal order. Count voluntary replays.'],
+ e071:['Check the guest role','A fold-out bench visibly changes the room. The host may be the only person making decisions.','Watch whether a guest returns for the next event and whether the host chooses the preview lights again.'],
+ b081:['Check the fifth save','A saved penalty becomes a shot to share. Players who came to score goals may leave before they get it.','Offer a first shot within one session. Count the players who voluntarily play keeper again after they have shared.'],
+ b061:['Hold the album','Two bells can create a good first crash. One memorised timing could remove the reason to save alternate runs.','Watch whether anyone reopens an older path to solve a new target before investing in an album.'],
+ e142:['Hold the replay board','Guests can start a race from the saved finish. It may be easier to press rematch.','Let players try both for free. Look for a friend choosing to start a new race from a replay.']
+ }
+ const owner=(id,eyebrow,body,action,caption)=>{
+  const g=index.get(id)
+  return `<a class="st40feature" href="${action}"><img src="${esc(g.upgradeArt||g.art)}" alt=""><div class="st40caption"><span>${eyebrow}</span><h2>${esc(g.title)}</h2><p>${body}</p><b>${ic('play')}${caption} ${ic('next')}</b></div></a>`
+ }
+ $('page').innerHTML=navHeader('Studio review · 8 games','Which game gets two days?','Two groups of six AI reviewers compared the new crane game with seven earlier A picks. All twelve chose the same first test. Both groups gave it a C.',`<a href="#charts/lab" class="btn soft">${ic('left')}Research</a><a href="#charts/crew" class="btn soft">${ic('game')}Mower test</a>`)+
+ `<div class="s40" id="studioCall">
+  <section class="st40pair">
+   ${owner('c40','12 / 12 first choices','A bunny you save takes over the second claw. A friend can return a puzzle you need two pilots to solve.','#try/c40','Start at the first belt')}
+   ${owner('e141','4 / 4 would test','Let swimmers off by the lake to make room for hikers. Then take a longer train up to the lookout.',trial.train?'#try/e141':'#idea/e141',trial.train?'Drive the train':'See the second test')}
+  </section>
+  <div class="s40block st40board">
+   <div class="s40heading"><div><div class="overline">Original grades · Two new reviews</div><h2>What held up?</h2></div>
+    <div role="group" class="st40tools" aria-label="Order designs">${[['first','Test order'],['test','Fund votes'],['floor','Lower score'],['old','Original']].map(([key,label])=>`<button type="button" data-sequence="${key}">${label}</button>`).join('')}</div></div>
+   <p class="s40fn">Each group gave a score out of 100. The four funding votes ask whether two development days are justified. Tap a game for the objections.</p>
+   <div id="st40table"></div>
+   <div id="st40inspect"></div>
+  </div>
+  <details class="s40block f40method"><summary>Why the grades changed ${ic('more')}</summary>
+   <p>The catalogue preserves the review each game received when it was added. Here, two new groups each saw all eight written briefs in a shuffled order with grades removed. Several reviewers had worked on earlier parts of the research. The results are related AI judgements. No player behaviour was measured.</p>
+   <p>Each group has four critics and two funding votes, split into two panels. One weak commercial or practical assessment can cap the panel. The lower of the two panels gives the group’s score. S starts at 87 for a concept. The separate funding grade also needs repeat play and purchase evidence. Neither group awarded an S.</p>
+   <p>First choices decide test order. Ties use the sum of all twelve ranks, then the lower new score. “Fund votes” counts TEST responses. “Lower score” orders by the weaker of the new reviews. An offer can deserve a cheap test while its case for production remains poor.</p>
+   <p>The game and proposal wording, review context and critics can all affect a mark. A lower score does not measure a decline in real players or revenue. The examples and test thresholds here are design judgements.</p>
+   <a class="small-link" href="#methods">See scoring rules ${ic('next')}</a>
+  </details>
+ </div>`
+ function paint(scroll=false){
+  const marker=s=>blind?'–':s
+  const r=selection,g=index.get(r.id),p=plans[r.id]
+  document.querySelectorAll('[data-sequence]').forEach(b=>b.setAttribute('aria-pressed',String(order===b.dataset.sequence)))
+  $('st40table').innerHTML=`<div class="st40row st40head"><span>Game</span><span>Original</span><span>Group 1</span><span>Group 2</span><span>Fund</span></div>`+
+   [...set].sort(by[order]).map(v=>{
+    const q=index.get(v.id)
+    return `<button type="button" class="st40row" aria-pressed="${r.id===v.id}" data-candidate="${v.id}"><span class="st40game"><img src="${esc(q.art)}" alt=""><b>${esc(q.title)}</b></span><span class="st40old">${marker(q.grade+v.old)}</span>${v.scores.map((n,i)=>`<span class="st40val" data-quality="${v.grades[i]}">${marker(v.grades[i]+n)}</span>`).join('')}<span class="st40fund" aria-label="${v.fund} of 4 would give it two days">${v.fund}/4</span></button>`
+   }).join('')
+  $('st40inspect').innerHTML=`<section data-issued="${r.id}"><div class="st40sub">
+    <div><div class="overline">${p[0]} · ${r.first} first choices · Original ${marker(g.grade+r.old)}</div><h3>${esc(g.title)}</h3></div>
+    <div class="s40links"><a class="small-link" href="#idea/${r.id}">Full idea ${ic('next')}</a>${r.id==='r162'?'<a class="small-link" href="#charts/crew">Test three machines '+ic('next')+'</a>':''}${g.demo||r.id==='e141'&&trial.train?`<a class="btn lime" href="#try/${r.id}">${ic('play')}Play</a>`:''}</div>
+   </div>
+   <p>${p[1]}</p><p><b>Next test</b> · ${p[2]}</p>
+   ${r.id==='e141'&&trial.train?railCheck(trial.train):''}
+   <div class="st40ranks"><span>Ranks</span>${r.ranks.map((n,i)=>`<i class="${n===1?'top':''}" aria-label="Reader ${i+1} ranked it ${n}">${n}</i>`).join('')}</div>
+   <div class="st40votes">${r.panels.map((item,i)=>`<details data-funder><summary>Group ${1+(i>>1)} · ${i%2?'B':'A'} <b>${item.decision[0]} ${marker(item.score)}</b></summary>
+    <p>${esc(item.decision[1])}</p><p>${esc(item.decision[2])}</p><p class="s40fn">Commercial score ${marker(item.cash)} · Practical score ${marker(item.build)} · Final ${marker(item.score)}</p>
+    ${item.marks.map((z,j)=>`<p><b>Critic ${j+1}</b> · ${esc(z[1])} ${esc(z[3])}</p>`).join('')}
+   </details>`).join('')}</div>
+   </section>`
+  $('st40table').querySelectorAll('[data-candidate]').forEach(b=>b.onclick=()=>{
+   selection=compare(b.dataset.candidate)
+   paint(true)
+  })
+  if(scroll)$('st40inspect').scrollIntoView({block:'start'})
+ }
+ document.querySelectorAll('[data-sequence]').forEach(b=>b.onclick=()=>{order=b.dataset.sequence;paint()})
+ paint(!!focus)
+}
+
+function showCrew(){
+ const x=DATA.screen?.trial?.crew
+ if(!x)return showCharts()
+ const charge=x.charge,matrix=x.shapes.comparison,paths=['Orchard','Harbour','Moon Cup','Moved obstacle'],prices=x.price
+ const n=v=>(v/60).toFixed(2)+'s',c=charge.results.find(v=>v.mode==='charge')
+ const ref=(i,title)=>official(prices[i].url,title+' · '+prices[i].price+' R$')
+ $('page').innerHTML=navHeader('Mow With Your Clones! · Paid value','Would you keep a third mower?','The starter mower sits idle after the stadium upgrade. We put it back to work. Every new patch you cut gives it one step toward the nearest remaining grass.',`<a href="#charts/decide/r162" class="btn soft">${ic('left')}Both reviews</a><a class="btn lime" href="#try/r162/crew">${ic('play')}Try three mowers</a>`)+
+ `<div class="s40" id="crewProof">
+ <section class="s40block st40case">
+ <div class="st40sub"><div><div class="overline">Stadium · 32 routes and delays</div><h2>What does 149 Robux buy?</h2></div><span class="s40chip mint">Proposed price · Free trial</span></div>
+ <div class="st40stats">
+  <div><strong>${c.faster} / 32</strong><span>Faster runs</span></div><div><strong>${n(c.gain[1])}</strong><span>Median saving</span></div><div><strong>${c.taps[1]} tap</strong><span>Median reduction</span></div>
+ </div>
+ <p>With two mowers you steer the tractor and a clone takes the side pitch. Adding the starter on the main lawn made almost every script faster, but the gain was often small. The fully automatic version can clear both lawns in ${n(charge.idle[1][2])} with no steering at all.</p>
+ <div class="st40tools" role="group" aria-label="Choose time between taps">${[0,6,15,30].map(d=>`<button type="button" data-pace="${d}">${Math.round(d/60*1000)} ms</button>`).join('')}</div>
+ <div class="st40legend"><span>Two mowers</span><span>Third · powered by cuts</span></div>
+ <div id="trackPad"></div>
+ <p class="s40fn">Each pair follows the same driving rule. The route can adapt to grass that the extra mower has already cut. A shorter bar means a faster stadium finish. These are scripts running on the game clock.</p>
+ <div class="s40links"><a href="#try/r162/crew" class="btn lime">${ic('game')}Test all three crews</a><a href="#charts/switch" class="small-link">Compare seat changes ${ic('next')}</a></div>
+ </section>
+ <section class="s40block st40case" id="pathList">
+  <div class="overline">Club grounds · 99 Robux proposal</div><h2>Two away pitches, one opening</h2>
+  <p>Six reviewers preferred selling extra venues to selling a third mower. There’s a problem. Start on the right, mow down the middle, then finish on the left. That same plan tied the best result we found on both away grounds.</p>
+  <div class="st40maps"><div class="st40maphead"><span>Pitch</span><span>Plan 1</span><span>Plan 2</span><span>Plan 3</span></div>${matrix.map((row,i)=>`<div data-path><strong>${paths[i]}</strong>${row.map(v=>`<span class="${Math.min(...row.map(q=>q.moves))===v.moves?'top':''}">${v.moves}</span>`).join('')}</div>`).join('')}</div>
+  <p class="s40fn">Moves to clear the main pitch. Fewer wins. Each plan taps six waypoints and then clears missed patches. Plans 1 and 2 led the original Orchard and Harbour tests. Plan 3 won on the altered Moon Cup.</p>
+  <p>We moved one obstacle in ${x.shapes.count} ways. Among layouts with a best finish within seven moves of the original or faster, the strongest change gave a new opening just two moves of advantage. Changing the scenery alone would be a weak reason to charge.</p>
+  <div class="s40links"><a href="#try/r162/extras" class="btn soft">${ic('play')}Try the original three</a><a href="#idea/r162/business" class="small-link">Read the offer ${ic('next')}</a></div>
+  <details><summary>See the route test</summary>
+  <p>The three plans are the best of ${x.attempts} straight-lane sequences on their target pitches. We tried every order of three full vertical lanes or five full horizontal lanes that would cover an empty pitch, starting from either end. The automatic clean-up heads toward the closest remaining patch by walking distance.</p>
+  ${x.shapes.routes.map((route,i)=>`<p><b>Plan ${i+1}</b> · ${route.map(([x,y])=>'('+x+', '+y+')').join(' → ')}</p>`).join('')}
+  <p>Coordinates count from zero at the top left. On Moon Cup the horizontal obstacle moves from (1, 9) and (2, 9) to (3, 2) and (4, 2). Only the diagnostic uses that edit. Other routes may do better. This cannot tell us whether friends will invite each other.</p>
+  </details>
+ </section>
+ <div class="st40pair">${[['Crew Trailer','X','Let the first machine help when the player cuts fresh grass. Remove the paid slot if the free preview ends and people never ask for it again.'],['Club Grounds','Y','Give every host one free course. Offer more only after an unprompted return invitation and a new route choice.']].map(([label,k,caption])=>{
+  const v=x.crew[k]
+  return `<section class="s40block st40case"><div class="overline">${x.crew.choices[k]||0} of 6 choices · ${v.grade}${v.score}</div><h3>${label}</h3><p>${caption}</p>${v.panels.map(t=>`<p class="s40fn"><b>${t.decision[0]}</b> · ${esc(t.decision[1])}</p>`).join('')}</section>`
+ }).join('')}</div>
+ <section class="s40block st40case"><h3>What nearby games charge</h3>
+ <p>Mow a Million Grass sells room for five extra hires and an option that directs workers toward thicker grass. Cut Grass on Mars sells another mower pad. The first handover here should be free. These offers show what competitors list, with no sales figures.</p>
+ <div class="s40links">${ref(0,'Extra Workers')}${ref(1,'Worker Supervisor')}${ref(2,'+1 Mowbot Pad')}</div>
+ <p class="s40fn">Other studios offer colour or finish options. Changing the whole crew’s appearance is worth a look only if people notice their earlier machines. Listings checked 28 December 2026 UTC.</p>
+ <div class="s40links">${ref(3,'Grass Cutting Simulator Pro')}${ref(4,'Clean The Ice')}${ref(5,'Cut To Fit')}</div>
+ <details><summary>Study limits</summary><p>The stadium comparison has eight routes and four delays at sixty steps per second. Motion effects were disabled. The main lawn needs 120 patches. All versions give the side helper the same nearest-patch rule. The trial has a separate link so the earlier seat study still uses its original driver.</p><p>Putting the extra mower on the small lawn helped just ${x.first.faster} times with the older helper. A better route for the free helper matched that gain. The main-lawn test moves the starter onto the large field. The two AI reviews of each offer use a narrower brief than the eight-game comparison.</p></details>
+ </section></div>`
+ const names=['Along the pitch','Reverse','Across','Edges','Two lanes','Nearest grass','Longest cut','Best rate']
+ function draw(t){
+  document.querySelectorAll('[data-pace]').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.pace===t)))
+  const rows=charge.pairs.filter(p=>p.think===t),extent=Math.max(...rows.flatMap(q=>q.cases.map(s=>s.time)))
+  $('trackPad').innerHTML=rows.map(q=>{
+   const [a,,b]=q.cases
+   const line=(v,i)=>`<div><i style="width:${v.time/extent*100}%"></i><b>${n(v.time)}</b></div>`
+   return `<div data-tracks><strong>${names[q.num]}</strong><div class="st40bars">${line(a,0)}${line(b,1)}</div><span>${a.time===b.time?'Tie':'−'+n(a.time-b.time)}</span></div>`
+  }).join('')
+ }
+ document.querySelectorAll('[data-pace]').forEach(b=>b.onclick=()=>draw(+b.dataset.pace))
+ draw(15)
+}
+
+function showSwitchTest(){
+ const study=DATA.screen?.mowing
+ if(!study||!index.has('r162'))return showCharts()
+ const maps=['Tiger Park','Orchard','Stadium'],timing=[0,6,15,30]
+ const diff=n=>(Math.abs(n)/60).toFixed(2)+'s'
+ const info=study.cases.reduce((a,v)=>{a[Math.sign(v.saved)+1]++;return a},[0,0,0])
+ const btn=(path,text,ico)=>`<a href="${path}" class="small-link">${ic(ico)}${text} ${ic('next')}</a>`
+ const ref=(id,t)=>official(`https://www.roblox.com/game-pass/${id}`,t)
+ $('page').innerHTML=navHeader('Mow With Your Clones! · Prototype','Is it worth switching?',`In the first two jobs the fastest scripted run stayed in the big mower or tied. Taking over the small lawn helped only in the stadium.`,
+ `<a href="#try/r162" class="btn lime">${ic('play')}Drive it</a><a href="#charts/follow" class="btn soft">${ic('chart')}Market check</a>`)+
+ `<div class="s40" id="lawnStudy">
+ <a class="s40chart" href="#charts/crew"><span class="s40chip mint">Next experiment</span><strong>Is there a job for the third mower?</strong><span>Try it ${ic("next")}</span></a><div id="twoLawns" class="s40block">
+  <div class="s40heading"><div><div class="overline">Two runs · Same lawn · Scripted controls</div><h2>Watch the handover</h2></div><span class="s40chip mint">${ic('loop')}12 comparisons</span></div>
+  <div class="raceFilters">
+   <div role="group" aria-label="Choose a lawn">${maps.map((m,i)=>`<button type="button" data-venue-pick="${i+1}">${m}</button>`).join('')}</div>
+   <div role="group" aria-label="Delay between commands">${timing.map(t=>`<button type="button" data-beat="${t}">${Math.round(t*1000/60)} ms</button>`).join('')}</div>
+  </div>
+  <p class="s40fn">Choose the delay before the next tap. The ring marks the mower under player control. In the second run it moves to the small lawn.</p>
+  <div class="racePair">${['stay','swap'].map((k,i)=>`<section class="lawnTrace" data-trace="${k}">
+   <div class="raceTime"><strong>${i?'Switch once':'Stay put'}</strong><b data-time></b></div>
+   <canvas width="540" height="574" aria-label="${i?'One change of driver':'Keep the main mower'} on the selected lawn"></canvas>
+   <div class="raceLabels"><b data-seat></b><span data-cover></span></div>
+  </section>`).join('')}</div>
+  <div class="raceScrub"><button class="btn" type="button" id="raceWatch"></button><input id="lawnClock" type="range" min="0" max="900" step="1" value="0" aria-label="Replay position"><output for="lawnClock" id="raceLabel">0.00s</output></div>
+  <div class="raceBottom"><div><div class="overline">Fastest of the scripts tried</div><h3 aria-live="polite" id="raceReadout"></h3></div><p id="raceTip"></p></div>
+ </div>
+ <div class="raceCards s40split"><article class="s40block">
+  <div class="overline">Across all 12 matchups</div><h2>When switching helped</h2>
+  <div class="raceDots" aria-label="Comparisons by map, then delay">${maps.map((m,i)=>`<div><b>${m}</b>${study.cases.filter(t=>t.job===i+1).map(t=>`<button type="button" class="result${Math.sign(t.saved)+1}" data-which="${t.job}-${t.think}" aria-label="${m}, ${Math.round(t.think*1000/60)} milliseconds, ${t.saved===0?'draw':diff(t.saved)+(t.saved>0?' faster with a switch':' slower with a switch')}">${t.saved===0?'=':t.saved>0?'✓':'×'}</button>`).join('')}</div>`).join('')}</div>
+  <div class="raceLegend"><b>✓ ${info[2]} faster</b><b>= ${info[1]} tied</b><b>× ${info[0]} slower</b></div>
+  <p>Every win came in the stadium after the clone inherited a ride-on. The largest saving was ${diff(Math.max(...study.cases.map(t=>t.saved)))} among these fastest runs. Watch whether players choose to switch when the game gives them no prompt.</p>
+ </article>
+ <article class="s40block">
+  <div class="overline">Why this matters</div><h2>A helper is familiar</h2>
+  <p>Clean the Driveway! already offers a helper for 149 Robux, twin jets for 69 and a truck for 999. Let the player see their old striped mower changing hands. Test whether they recognise it and want a second job.</p>
+  <div class="s40links">${ref('2128768913','Friend Helper')}${ref('2132802529','Twin Turbo')}${ref('2129078711','Wash Truck')}</div>
+  <p>Keep the handover free. Try a second venue only if people invite someone back to a free one. The listings tell us nothing about sales.</p>
+  <div class="s40links">${btn('#charts/follow/94630599769845','Compare the cleaning game','chart')}${btn('#idea/r162/business','Hosting test','star')}</div>
+ </article></div>
+ <details class="s40block f40method"><summary>What counts as a fair run? ${ic('more')}</summary>
+  <p>We used the playable build’s 60-step clock with motion reduced. All runs start once the two mowers are available. Both plots must be fully cut. The same upgrade, obstacles and automatic driver apply in both modes.</p>
+  <p>For each map and delay we tried eight ways to drive the main lawn. We kept the fastest finish without switching. For the other mode we tested a single handover at seven points in the job and three ways to finish the small lawn. The second driver had to cut at least one new patch manually for the run to qualify. We kept the fastest eligible finish. A tie went to fewer commands.</p>
+  <p>Of ${fmt(study.attempts)} switch attempts, ${fmt(study.stats.reduce((n,x)=>n+x.moved,0))} reached the handover with some side work left. Waiting for the whole main lawn saved no time. The two fastest routes can differ. This measures the opportunity to save time under these scripts. People may still switch for fun.</p>
+  <p>The paths and finish times were replayed in the browser. You can see where each command took a mower. The map above redraws that path and the exact tiles cut at each tick. The upgrade test in the idea sheet changes which mower the clone inherits.</p>
+  <div class="s40links">${btn('#idea/r162/build','Compare inherited mowers','loop')}${btn('#try/r162','Play the prototype','play')}</div>
+ </details>
+ </div>`
+ const root=$('twoLawns'),bar=$('lawnClock'),play=$('raceWatch')
+ let job=3,think=15,state,action=0,start=0,elapsed=0,tick=0,run
+ const decode=s=>[...s.matchAll(/.{4}/g)].map(x=>{let v=parseInt(x[0],36);return [v>>8,v%256]})
+ const cells=34,coord=k=>[(k%14)*cells+17,Math.floor(k/14)*cells+17]
+ function prepare(k){
+  const area=study.jobs[job-1],v=state[k],node=root.querySelector(`[data-trace="${k}"]`)
+  const cv=node.querySelector('canvas'),ctx=cv.getContext('2d')
+  const cuts=new Map(area.cut.map(n=>[n,0]))
+  for(const [t,i]of decode(v.tiles))cuts.set(i,t)
+  const motions=['ride','reel'].map((r,i)=>[[-20,area.rigs[i]],...decode(v[r])])
+  node.dataset.length=String(v.cost)
+  node.querySelector('[data-time]').textContent=diff(v.cost)
+  return function draw(t){
+   const time=Math.min(t,v.cost),side=v.switchTime!==null&&v.switchTime<=time
+   let done=0
+   ctx.setTransform(1,0,0,1,0,0)
+   ctx.fillStyle='#1c4038';ctx.fillRect(0,0,540,574)
+   ctx.translate(32,32)
+   ctx.strokeStyle='#948069';ctx.lineWidth=5;ctx.strokeRect(-4,-4,484,518)
+   ctx.fillStyle='#876951';ctx.fillRect(0,0,476,510)
+   ctx.fillStyle='#d4b891';ctx.fillRect(276,0,26,510)
+   for(let i=0;i<210;i++){
+    const x=i%14,y=Math.floor(i/14),left=x*cells,top=y*cells
+    if(x===8)continue
+    if(!cuts.has(i)){
+     ctx.fillStyle='#41644d';ctx.fillRect(left,top,cells,cells)
+     ctx.fillStyle='#263f34';ctx.fillRect(left+4,top+7,26,24)
+     ctx.fillStyle='#97735b';ctx.fillRect(left+4,top+2,26,24)
+     ctx.fillStyle='#e9c495';ctx.fillRect(left+4,top+4,26,5)
+     continue
+    }
+    const mown=cuts.get(i)<=time
+    if(mown)done++
+    ctx.fillStyle=mown?(x%2?'#abdb66':'#c1e889'):(x%2?'#1d7857':'#217e57')
+    ctx.fillRect(left,top,cells,cells)
+    if(mown){
+     ctx.fillStyle='#fff4';ctx.fillRect(left+3,top,cells-26,cells)
+    }else{
+     ctx.beginPath();ctx.strokeStyle='#95cf8577';ctx.lineWidth=2
+     ctx.moveTo(left+11,top+14);ctx.lineTo(left+15,top+20);ctx.lineTo(left+18,top+11);ctx.stroke()
+    }
+   }
+   for(let i=0;i<2;i++){
+    const paths=motions[i]
+    let pos=0
+    while(pos+1<paths.length&&paths[pos+1][0]<=time)pos++
+    const t0=paths[pos][0],a=coord(paths[Math.max(0,pos-1)][1]),b=coord(paths[pos][1])
+    const f=Math.max(0,Math.min(1,(time-t0)/(i?8:9)))
+    const x=a[0]+(b[0]-a[0])*f,y=a[1]+(b[1]-a[1])*f
+    const span=i?(job===3?3:1):(job===3?5:3)
+    ctx.save()
+    ctx.translate(x,y)
+    if(pos)ctx.rotate(Math.atan2(b[0]-a[0],a[1]-b[1]))
+    ctx.fillStyle='#102d4099';ctx.fillRect(-span*15,-9,span*30,17)
+    ctx.fillStyle=i?'#ffae49':'#70d4ff';ctx.fillRect(-span*15,-12,span*30,14)
+    ctx.fillStyle='#142a3c';for(const n of [-1,1])ctx.fillRect(n*15-6,-7,12,27)
+    ctx.fillStyle=i?'#f8852d':'#138be9';ctx.fillRect(-14,-17,28,36)
+    ctx.fillStyle='#fff';ctx.fillRect(-12,-12,23,5)
+    ctx.fillStyle='#263e5a';ctx.fillRect(-10,-2,20,14)
+    if(Number(side)===i){
+     ctx.strokeStyle='#101923';ctx.lineWidth=9;ctx.beginPath();ctx.arc(0,0,26,0,Math.PI*2);ctx.stroke()
+     ctx.strokeStyle='#fffaf1';ctx.lineWidth=5;ctx.stroke()
+    }
+    ctx.restore()
+   }
+   const active=side?'Side lawn':'Main lawn'
+   node.querySelector('[data-seat]').textContent=time===v.cost?'Finished':active
+   node.querySelector('[data-cover]').textContent=Math.floor(100*done/cuts.size)+'%'
+   cv.setAttribute('aria-label',`${k==='stay'?'Stay put':'Switch once'} · ${time===v.cost?'Finished':active} · ${done} of ${cuts.size} patches`)
+  }
+ }
+ function draw(){
+  bar.value=tick
+  $('raceLabel').textContent=diff(tick)
+  bar.setAttribute('aria-valuetext',diff(tick)+' of '+diff(+bar.max))
+  run.forEach(fn=>fn(tick))
+ }
+ function stop(){
+  cancelAnimationFrame(action);action=0
+  play.innerHTML=ic('play')+(tick>=+bar.max?'Replay':'Play')
+ }
+ function frame(now){
+  if(!root.isConnected){stop();return}
+  tick=Math.min(+bar.max,elapsed+Math.floor((now-start)*.06))
+  draw()
+  if(tick>=+bar.max)stop()
+  else action=requestAnimationFrame(frame)
+ }
+ function choose(){
+  state=study.cases.find(t=>t.job===job&&t.think===think)
+  $('lawnStudy').querySelectorAll('[data-venue-pick],[data-beat],[data-which]').forEach(el=>el.setAttribute('aria-pressed',String(+el.dataset.venuePick===job||+el.dataset.beat===think||el.dataset.which===`${job}-${think}`)))
+  run=[prepare('stay'),prepare('swap')]
+  bar.max=Math.max(state.stay.cost,state.swap.cost)
+  tick=Math.floor(state.swap.switchTime*.8)
+  stop();draw()
+  const n=state.saved
+  $('raceReadout').dataset.gain=n
+  $('raceReadout').textContent=n===0?'A tie at '+diff(state.stay.cost):'Switching '+(n>0?'saved ':'cost ')+diff(n)
+  $('raceTip').textContent=`The second run switched at ${diff(state.swap.switchTime)}. It took ${state.swap.taps} commands, including the switch. Staying put took ${state.stay.taps}.`
+ }
+ bar.oninput=()=>{tick=+bar.value;stop();draw()}
+ play.onclick=()=>{
+  if(action)return stop()
+  if(tick>=+bar.max)tick=0
+  elapsed=tick;start=performance.now();play.textContent='Pause'
+  action=requestAnimationFrame(frame)
+ }
+ $('lawnStudy').querySelectorAll('[data-venue-pick],[data-beat],[data-which]').forEach(el=>el.onclick=()=>{
+  if(el.dataset.which){
+   [job,think]=el.dataset.which.split('-').map(Number)
+   root.scrollIntoView({block:'start'})
+  }else if(el.dataset.venuePick)job=+el.dataset.venuePick
+  else think=+el.dataset.beat
+  choose()
+ })
+ choose()
+}
+
+function followLink(){
+ const f=DATA.forward
+ if(!f?.observations?.length)return ''
+ return `<a href="#charts/follow" class="s40 s40chart trail"><span class="s40chip mint">${ic('chart')} ${f.primary?'Next-day result':'Interim readings'}</span><strong>Did fast growth beat chart rank?</strong><span>83 games · 24 from the grid ${ic('next')}</span></a>`
+}
+function showFollow(place){
+ const f=DATA.forward
+ if(!f?.observations?.length)return showCharts()
+ const entries=f.observations, select=f.selection, grid=f.graphic
+ const all=Object.keys(f.labels),groupKeys=['growth','rank','size','added']
+ const groups={...select,common:select.growth.filter(p=>select.rank.includes(p)),rankOnly:select.rank.filter(p=>!select.growth.includes(p)),growthOnly:select.growth.filter(p=>!select.rank.includes(p)),graphic:Object.keys(grid),all}
+ const terms={growth:'Growth rate',rank:'Chart rank',size:'Player count',added:'Players added',graphic:'From the grid',common:'Both lists',growthOnly:'Growth only',rankOnly:'Rank only',all:'All games'}
+ const dates=Object.fromEntries(entries.map(q=>[q.key,q]))
+ const byGame=Object.fromEntries(entries.map(q=>[q.key,new Map(q.rows.map(v=>[v.place,v]))]))
+ const days=s=>`${Number(s.slice(8,10))} Dec`,when=s=>days(s)+' · '+rawWhen(s)
+ const link=(path,txt)=>`<a class="small-link" href="${esc(path)}">${esc(txt)} ${ic('next')}</a>`
+ const pct=v=>changeText(1,v)
+ const label=p=>grid[p]?.name||f.labels[p]
+ const detail=p=>all.includes(p)?p:null
+ let selected=detail(place)||'111608858745844'
+ let slice=grid[selected]?'graphic':'all'
+ let wave=f.primary?'both':entries.at(-1).key
+ const active=()=>wave==='both'?[dates.am,dates.noon]:[dates[wave]]
+ function classify(p){
+  const rows=active().map(q=>byGame[q.key].get(p))
+  return rows.includes(undefined)?null:rows.every(v=>v.hit)
+ }
+ const settled=f.primary
+ const firstTime=entries[0].first,latest=entries.at(-1).last
+ const seal=`<span class="s40chip mint">${ic('pin')} ${settled?'Both checks complete':'Interim only'}</span>`
+ const note=settled?'Each list had 25 picks. How many grew faster than the median twice on 29 December?':'The four lists were fixed before these readings. The result needs both morning and midday on 29 December.'
+ $('page').innerHTML=navHeader('Roblox · 28–29 December 2026','Did the momentum last?',note,
+  `<a class="btn soft" href="#charts">${ic('left')}Trends</a><a class="btn soft" href="#charts/lab">${ic('game')}Field test</a>`)+
+ `<section id="followStudy" class="s40">
+  <div class="s40block f40score">
+   <div class="s40heading"><div><div class="overline">83 games · Global · UTC</div><h2>Growth vs chart rank</h2></div>${seal}</div>
+   <div class="f40waves" role="group" aria-label="Choose an observation">
+    ${settled?'<button type="button" data-wave="both"><b>Both</b><span>29 Dec</span></button>':''}
+    ${Object.entries(f.due).map(([k,t])=>`<button type="button" data-wave="${k}" ${dates[k]?'':'disabled'}><b>${dates[k]?rawWhen(dates[k].first):rawWhen(t)}</b><span>${dates[k]?days(t):t<latest?'Missed':'Due '+days(t)}</span></button>`).join('')}
+   </div>
+   <div id="followResult" aria-live="polite"></div>
+   <div class="f40key"><span><i></i>Passed</span><span><i></i>Below target</span><span><i></i>No reading</span><small>One square per game</small></div>
+   <div id="followBoard" class="f40board" role="group" aria-label="See a shortlist"></div>
+   <p id="followRule" class="s40fn"></p>
+  </div>
+  <section class="s40block f40explore" id="followExplore">
+   <div class="s40heading"><div><div class="overline">Explore the games</div><h2>Open the evidence</h2></div><span id="followCount" class="s40chip mint" aria-live="polite"></span></div>
+   <div class="f40cuts" role="group" aria-label="Choose a comparison">${['graphic','growthOnly','common','rankOnly','all'].map(k=>`<button type="button" data-cut="${k}">${terms[k]} <span>${groups[k].length}</span></button>`).join('')}</div>
+   <div class="f40inputs"><label>${ic('search')}<input id="followSearch" type="search" autocomplete="off" placeholder="Find a game" aria-label="Filter the chosen games"></label>
+    <div><button type="button" data-step="-1" aria-label="Previous game">${ic('left')}</button><select aria-label="Game" id="followSelect"></select><button type="button" data-step="1" aria-label="Next game">${ic('next')}</button></div>
+   </div>
+   <div id="followDetail"></div>
+   <p class="s40fn">We matched 35 of 60 thumbnail titles to the global Top Trending chart on 28 Dec. Of those, ${groups.graphic.length} also had a matching place ID among these 83 Up-and-Coming games. Their ${fmt(Object.values(grid).reduce((n,u)=>n+u.items.length,0))} priced passes show what was listed. Sales, retention and conversion remain unknown.</p>
+  </section>
+  <a href="#charts/decide" class="s40chart"><span class="s40chip mint">Studio review</span><strong>What did two new groups pick?</strong><span>Eight games ${ic("next")}</span></a>${switchLead()}
+  ${followExamples()}
+  <details class="s40block f40method"><summary>How we chose the games and scored them ${ic('more')}</summary>
+    <p>Roblox’s global Up-and-Coming chart supplied 83 games with four usable player counts across 26 and 28 Dec. We kept the same games even if they left the chart later. All four lists were fixed on ${when(f.locked)} UTC, before this follow-up began.</p>
+    <p><b>Growth rate</b> ranked each game by its weaker result across the two earlier comparisons. We divided its change ratio by the group median ratio for each time of day first. <b>Chart rank</b> used the best positions at midday on 28 Dec. <b>Player count</b> ranked the same group by concurrent players at midday. <b>Players added</b> used the change in headcount from midday on 26 Dec. Ties went by chart rank and then game ID.</p>
+    <p><b>Pass rule.</b> At each reading, divide the concurrent player count by the count one day before. It has to exceed 1 and the median of the available ratios. The main test requires a pass at both times on 29 Dec. Each reading must have at least 75 games. We score only games with both observations and show the denominator.</p>
+    <p>We accepted samples within 15 minutes of the previous day’s time. The final check was scheduled ten minutes early. The 15:26 UTC reading on 28 Dec was missed. Other early readings are descriptive. Each game’s chart position comes from a separate chart request. A missing rank says nothing about how many people were playing.</p>
+    <p>The two main lists share ${f.shared} games. Only ${25-f.shared} picks on each side differ. A busy holiday and an unusually high starting count can change the comparison. This small sample cannot tell us which game to build or how much it will earn.</p>
+    <p>Measured from ${when(firstTime)} to ${when(latest)} UTC. The dates for the first two comparisons are available under each game.</p>
+    <div class="s40links">${official('https://www.roblox.com/charts/up-and-coming','Roblox Up-and-Coming')}${link('#charts/checks','26–28 Dec comparison')}${link('#charts/lab','Thumbnail study')}</div>
+  </details>
+ </section>`
+ const host=$('followStudy'),input=$('followSearch'),list=$('followSelect')
+ const options=()=>Array.from(list.options,v=>v.value)
+ function drawScore(){
+  const q=dates[wave],pair=wave==='both',tot=pair?settled:q.summary
+  const counts=ids=>ids.map(classify).filter(c=>c!==null)
+  const passed=ids=>counts(ids).filter(Boolean).length
+  const short=ids=>passed(ids)+' of '+counts(ids).length
+  const g=tot.growth.hit,r=tot.rank.hit,change=g-r
+  const equalN=tot.growth.count===tot.rank.count
+  const verdict=equalN?(change===0?'Both lists had '+r+' passes.':(change>0?'Growth':'Chart rank')+' found '+Math.abs(change)+' more '+(Math.abs(change)===1?'game':'games')+(pair?' that passed twice.':' that passed.')):'The two lists have different coverage.'
+  const description=(pair?'29 Dec · Both readings':when(q.first)+' UTC · '+q.cover+'/83 games')
+  const subset=pair?`Of the games picked by only one main list, ${short(groups.growthOnly)} passed for growth and ${short(groups.rankOnly)} for rank.`:`Group median ${pct(q.median)}. ${q.hits} of ${q.cover} grew and beat it. ${q.ranked} were still on the chart.`
+  $('followResult').innerHTML=`<div><div class="overline">${description}</div><h3>${verdict}</h3></div><p>${subset}</p>`
+  host.querySelectorAll('[data-wave]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.wave===wave)))
+  $('followBoard').innerHTML=groupKeys.map(k=>{
+   const mark=tot[k]
+   return `<button data-pool="${k}" type="button" aria-label="${terms[k]}, ${mark.hit} of ${mark.count} passed. Explore these picks."><b>${terms[k]}</b>
+    <span aria-hidden="true">${groups[k].map(id=>{const ok=classify(id);return `<i data-matrix="${id}" ${ok===true?'data-win':ok===null?'data-gap':''} title="${esc(label(id))}"></i>`}).join('')}</span>
+    <strong>${mark.hit} / ${mark.count}</strong>${ic('next')}</button>`
+  }).join('')
+  $('followRule').textContent='A game passes if its player count rises and its growth beats the group median '+(pair?'at both readings. '+short(all)+' passed twice.':'against the same time a day earlier.')+' Growth and rank share '+f.shared+' picks. Choose a list to inspect the games.'
+  host.querySelectorAll('[data-pool]').forEach(b=>b.onclick=()=>{choose(b.dataset.pool);$('followExplore').scrollIntoView({block:'start'})})
+ }
+ function drawDetails(){
+  const ids=options()
+  host.querySelectorAll('[data-step]').forEach(b=>b.disabled=ids.length<2)
+  if(!ids.length){
+   $('followDetail').innerHTML=`<div class="f40empty"><p>No match in ${terms[slice].toLowerCase()}.</p><button class="small-link" id="f40Reset">Show all games ${ic('next')}</button></div>`
+   $('f40Reset').onclick=()=>choose('all')
+   return
+  }
+  list.value=selected
+  const p=selected,a=grid[p],y=pairedRows.find(v=>v.place===p)
+  const row=entries.map(q=>{
+    const v=byGame[q.key].get(p),on=active().some(t=>t.key===q.key)
+    if(!v)return `<div class="f40data"><span>${when(q.first)}</span><strong>Missing</strong></div>`
+    return `<div class="f40data ${on?'focus':''}" data-pass="${v.hit}">
+     <span>${when(v.at)}</span><b>${fmt(v.prior)} → ${fmt(v.players)}</b>
+     <strong>${pct(v.ratio)}</strong><span>${pct(q.median)}</span><span>${v.rank?'#'+v.rank:'Off chart'}</span><em>${v.hit?'Pass':'Below'}</em></div>`
+   }).join('')
+  const menu=a?`<details data-ledger><summary><b>${a.items.length?`${a.items.length} priced passes`:'No priced passes returned'}</b> <span>${when(a.at)} UTC</span>${ic('more')}</summary>
+   ${a.items.length?`<div class="f40offers">${a.items.slice().sort((a,b)=>a.price-b.price).map(v=>`<a href="https://www.roblox.com/game-pass/${v.id}" target="_blank" rel="noopener noreferrer"><span>${esc(v.name)}</span><b>${fmt(v.price)} R$</b>${ic('ext')}</a>`).join('')}</div>`:'<p>Roblox returned no priced passes in this read. Other forms of monetisation may still be available.</p>'}
+   </details>`:''
+  const attached=y?matches(y).filter(id=>index.has(id)):[]
+  $('followDetail').innerHTML=`<article data-read="${p}">
+   <div class="s40heading"><div><div class="overline">${a?'Grid #'+a.position+' · '+esc(a.cue):'Up-and-Coming · 28 Dec'}</div><h3>${esc(label(p))}</h3></div>${official(gameLink(p),'Roblox game','btn soft')}</div>
+   <div class="s40meta">${groupKeys.filter(k=>groups[k].includes(p)).map(k=>`<span class="s40chip ${k==='growth'||k==='rank'?'mint':''}">${terms[k]}</span>`).join('')}</div>
+   <div class="f40table">
+    <div class="f40data f40labels"><span>UTC</span><span>Day before → Now</span><span>Change</span><span>Median</span><span>Rank</span><span>Target</span></div>${row}
+   </div>
+   ${menu}
+   <div class="s40links">${link('#charts/checks/'+p,'Earlier counts')}${attached.map(i=>link('#idea/'+i+'/market',index.get(i).title)).join('')}${link('#charts/follow/'+p,'Open game report')}</div>
+  </article>`
+ }
+ function renderGames(){
+  host.querySelectorAll('[data-cut],[data-pool]').forEach(b=>b.setAttribute('aria-pressed',String((b.dataset.cut||b.dataset.pool)===slice)))
+  const q=input.value.trim().toLocaleLowerCase('en')
+  const found=groups[slice].filter(id=>[label(id),f.labels[id]].some(n=>n.toLocaleLowerCase('en').includes(q)))
+  $('followCount').textContent=terms[slice]+' · '+found.length
+  list.innerHTML=found.map(id=>`<option value="${id}">${esc(label(id))}</option>`).join('')
+  list.disabled=!found.length
+  selected=found.includes(selected)?selected:found[0]
+  drawDetails()
+ }
+ function choose(k){
+  slice=k;input.value='';selected=groups[k][0];renderGames()
+ }
+ host.querySelectorAll('[data-cut]').forEach(b=>b.onclick=()=>choose(b.dataset.cut))
+ host.querySelectorAll('[data-wave]:enabled').forEach(b=>b.onclick=()=>{wave=b.dataset.wave;drawScore();renderGames()})
+ host.querySelectorAll('[data-step]').forEach(b=>b.onclick=()=>{
+  const values=options()
+  selected=values[(values.indexOf(selected)+Number(b.dataset.step)+values.length)%values.length]
+  drawDetails()
+ })
+ input.oninput=renderGames
+ list.onchange=()=>{selected=list.value;drawDetails()}
+ drawScore();renderGames()
+ if(detail(place))requestAnimationFrame(()=>{if(host.isConnected)$('followExplore').scrollIntoView({block:'start'})})
+}
+function followExamples(){
+ const examples=[
+  ['111608858745844','Thrift Off!','Choice over a finished look','Dye Kit',149,'2108551096','Players can recolour the pieces on their boards. Test whether players using a free colour tool choose a favourite design and show it to somebody.'],
+  ['84695591591923','Drive An Uber','Control over the next job','Dispatch Pro',59,'2132805065','Two extra job choices and a destination filter leave the regular jobs available. In a claw game, watch whether players actively choose who operates the next rescue.'],
+  ['77232387362321','PorePop!','Earlier access to another mode','Endless Mode',299,'2130245895','Players can also unlock the repeating mode by finishing 20 patients. A comparable free path lets us see whether players actually return for the mode.']
+ ]
+ return `<section class="s40block f40lessons"><div class="overline">Shop research · 28 December</div><h2>What could a player buy?</h2><p>Three offers we checked against the Roblox product descriptions. The prices are examples. These tests would still need players.</p>
+ <div>${examples.map(([p,t,h,item,r,id,why])=>`<article><a href="#charts/follow/${p}" class="small-link">${esc(t)} ${ic('next')}</a><h3>${esc(h)}</h3><p>${esc(why)}</p>${official('https://www.roblox.com/game-pass/'+id,item+' · '+r+' R$')}</article>`).join('')}</div></section>`
+}
+
 function fieldLead(which){
  const game=index.get('c40')
  if(!game||phrase||genre||onlyGrade||filter)return ''
@@ -644,7 +1126,7 @@ function fieldLead(which){
   <div class="s40leadcopy"><div class="s40meta"><span class="s40chip mint">${ic('game')} New test</span>${!blind?grade(game):''}<span class="s40tiny">5 shifts · Solo or pass a puzzle</span></div>
    <h2><a href="#idea/c40">Save the Plushies!</a></h2>
    <p>Pull a bunny off the belt. It takes the second claw. Send a friend a toy and see if they send a harder rescue back.</p></div>
-  <div class="s40leadlinks"><a href="#try/c40" class="btn lime">${ic('play')}Play now</a><a href="#charts/lab" class="small-link">${blind?'See the controls':'Why this one?'} ${ic('next')}</a></div>
+  <div class="s40leadlinks"><a href="#try/c40" class="btn lime">${ic('play')}Play now</a><a class="small-link" href="#charts/decide">Compare 8 picks ${ic('chart')}</a><a href="#charts/lab" class="small-link">${blind?'See the controls':'Why this one?'} ${ic('next')}</a></div>
  </section>`
 }
 function fieldChart(){
@@ -790,7 +1272,7 @@ function researchLab(){
   </section>
   ${!blind?`<section class="s40test"><div><div class="overline">Next decision · 6 friend pairs</div><h2>Wait for the return trip.</h2><p>The browser records your collection locally. Nobody is being tracked across links. Observe willing pairs directly.</p></div>
   <div><b>8 / 12</b><span>Clear a new two-grab belt unaided.</span></div><div><b>3 / 6</b><span>Send, clear and reply without a prompt.</span></div><div><b>Then</b><span>Watch the third exchange after both own every ability.</span></div></section>`:''}
-  ${privateJury()}
+  <a class="s40chart" href="#charts/decide"><span class="s40chip mint">${ic('star')} Studio decision</span><strong>New finalist vs seven A picks</strong><span>See the votes ${ic('next')}</span></a>${followLink()}${privateJury()}
  </div>`
  const root=$('fieldStudy')
  pilotDiagram(root);attachScreen(root);bindJury()
@@ -830,7 +1312,7 @@ function chartRows(){
 function showCharts(){
  const s=DATA.stats, feed=window.shelfLive?.current
  $('page').innerHTML=navHeader('Market research · 28 Dec 2026','Trends','Morning and midday player counts on 28 December, compared with the same time slots two days earlier. Open a game to check both readings.',(histories.length?'<a class="btn lime" href="#charts/weeks">'+ic('chart')+' Two weeks of play</a>':'')+official(chartURL+'up-and-coming','Roblox charts','btn soft')+official(srcURL,'RoCharts','btn soft'))+
- `${fieldChart()}<div id="trends"><div class="trendHero">${['137507173301352','84695591591923','94630599769845'].map(pairedSpot).join('')}</div>
+ `${followLink()}${fieldChart()}<div id="trends"><div class="trendHero">${['137507173301352','84695591591923','94630599769845'].map(pairedSpot).join('')}</div>
  <div class="pace-call"><p><b>${DATA.checks.counts.Both} of ${DATA.checks.eligible}</b> games grew faster than the group median twice. A fast weekend can flag a formula to investigate. It cannot tell us whether people return.</p>
  <a href="#charts/checks" class="btn lime">${ic('chart')} Compare both checks ${ic('next')}</a></div>
  <div class="line"><h2>Chart explorer</h2><span class="counter">${feed?feed.charts.length:DATA.charts.length} games · ${feed?feed.charts.filter(t=>t.was!==null).length:s.bridge} matched</span></div>
@@ -1017,6 +1499,8 @@ function share(fragment,heading,local=''){
 function showTrial(g,control=false,extras=false,code=''){
  if(!g?.demo)return
  let src=extras?g.demo+'#extras':control&&g.control?g.control:g.demo
+ if(g.id==='r162'&&code==='crew')src='Play/crew40.html'
+ if(g.id==='e141'&&/^(?:guided|trip-(?:[0-9]|1[0-9]|2[0-6]))$/.test(code))src=g.demo+'#'+code
  if(g.id==='b081'&&/^[LRAB]{3}$/.test(code)&&new Set(code).size===3)src=g.demo+'#set-'+code
  if(['c40','p40','h40','t40'].includes(g.id)&&/^job-[1-9]\d{0,2}-[01]$/.test(code))src=g.demo+'#'+code
  if(g.id==='c40'&&/^(?:(?:team|parcel)-[1-9]\d{0,2}-[0-3]-[0-3](?:-[0-3])?|crew-[0-3]-[1-9]\d{0,2})$/.test(code))src=g.demo+'#'+code
@@ -1074,7 +1558,7 @@ function refresh(){
  const board=['home','playable','saved','find','collection','list'].includes(route)
  $('library').hidden=!board
  if(board)listScreen()
- else if(route==='charts'){const [,mode,id]=routeStamp.split('/');if(mode==='weeks'&&histories.length)showWeeks(id);else if(mode==='checks')showChecks(id);else if(mode==='lab')researchLab();else showCharts()}
+ else if(route==='charts'){const [,mode,id]=routeStamp.split('/');if(mode==='weeks'&&histories.length)showWeeks(id);else if(mode==='checks')showChecks(id);else if(mode==='lab')researchLab();else if(mode==='follow')showFollow(id);else if(mode==='switch')showSwitchTest();else if(mode==='decide')showDecisions(id);else if(mode==='crew')showCrew();else showCharts()}
  else if(route==='vs')comparison()
  else if(route==='revisions')reworks()
  else if(route==='methods')methods()
@@ -1096,7 +1580,7 @@ function resolve(){
   if(!g||key==='try'&&!g.demo){history.replaceState(null,'','#home');resolve();notify('This game is missing from this edition.');return}
   if(!routeStamp){route='home';refresh();routeStamp='#home'}
   if(!sheet.open){modalOrigin=document.activeElement;returnPage=routeStamp}
-  if(key==='try')showTrial(g,variant==='auto'&&!!g.control,variant==='extras'&&!!g.preview,hash.match(/^#try\/b081\/set-([LRAB]{3})$/)?.[1]||hash.match(/^#try\/t39\/fleet-(N?R?[0-3]{4})$/)?.[1]||hash.match(/^#try\/t39\/pilot-([ABC][12])$/)?.[1]||(['c40','p40','h40','t40'].includes(g.id)?variant:''))
+  if(key==='try')showTrial(g,variant==='auto'&&!!g.control,variant==='extras'&&!!g.preview,hash.match(/^#try\/b081\/set-([LRAB]{3})$/)?.[1]||hash.match(/^#try\/t39\/fleet-(N?R?[0-3]{4})$/)?.[1]||hash.match(/^#try\/t39\/pilot-([ABC][12])$/)?.[1]||(['e141','r162','c40','p40','h40','t40'].includes(g.id)?variant:''))
   else{activeTrial=null;detail(g,['market','business','critics','build'].includes(variant)?variant:'game')}
   document.title=g.title+' · Play Shelf';return
  }
@@ -1115,7 +1599,7 @@ function resolve(){
  search.value=phrase
  route=key;routeStamp=hash;refresh()
  document.title=routesMenu[key]+' · Play Shelf'
- window.scrollTo(0,0)
+ if(!(key==='charts'&&arg==='decide'&&variant&&document.querySelector('#st40inspect [data-issued]')?.dataset.issued===variant))window.scrollTo(0,0)
 }
 function navigate(hash){
  if(getRoute()===hash)resolve()

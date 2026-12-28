@@ -1,0 +1,523 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="robots" content="noindex,nofollow"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Run a Scenic Railway · Summit Line</title>
+<style>
+:root{color-scheme:dark;--cream:#fff6d8;--teal:#70efdb;--stroke:#39515d;--ink:#172a31;--muted:#c0d1d9}
+*{box-sizing:border-box;min-width:0;touch-action:manipulation;-webkit-tap-highlight-color:transparent}[hidden]{display:none!important}
+body{margin:0;padding:16px;background:radial-gradient(ellipse at 20% 10%,#205861,#111f2d 68%);min-height:100svh;display:grid;place-items:center;font:15px/1.36 system-ui,Segoe UI,sans-serif;color:#fafaf3}
+main{width:min(100%,1140px);display:grid;grid-template-columns:minmax(0,1.85fr) minmax(325px,1fr);gap:16px 22px;align-items:center}
+h1,h2,p,h3{margin:0}h1{font-size:clamp(23px,3vw,35px);line-height:1.02;letter-spacing:-.052em}h2{font-size:clamp(22px,2vw,29px);letter-spacing:-.04em;line-height:1.1}h3{font-size:17px;line-height:1.17;letter-spacing:-.025em}p{color:var(--muted);line-height:1.45;text-wrap:pretty}small,summary{font-size:13px;color:var(--muted)}
+header,.line,.bar,.buttons,.info,.pill,.passengers,.ribbon{display:flex;align-items:center;gap:8px}header,.line,.bar{justify-content:space-between}header,footer{grid-column:1/-1}
+button,input{font:inherit;color:inherit}button{border:1px solid var(--stroke);background:#294352;border-radius:16px;font-size:14px;font-weight:735;min-height:45px;cursor:pointer;display:flex;gap:7px;align-items:center;justify-content:center;padding:10px 13px;line-height:1.16}
+button:hover{filter:brightness(1.12)}button:active{transform:scale(.985)}:focus-visible{outline:3px solid #ffbd57;outline-offset:3px}button[disabled]{opacity:.55;cursor:default}
+.buttons{flex-wrap:wrap}.buttons>*{flex:auto}.buttons button{min-height:48px}.cta,.gold{color:var(--ink);background:var(--teal);border-color:transparent}.gold{background:#ffd265}
+#reset{background:#162a38;padding:8px 12px;border-radius:30px;min-height:39px}
+.badge{font-size:11px;letter-spacing:.12em;font-weight:830;text-transform:uppercase;color:#85edd7;display:block;margin-bottom:5px}
+.pill{background:#233947;border:1px solid var(--stroke);padding:7px 10px;border-radius:30px;line-height:1;font-size:13px;font-weight:760;white-space:nowrap}
+#coins{color:#ffdd77}.figure{background:#1a2e38;border-radius:22px;border:1px solid #6f979b;overflow:hidden}
+canvas{display:block;width:100%;height:auto}
+.bar{padding:11px 14px;min-height:50px;flex-wrap:wrap}.bar small{color:#fdedbf}.bar b{font-size:15px}
+#timer{color:var(--teal);font-size:14px;letter-spacing:-.01em}
+.controls{display:grid;gap:12px;align-content:start}.box{display:grid;gap:13px;padding:18px;border:1px solid var(--stroke);border-radius:20px;background:#1b2f3d}
+#action{display:grid;gap:12px;align-content:start}
+.passengers{flex-wrap:wrap}.seat{border:1px solid #7e9998;border-radius:12px;display:flex;gap:6px;padding:7px 9px;align-items:center;font-size:13px;font-weight:780}
+.blue{background:#18486b;border-color:#3d91bd;color:#c1edff}.red{background:#603331;border-color:#bd755c;color:#ffd2b6}.empty{color:#92abb7;border:1px dashed #567382}
+.i{width:19px;height:19px;display:inline-block;flex:none}.tiny{width:15px;height:15px}
+.pick{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.pick button{align-items:start;justify-content:start;flex-direction:column;border-radius:15px;text-align:left;gap:5px;font-size:17px;padding:12px 13px}
+.pick .blue{background:#166099}.pick .red{background:#ac442d}.pick button b{color:white;display:flex;align-items:center;gap:5px}.pick small{color:#fff;font-size:13px}
+#throttle{display:grid;gap:5px;font-size:13px;color:var(--muted);font-weight:700}
+input[type=range]{accent-color:#f9bb53;appearance:none;width:100%;padding:0;background:linear-gradient(90deg,#ef8053 0%,#ffe28d 48%,#35d8b1 95%);height:10px;border-radius:9px;margin:15px 0 17px;cursor:ew-resize;touch-action:none}
+input[type=range]::-webkit-slider-thumb{appearance:none;width:32px;height:38px;border:4px solid #fff0cf;background:linear-gradient(to right,#be3124 0%,#fc5744 47%,#c5302c 90%);border-radius:12px;box-shadow:0 3px 5px #0e152960}
+#deckControls{display:grid;gap:9px}#deckControls .buttons button{min-height:39px;padding:8px;font-size:13px}
+#deckControls [aria-pressed=true]{color:#132836;background:#ffd474;border-color:#ffd478}
+#share{width:100%;font-size:16px;background:#0d202b;border:1px solid var(--stroke);border-radius:11px;padding:10px}
+#note{color:#91e4cd;font-size:13px}
+#meters{display:flex;gap:4px;margin-right:auto}.dash{height:5px;width:20px;background:#435962;border-radius:3px}.dash.yes{background:var(--teal)}
+summary{cursor:pointer;font-weight:760;color:#aceaeb}footer{display:flex;align-items:start;gap:7px;justify-content:space-between;font-size:13px;flex-wrap:wrap}details{max-width:760px}details p{margin-top:7px}
+@media(max-width:860px){main{grid-template-columns:minmax(0,1fr);gap:10px;max-width:600px}.controls,.box,#action{gap:10px}.box{padding:14px}.bar{padding:9px 13px;min-height:42px}.badge{font-size:10px;margin-bottom:4px}.figure{border-radius:18px}p{font-size:14px}body{padding:11px}.info{gap:5px}#reset span{display:none}#reset{min-height:36px;padding:8px}h1{font-size:22px}#coins{font-size:13px;padding:7px 9px}#deckControls{gap:6px}#deckControls .buttons{gap:5px}}
+@media(max-width:385px){body{padding:8px}h1{font-size:19px}.box{padding:12px}h2{font-size:21px}.bar b{font-size:13px}button,.buttons button{font-size:13px}.pick button{padding:11px 8px}.seat{font-size:12px;padding:6px 8px}.bar small{font-size:12px}#deckControls .buttons button{font-size:12px}#timer{font-size:12px}}
+</style></head><body>
+<main>
+<header><div><span class="badge" id="subtitle">Summit Line</span><h1>Run a Scenic Railway</h1></div>
+<div class="info"><strong class="pill" id="coins"></strong><button aria-label="Start a fresh run" data-a="reset" id="reset"></button></div></header>
+<section class="figure"><canvas id="valley" role="img" aria-label="A red locomotive approaches a fork between a lakeside stop and a mountain station"></canvas>
+<div class="bar"><b id="route"></b><small id="timer"></small></div></section>
+<div class="controls">
+<div class="box">
+ <div class="line"><b id="coaches"></b><div id="meters"></div><small id="stage"></small></div>
+ <div id="party" class="passengers"></div>
+ <div id="action" aria-live="polite"></div>
+ <div id="note" role="status" hidden></div>
+</div>
+<div id="deckControls" hidden><div class="buttons" id="deck"></div></div>
+</div>
+<footer><small>Browser test · No account or purchases</small>
+<details><summary>About the experiment</summary><p>These quick trips compress the proposed timetable. Pick routes alone or let a friend choose the switch by taking turns on one device. The demo has no online multiplayer. Send a charter link to share a passenger list. No names or results travel with it.</p><p>The glass coach is a free preview of a proposed 149 Robux Observation Car. You get a bell and three camera views. Both coaches have two seats. You can earn every upgrade and win every route in the standard coach.</p><p>Progress lasts in this tab until reload or restart. No uploads or tracking.</p></details></footer>
+</main><script>
+const Rail=(()=>{
+ const lessons=[
+  {name:'First summit',seats:['S'],capacity:1,lake:0,summit:0,loop:false,pay:12},
+  {name:'The lake connection',seats:['L','S'],capacity:2,lake:1,summit:0,loop:false,pay:18},
+  {name:'Summit express',seats:['S','S'],capacity:2,lake:1,summit:0,loop:false,pay:18},
+  {name:'Reverse charter',seats:['L','S'],capacity:2,lake:0,summit:1,loop:true,pay:18}
+ ]
+ const cards=[]
+ for(let n=0;n<=2;n++)for(let l=0;l<3;l++)for(let s=0;s<3;s++)cards.push({name:'Charter '+(cards.length+1),seats:['S','S'].map((v,i)=>i<n?'L':v),capacity:2,lake:l,summit:s,loop:true,pay:18})
+ function route(t,head){
+  let list=t.seats.slice(),count=0
+  const events=[]
+  function stop(at,collect){
+   const off=list.filter(x=>x===at),boarding=at==='L'?t.lake:t.summit,other=at==='L'?'S':'L'
+   list=list.filter(x=>x!==at)
+   const boarded=Array(collect?Math.min(boarding,t.capacity-list.length):0).fill(other)
+   count+=off.length
+   list=list.concat(boarded)
+   events.push({at,off,boarded,remaining:list.slice()})
+  }
+  stop(head,head==='L'||t.loop)
+  if((t.loop||head==='L')&&list.length)stop(head==='S'?'L':'S',false)
+  return {count,events}
+ }
+ function solve(t){
+  const legs={L:route(t,'L'),S:route(t,'S')}
+  const top=Math.max(legs.L.count,legs.S.count)
+  const shortest=Math.min(...Object.values(legs).filter(r=>r.count===top).map(v=>v.events.length))
+  const winners=Object.keys(legs).filter(k=>legs[k].count===top&&legs[k].events.length===shortest)
+  return {legs,top,shortest,winners}
+ }
+ const code=n=>'trip-'+n
+ const ticket=h=>{const a=/^#trip-(0|[1-9]|1[0-9]|2[0-6])$/.exec(h);return a?+a[1]:null}
+ function state(level){
+  return {level,coins:[0,0,18,4,22][Math.min(level,4)],seats:level===0?1:2,loop:level>=3}
+ }
+ return {lessons,cards,solve,code,ticket,state}
+})()
+if(typeof module!=='undefined'&&module.exports)module.exports=Rail
+
+function Alpine(canvas){
+ const ctx=canvas.getContext('2d'),plate=document.createElement('canvas')
+ const width=800,height=510
+ canvas.width=plate.width=1600;canvas.height=plate.height=1020
+ let g=plate.getContext('2d')
+ const paths={
+  D:[[0,458],[120,458,228,468,362,422]],
+  S:[[362,422],[497,376,451,261,502,187],[524,153,556,148,634,148]],
+  L:[[362,422],[493,379,449,300,345,300],[280,300,245,301,170,301]],
+  LS:[[170,301],[19,301,17,163,172,163],[316,163,495,148,634,148]],
+  SL:[[634,148],[803,148,807,300,607,300],[476,300,338,301,170,301]]
+ }
+ function sample(route){
+  const a=[...paths[route][0]],q=[{x:a[0],y:a[1],d:0}]
+  for(const span of paths[route].slice(1)){
+   const [x,y]=a
+   for(let i=1;i<=96;i++){
+    const t=i/96,u=1-t
+    for(let j=0;j<2;j++)a[j]=(j?y:x)*u*u*u+3*u*u*t*span[j]+3*u*t*t*span[j+2]+t*t*t*span[j+4]
+    const p=q[q.length-1]
+    q.push({x:a[0],y:a[1],d:p.d+Math.hypot(a[0]-p.x,a[1]-p.y)})
+   }
+  }
+  return {q,length:q.at(-1).d}
+ }
+ const road=Object.fromEntries(Object.keys(paths).map(k=>[k,sample(k)]))
+ function point(path,d){
+  d=Math.max(0,Math.min(d,path.length))
+  const q=path.q
+  let lo=1,hi=q.length-1
+  while(lo<hi){const mid=(lo+hi)>>1;if(q[mid].d<d)lo=mid+1;else hi=mid}
+  const a=q[lo-1],b=q[lo],s=(d-a.d)/(b.d-a.d)
+  return {x:a.x+(b.x-a.x)*s,y:a.y+(b.y-a.y)*s,angle:Math.atan2(b.y-a.y,b.x-a.x)}
+ }
+ function position(log,dist){
+  for(let i=log.length-1;i>=0;i--){
+   const p=road[log[i]]
+   if(dist>=0||i===0)return point(p,dist)
+   dist+=road[log[i-1]].length
+  }
+ }
+ const rand=i=>(Math.sin(i*31.949+96.59)*689.1%1+1)%1
+ function box(x,y,w,h,c,r=0){
+  g.fillStyle=c;g.beginPath();g.roundRect(x,y,w,h,r);g.fill()
+ }
+ function oval(x,y,a,b,c){
+  g.fillStyle=c;g.beginPath();g.ellipse(x,y,a,b,0,0,Math.PI*2);g.fill()
+ }
+ function path(pts,c,fill=true,w=2){
+  g.beginPath();g.moveTo(...pts[0]);for(let k=1;k<pts.length;k++)g.lineTo(...pts[k])
+  if(fill){g.closePath();g.fillStyle=c;g.fill()}else{g.lineWidth=w;g.strokeStyle=c;g.lineJoin='round';g.lineCap='round';g.stroke()}
+ }
+ const line=(pts,c,w=2)=>path(pts,c,false,w)
+ function label(x,y,s,size=18,color='white'){
+  g.fillStyle=color;g.textAlign='center';g.font='850 '+size+'px system-ui';g.fillText(s,x,y)
+ }
+ function tree(x,y,s=1){
+  g.save();g.translate(x,y);g.scale(s,s)
+  oval(2,2,17,5,'#14584a51')
+  box(-3,-25,6,26,'#874635',2)
+  for(let i=0;i<3;i++){
+   const a=17-3*i,b=-7-i*12
+   path([[-a,b],[0,b-30+i*2],[a,b]],['#166a50','#1a8059','#27a75f'][i])
+   path([[-a,b],[0,b-30+i*2],[-2,b-4]],['#39ad5b','#5ebf56','#8bd94f'][i])
+  }
+  g.restore()
+ }
+ function summit(x,y,w,h){
+  path([[x-w,y+h],[x-w*.49,y+h*.44],[x,y],[x+w*.33,y+h*.41],[x+w*.54,y+h*.47],[x+w,y+h]],'#618caf')
+  path([[x-w,y+h],[x,y],[x-w*.11,y+h*.54],[x+w*.12,y+h*.47],[x+w*.24,y+h]],'#a6cce0')
+  path([[x-w*.59,y+h*.55],[x,y],[x+w*.33,y+h*.41],[x+w*.43,y+h*.43],[x+w*.53,y+h*.61],[x+w*.15,y+h*.38],[x+w*.07,y+h*.46],[x-w*.02,y+h*.27],[x-w*.27,y+h*.58],[x-w*.26,y+h*.38]],'#f9fdff')
+  path([[x,y],[x+w*.33,y+h*.41],[x+w*.15,y+h*.38],[x+w*.07,y+h*.46]],'#d2e8fd')
+ }
+ function hut(x,y,tone){
+  box(x-30,y-39,60,39,'#fff2c9',3);box(x-28,y-7,56,7,'#a05139')
+  box(x+14,y-58,8,19,'#a34032')
+  path([[x-40,y-35],[x,y-65],[x+40,y-35]],tone);line([[x-40,y-35],[x,y-65],[x+40,y-35]],'#fff3b2',4)
+  box(x-6,y-25,13,25,'#873945',3)
+  for(const a of [-20,11])box(x+a,y-30,11,12,'#347c99',2)
+  oval(x,y-46,5,5,'#ffdf81')
+ }
+ function station(x,y,c,s){
+  const w=108
+  box(x-8,y-3,16,32,'#674632')
+  box(x-w/2,y-33,w,37,'#122b3c',10)
+  box(x-w/2+2,y-33,w-4,33,c,9)
+  label(x,y-9,s,20)
+ }
+ function paintScenery(loop){
+  g=plate.getContext('2d');g.setTransform(2,0,0,2,0,0)
+  const sky=g.createLinearGradient(0,0,0,245)
+  sky.addColorStop(0,'#55b8f1');sky.addColorStop(1,'#f4fded');box(0,0,800,510,sky)
+  oval(676,53,40,40,'#fff5c5');oval(676,53,32,32,'#ffda73')
+  for(let [x,y,s]of [[40,65,.74],[225,38,.6],[548,50,.96],[748,89,.83]]){
+   for(const [a,b,r] of [[-30,1,18],[-8,-8,24],[20,-6,17],[37,1,12]])oval(x+a*s,y+b*s,r*s,r*s*.7,'#fffffff1')
+   box(x-45*s,y,90*s,11*s,'#fbffff',6)
+  }
+  for(const m of [[26,15,176,198],[232,37,138,193],[414,-11,166,186],[130,10,172,211],[320,20,164,172],[781,26,136,190]])summit(...m)
+  path([[0,96],[43,147],[150,213],[331,238],[494,116],[610,91],[748,120],[805,105],[805,530],[0,530]],'#459858')
+  path([[0,116],[127,174],[234,247],[367,235],[487,127],[621,112],[780,144],[800,134],[800,510],[0,510]],'#7abf4b')
+  path([[0,147],[80,236],[191,261],[315,326],[559,179],[686,226],[800,178],[800,530],[0,530]],'#a7d75d')
+  for(let i=0;i<80;i++){
+   const x=i*10-4,y=175+45*Math.sin(x*.007-1)+rand(i)*27
+   if(x<520||x>702)tree(x,y,.28+.55*rand(83+i))
+  }
+  box(153,158,318,14,'#614946',2)
+  for(let i=0;i<7;i++){
+   const x=150+45*i,y=161-(x-150)*.033
+   box(x,y,17,91,'#84756a');box(x,y,10,91,'#cfbda1')
+   g.strokeStyle='#b7a184';g.lineWidth=11;g.beginPath();g.arc(x+31,y+32,21,Math.PI,Math.PI*2);g.stroke()
+   for(let j=1;j<=3;j++)box(x+1,y+21*j,14,2,'#a2917c')
+  }
+  path([[-20,242],[172,198],[345,267],[510,234],[660,243],[802,182],[810,530],[0,530]],'#78ba43')
+  path([[305,282],[548,243],[760,280],[810,305],[810,540],[-15,540],[-15,366]],'#97d253')
+  for(let i=0;i<43;i++){
+   const x=rand(300+i)*800,y=236+rand(245+i)*243
+   oval(x,y,18+rand(i)*47,9+rand(i)*15,i%2?'#68aa3942':'#def97261')
+  }
+  oval(90,369,265,51,'#eee2ab');oval(92,369,252,46,'#2699ba')
+  oval(80,376,250,39,'#36c5d3')
+  for(let i=0;i<25;i++)box(rand(i)*274,343+rand(i+701)*52,10+rand(i+1)*36,2,'#a3f1e9',2)
+  for(let i=0;i<7;i++)tree(2+i*26,245+rand(i+32)*18,.8)
+  for(let i=0;i<16;i++)tree(495+i*21,390+Math.sin(i*.55)*31+rand(i)*25,.8+rand(i+6)*.48)
+  for(let i=0;i<16;i++)tree(22+i*51,510+rand(i)*47,.74+rand(35+i)*.5)
+  for(let i=0;i<6;i++)tree(541+i*25,112+rand(i)*8,.58)
+  hut(618,139,'#ed4d36');hut(177,289,'#217cb4');hut(64,453,'#cc4a39')
+  for(let i=0;i<33;i++){
+   const x=rand(i+35)*800,y=392+rand(62+i)*122
+   if(x<285&&y<420)continue
+   oval(x,y,2.5,2.2,i%3?'#fff6d8':'#ffab79')
+   line([[x,y+4],[x-1,y+2]],'#43843a',1.5)
+  }
+  for(const id of ['LS','SL','S','L','D']){
+   const a=road[id],closed=id==='SL'&&!loop
+   const pts=a.q.map(p=>[p.x,p.y])
+   if(closed){g.setLineDash([9,10]);line(pts,'#4b763d',5);g.setLineDash([]);continue}
+   line(pts,'#493f3588',23);line(pts,'#9b8567',19)
+   for(let i=3;i<a.length;i+=12){
+    const t=point(a,i)
+    g.save();g.translate(t.x,t.y);g.rotate(t.angle);box(-2.3,-9,4.6,18,'#68453b',1);g.restore()
+   }
+   for(let k of [-5,5]){
+    const edge=a.q.map(p=>[p.x,p.y+k])
+    line(edge,'#343b43',3.7);line(edge,'#cdced0',1.6)
+   }
+  }
+  for(let [x,y]of [[155,301],[632,148],[198,458]]){
+   box(x-77,y+10,131,11,'#765645',3);box(x-77,y+10,131,6,'#f9df9b',2)
+  }
+  station(272,225,'#086596','LAKE');station(625,64,'#ad4627','SUMMIT')
+  if(!loop){box(705,209,74,30,'#214536',10);label(742,230,'LOCKED',13)}
+  else {box(711,213,60,26,'#154b3f',9);label(741,231,'LOOP',14)}
+ }
+ let loopState=null
+ function passenger(x,y,theme,wave=0){
+  const hat=theme==='L'?'#0d97df':'#f05d3c'
+  g.save();g.translate(x,y)
+  box(-6,-12,12,13,hat,2);box(-6,-22,12,11,'#ffcd95',2)
+  box(-7,-24,14,5,hat,2);box(-8,-21,16,2,'#ffebad',1)
+  box(-3.8,-17,1.6,2,'#342929');box(2.7,-17,1.6,2,'#342929')
+  if(wave)line([[4,-6],[10,-12-wave*4]],'#ffd29f',3)
+  g.restore()
+ }
+ function car(p,head,who,deck,wheels,t){
+  g.save()
+  g.translate(p.x,p.y)
+  oval(0,3,36,10,'#26352b46')
+  const turn=Math.cos(p.angle)<0
+  g.rotate(p.angle)
+  if(turn)g.scale(1,-1)
+  const top=deck?-10:0
+  for(let x of [-20,18]){
+   oval(x,0,8.5,8.5,'#23333d');oval(x,0,5.4,5.4,'#8c9da6');oval(x,0,2,2,'#31424a')
+   line([[x,0],[x+Math.cos(wheels)*4.6,Math.sin(wheels)*4.6]],'#e1eef0',1.6)
+  }
+  box(-36,-10,72,6,'#243742',2)
+  if(head){
+   box(-30,-22,61,14,'#9f281e',3);box(-30,-25,62,13,'#f03921',4)
+   box(-28,-44,29,29,'#ae241e',2);box(-30,-49,34,8,'#f03a25',3)
+   box(-24,-40,21,17,'#ffda8f',2);box(-21,-38,15,14,'#334958',2)
+   box(1,-33,28,19,'#ee4632',6);box(-30,-16,61,4,'#ffe999')
+   box(13,-44,9,13,'#293640',2);box(10,-47,15,6,'#42505d',2)
+   oval(29,-24,7,8,'#733225');oval(30,-24,5,6,'#ffdf6a');oval(31,-25,3,4,'#fffcea')
+   box(-26,-51,27,2,'#ffb170',2)
+  }else{
+   box(-30,-21+top,60,15-top,deck?'#b45b1c':'#096777',3)
+   box(-29,-23+top,58,9,deck?'#eca53b':'#13aec0',2)
+   for(const x of [-18,6])box(x,-28+top,12,9,'#ba6d38',2)
+   if(who){passenger(-12,-18+top,who,Math.sin(t*.006));passenger(12,-18+top,who)}
+   for(let x=-28;x<=28;x+=14)box(x,-31+top,3,19,deck?'#fff0aa':'#7be1d4',1)
+   box(-30,-31+top,60,4,deck?'#fff4bc':'#f6eec3',2)
+   box(-28,-13,56,4,'#ffe18b',1)
+   if(deck){box(-30,-52+top,60,6,'#f9c15c',3);for(let x of [-27,25])box(x,-49+top,3,19,'#f7eed1')}
+  }
+  g.restore()
+ }
+ function render(st,t){
+  if(st.loop!==loopState){paintScenery(st.loop);loopState=st.loop}
+  g=ctx;g.setTransform(2,0,0,2,0,0);g.save()
+  const log=st.route,p0=position(log,st.dist),back=position(log,st.dist-68)
+  if(st.zoom){
+   const z=st.zoom===1?1.65:2.55,p=st.zoom===1?p0:back
+   const x=Math.min(0,Math.max(800-800*z,400-p.x*z)),y=Math.min(0,Math.max(510-510*z,280-p.y*z))
+   g.translate(x,y);g.scale(z,z)
+  }
+  g.drawImage(plate,0,0,800,510)
+  if(st.phase==='fork')for(const [id,color] of [['L','#0d8acc'],['S','#ef6221']]){
+   const q=road[id].q
+   line(q.map(p=>[p.x,p.y]),'#fff9d3',7)
+   g.setLineDash([14,11]);line(q.map(p=>[p.x,p.y]),color,5);g.setLineDash([])
+  }
+  for(const [id,x,y,colour]of [['S',533,139,'#ad4627'],['L',205,289,'#086596']]){
+   const n=st.wait[id]
+   for(let i=0;i<n;i++){
+    for(let j=0;j<2;j++)passenger(x+i*37+j*14,y,id==='L'?'S':'L')
+   }
+   if(st.off[id])for(let j=0;j<2*st.off[id];j++)passenger(x+5+j*14,y+45,id,.7)
+  }
+  if(!st.reduced&&st.phase==='rolling'){
+   for(let i=0;i<4;i++){
+    const q=(t*.001+i*.25)%1
+    oval(p0.x-7-q*18,p0.y-46-34*q,5+8*q,4+8*q,'rgba(255,255,240,'+(.6*(1-q))+')')
+   }
+  }
+  const list=[]
+  for(let i=0;i<=st.capacity;i++)list.push(position(log,st.dist-i*68))
+  for(let i=1;i<list.length;i++)line([[list[i-1].x,list[i-1].y-5],[list[i].x,list[i].y-5]],'#36474a',5)
+  for(let i=st.capacity;i>=0;i--)car(list[i],i===0,st.on[i-1],i===1&&st.deck,st.dist*.16,t)
+  if(st.ring>0){
+   g.strokeStyle='#fff4a9';g.lineWidth=3
+   g.beginPath();g.arc(back.x,back.y-31,30+36*(1-st.ring),0,Math.PI*2);g.stroke()
+  }
+  g.restore()
+ }
+ return {render,road,position}
+}
+
+const $=id=>document.getElementById(id),stage=$('action'),deck=$('deck'),scene=Alpine($('valley'))
+const forms={coin:'M3 12a9 9 0 1 0 18 0 9 9 0 0 0-18 0M12 7l4 5-4 5-4-5z',reset:'M4 4v7h7M4 10a8.5 8.5 0 1 1 1 7',L:'M2 11q2 3 5 0t5 0 5 0 5 0M2 17q2 3 5 0t5 0 5 0 5 0',S:'M2 20L10 4l5 9 2-5 5 12ZM7 10l3 2 3-2',go:'M5 12h14m-6-6 6 6-6 6',bell:'M3 17h18l-2-4V9a7 7 0 0 0-14 0v4ZM10 20q2 3 4 0',deck:'M4 19V8h16v11M4 14h16M2 20h20M4 8l3-4h10l3 4M10 8v6M15 8v6'}
+const icon=(s,mini='')=>`<svg aria-hidden="true" class="i ${mini}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="${forms[s]}"/></svg>`
+const button=(v,label,t='',i='')=>`<button type="button" data-a="${v}" class="${t}">${i?icon(i):''}${label}</button>`
+const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
+const origin='https://callumtc.github.io/play-shelf-7q4m/#try/e141/'
+let train,now=0,sound,elapsed=0
+const names={D:'Depot',S:'Summit',L:'Lake'}
+const colour=k=>k==='L'?'blue':'red'
+const plural=(v,unit='pair')=>v+' '+unit+(v===1?'':'s')
+$('reset').innerHTML=icon('reset')+'<span>Restart</span>'
+function start(level=0,card=null,auto=false,observation=false,credits=null){
+ const trip=card===null?Rail.lessons[level]:Rail.cards[card]
+ const hasLoop=level>=3
+ train={trip,level,card,auto,capacity:trip.capacity,loop:hasLoop,phase:'ready',dist:203,route:['D'],speed:1,ring:0,
+  deck:hasLoop&&observation,zoom:0,reduced,on:trip.seats.slice(),off:{S:0,L:0},wait:{S:trip.summit,L:trip.lake},
+  solve:Rail.solve(trip),coins:credits??Rail.state(level).coins,event:0,delivered:0,from:'Depot',finish:'Junction',t:0}
+ elapsed=0;paint()
+}
+function load(){
+ const n=Rail.ticket(location.hash)
+ if(n!==null)return start(4,n)
+ start(0,null,location.hash==='#guided')
+}
+function manifest(){
+ let s=train,spots=s.on.map(k=>`<span class="seat ${colour(k)}">${icon(k,'tiny')}2 for ${names[k]}</span>`)
+ while(spots.length<s.capacity)spots.push('<span class="seat empty">2 free seats</span>')
+ $('party').innerHTML=spots.join('')
+ $('coins').innerHTML=icon('coin','tiny')+s.coins
+ $('coaches').textContent=plural(s.capacity,'coach').replace('coachs','coaches')
+ $('meters').innerHTML=[1,2,3].map(k=>`<i class="dash ${k<=Math.min(3,s.level+1)?'yes':''}"></i>`).join('')
+ $('stage').textContent=s.loop?'Loop open':s.capacity===2?'Four seats':'Two seats'
+ $('subtitle').textContent='Summit Line · '+(s.auto?'Guided run':s.trip.name)
+ $('timer').textContent=s.delivered+' / '+plural(s.solve.top)
+ $('route').textContent=s.phase==='ready'?'Valley depot':s.phase==='rolling'?s.from+' → '+s.finish:s.phase==='fork'?'Junction':s.finish
+}
+function controls(){
+ const s=train
+ $('deckControls').hidden=!s.loop
+ if(!s.loop)return
+ const labels=['Valley','Engine','Deck']
+ deck.innerHTML=button('deck',s.deck?'Glass coach':'Try glass coach',s.deck?'gold':'','deck')+(s.deck?labels.map((label,i)=>`<button type="button" data-a="camera${i}" aria-pressed="${s.zoom===i}">${label}</button>`).join('')+`<button type="button" data-a="bell" aria-label="Ring the coach bell">${icon('bell')}</button>`:'')
+}
+function view(){
+ scene.render(train,now)
+}
+function paint(){
+ const s=train,q=s.solve,board=s.trip
+ $('note').hidden=true
+ manifest();controls()
+ const caption=s.level===0?'Take the hikers straight to the summit.':s.level===1?'Swimmers get off at the lake. A new pair can take their seats.':s.level===2?'Reach the summit with the fewest stops.':s.level===3?'Your new loop lets you reach the lake after the summit.':'Deliver the most pairs. Break ties with fewer stops.'
+ const waitText=(k,n)=>n?plural(n)+' to '+names[k==='L'?'S':'L']:'No queue'
+ if(s.phase==='ready'){
+  stage.innerHTML=`<h2>${board.name}</h2><p>${caption}</p>
+  <label id="throttle" for="power">Slide the throttle to leave
+  <input id="power" type="range" min="0" max="100" value="0" step="5"></label>
+  ${button('go','Depart now','cta','go')}`
+  $('power').oninput=e=>{if(+e.target.value>=60)act('go')}
+ }else if(s.phase==='fork'){
+  stage.innerHTML=`<h2>First stop?</h2><p>${s.loop?'Both tracks reach the other station.':'The summit ends the route. Lake trains can continue uphill.'} ${s.solve.top===1?'Make one stop.':'Aim for '+plural(s.solve.top)+'.'}</p>
+   <div class="pick">${['L','S'].map(k=>button(k,`<b>${icon(k)}${names[k]}</b><small>${waitText(k,s.wait[k])}</small>`,colour(k))).join('')}</div>
+   <small>Pairs leave first. Waiting passengers fill the empty seats. Fewer stops win a tie.</small>`
+ }else if(s.phase==='rolling'){
+  stage.innerHTML=`<h2>Next · ${s.finish}</h2><p>${s.route.length===1?(s.auto?'Guided mode picks a route at the junction.':'You control the switch at the junction.'):plural(s.on.length)+' on board.'}</p>
+   <div class="buttons">${button('speed',s.speed>1?'Scenic speed':'Speed up')}${button('arrive','Go to stop','cta','go')}</div>`
+ }else if(s.phase==='station'){
+  const z=s.chosen.events[s.event]
+  stage.innerHTML=`<h2>${names[z.at]} stop</h2><p>${z.off.length?plural(z.off.length)+' got off.':'Nobody gets off here.'} ${z.boarded.length?plural(z.boarded.length)+' boarded for '+names[z.remaining.at(-1)]+'.':'No one boarded.'}</p>${button('next','Continue to '+names[s.chosen.events[s.event+1].at],'cta','go')}`
+ }else{
+  const won=s.phase==='won'
+  const result=won?(s.level===0?'Couple a second coach':s.level===1?'Next departure':s.level===2?'Open the turning loop':s.level===3?'Try another charter':'Next charter'):'Retry this trip'
+  const note=won?(s.level===0?'Spend 12 credits to double your seats.':s.level===1?'Save 32 credits to connect the summit to the lake.':s.level===2?'Spend 32 credits to open the return track.':s.level===3?'A pair now travels down from the summit. Try the same job with the glass coach.':'Try a different passenger list or send this one to a friend.'):(s.chosen.count===q.top?'Both routes deliver the same number. Take the one with fewer stops.':'Try '+names[q.winners[0]]+' first to deliver '+plural(q.top)+'.')
+  stage.innerHTML=`<h2>${won?'Delivered · +'+board.pay+' credits':'Try the other route'}</h2><p>${plural(s.delivered)} delivered in ${plural(s.chosen.events.length,'stop')}. ${note}</p>
+   <div class="buttons">${button(won?'advance':'retry',result,'cta','go')}${won&&s.level>=3?button('repeat','Same run','','reset'):''}</div>
+   ${s.card!==null?button('share','Make a charter link')+'<div id="shareBlock"></div>':''}`
+ }
+ view()
+}
+function arrive(){
+ const s=train
+ if(s.phase!=='rolling')return
+ s.dist=scene.road[s.route.at(-1)].length
+ if(s.route.length===1){
+  s.phase='fork';s.zoom=0
+  if(s.auto)return choose(s.solve.winners[0])
+  return paint()
+ }
+ const event=s.chosen.events[s.event]
+ s.on=event.remaining.slice()
+ s.delivered+=event.off.length
+ s.wait[event.at]-=event.boarded.length
+ s.off[event.at]=event.off.length
+ if(s.chosen.events.length>s.event+1)s.phase='station'
+ else if(s.solve.winners.includes(s.first)){
+  s.phase='won';s.coins+=s.trip.pay
+ }else s.phase='lost'
+ paint()
+}
+function leave(id){
+ const s=train
+ s.from=id.length===1?'Junction':names[id[0]]
+ s.finish=names[id.at(-1)]
+ s.route.push(id);s.dist=0;s.phase='rolling'
+ paint()
+}
+function choose(k){
+ const s=train
+ if(s.phase!=='fork')return
+ s.first=k;s.chosen=s.solve.legs[k];s.event=0
+ leave(k)
+}
+function ding(){
+ const s=train
+ s.ring=1;view()
+ try{
+  const AC=window.AudioContext||window.webkitAudioContext
+  sound=sound||new AC()
+  if(sound.state==='suspended')sound.resume().catch(()=>{})
+  const t=sound.currentTime
+  for(const f of [882,2201,3579]){
+   const osc=sound.createOscillator(),gain=sound.createGain()
+   osc.frequency.value=f
+   gain.gain.setValueAtTime(.0001,t);gain.gain.exponentialRampToValueAtTime(.043,t+.009);gain.gain.exponentialRampToValueAtTime(.0001,t+.7)
+   osc.connect(gain);gain.connect(sound.destination);osc.start(t);osc.stop(t+.73)
+  }
+ }catch{}
+}
+function act(k){
+ const s=train
+ if(k==='reset')return start(0,null,s.auto)
+ if(k==='deck'&&s.loop){s.deck=!s.deck;s.zoom=s.deck?2:0;controls();view();return}
+ if(s.deck&&k==='bell')return ding()
+ if(s.deck&&/^camera[0-2]$/.test(k)){s.zoom=+k.at(-1);controls();view();return}
+ if(k==='go'&&s.phase==='ready'){
+  s.phase='rolling'
+  paint()
+  return
+ }
+ if(s.phase==='rolling'){
+  if(k==='speed'){s.speed=s.speed===1?2.5:1;paint()}
+  if(k==='arrive')arrive()
+  return
+ }
+ if(s.phase==='fork'&&(k==='S'||k==='L'))return choose(k)
+ if(s.phase==='station'&&k==='next'){
+  s.event++
+  return leave(s.first+s.chosen.events[s.event].at)
+ }
+ if(s.phase==='lost'&&k==='retry'||s.phase==='won'&&k==='repeat')return start(s.level,s.card,s.auto,s.deck,s.coins-(s.phase==='won'?s.trip.pay:0))
+ if(!['won','lost'].includes(s.phase))return
+ if(k==='advance'&&s.phase==='won'){
+  if(s.level<3)return start(s.level+1,null,s.auto,false)
+  const n=s.card===null?12:(s.card+7)%27
+  return start(4,n,s.auto,s.deck,s.coins)
+ }
+ if(k==='share'&&s.card!==null){
+  $('shareBlock').innerHTML='<input id="share" readonly aria-label="Charter link"><button data-a="copy" type="button">Copy link</button>'
+  $('share').value=origin+Rail.code(s.card);$('share').select()
+ }
+ if(k==='copy'&&$('share')){
+  const input=$('share')
+  input.select()
+  const tell=t=>{$('note').hidden=false;$('note').textContent=t}
+  if(navigator.clipboard?.writeText)navigator.clipboard.writeText(input.value).then(()=>tell('Copied')).catch(()=>tell('Select and copy the link.'))
+  else tell('Select and copy the link.')
+ }
+}
+function step(dt){
+ const s=train
+ if(s.phase==='rolling'){
+  const len=scene.road[s.route.at(-1)].length
+  const speed=s.speed*(92+Math.min(40,Math.min(s.dist,len-s.dist)*.4))
+  s.dist=Math.min(len,s.dist+dt*speed)
+  if(s.dist>=len)arrive()
+ }
+ if(s.ring>0)s.ring=Math.max(0,s.ring-dt*1.6)
+}
+function frame(t){
+ const dt=Math.min(.075,Math.max(0,(t-now)/1000))
+ now=t
+ if(!document.hidden&&(train.phase==='rolling'||train.ring>0)){
+  step(dt);view()
+ }
+ requestAnimationFrame(frame)
+}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b)act(b.dataset.a)})
+window.addEventListener('hashchange',load)
+load();requestAnimationFrame(frame)
+
+</script></body></html>
