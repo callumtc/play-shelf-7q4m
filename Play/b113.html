@@ -54,6 +54,29 @@ button:focus-visible,a:focus-visible{outline:3px solid #fff;outline-offset:2px}
  #instruction{margin-bottom:6px;min-height:0}#feedback{margin-top:5px}#dock{margin-top:5px;padding:6px}
 }
 @media(prefers-reduced-motion:reduce){.section{transition:none}}
+.try-kit[hidden],.try-kit [hidden]{display:none!important}
+.try-kit{--tone:#81eee3;display:grid;gap:7px;padding:10px 12px;border:1px solid #ffffff28;background:#080e1c50;border-radius:16px;margin:6px 0;letter-spacing:0;text-align:left;font:13px/1.35 system-ui,sans-serif;min-width:0}
+.try-kit .kit-row,.try-kit .kit-top,.try-kit .kit-choices{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.try-kit .kit-top{justify-content:space-between;gap:2px 9px}
+.try-kit .kit-top strong{color:var(--tone);font-size:11px;text-transform:uppercase;letter-spacing:.09em}
+.try-kit .kit-top span,.try-kit small{color:#e4e6f6;font-size:12px;font-variant-numeric:tabular-nums}
+.try-kit button{border-radius:11px;min-height:37px;font:700 12px/1.25 system-ui,sans-serif;letter-spacing:0;padding:6px 10px;background:#ffffff09;color:#fff9f1;white-space:normal;border:1px solid #ffffff43;cursor:pointer;touch-action:manipulation}
+.try-kit .kit-choices button{flex:1 1 auto;border-radius:32px}
+.try-kit button[data-look]:before{content:'';display:inline-block;vertical-align:0;height:9px;width:9px;margin-right:6px;border-radius:50%;background:var(--swatch);box-shadow:0 0 0 1px #16153445}
+.try-kit button[aria-pressed=true],.try-kit button.go{background:var(--tone);color:#101924;border-color:transparent;opacity:1}
+.try-kit button:disabled{opacity:.51;cursor:default}
+.try-kit button:focus-visible,.try-kit input:focus-visible{outline:2px solid #feffad;outline-offset:2px}
+.try-kit input{background:#132330;color:white;border:1px solid #ffffff50;border-radius:9px;padding:8px;font:12px system-ui;min-width:0;width:100%}
+.try-kit .message:empty{display:none}
+@media(max-width:480px),(max-height:720px){.try-kit{padding:8px;gap:6px}.try-kit .kit-choices{gap:4px}.try-kit .kit-choices button{padding:5px 7px}.try-kit .kit-top span,.try-kit small{font-size:11px}.try-kit .kit-top strong{font-size:10px}}
+@media(max-width:365px){.try-kit .kit-choices button{font-size:11px;padding:6px 4px}.try-kit button[data-look]:before{margin-right:4px}}
+.trying #stage{height:clamp(240px,calc(100svh - 425px),475px)}
+.trying #extras{--tone:#98f3eb;margin-top:10px}
+.trying #extras button{font:700 13px system-ui;padding:6px 9px;min-height:38px;border:1px solid #ffffff36}
+.trying #extras #copyLink{color:#9ef7f2;border-color:#78f0ff63}
+.trying #extras .kit-row{justify-content:space-between}
+@media(max-width:550px){.trying #extras button{font-size:11px;padding:4px 6px}.trying #stage{height:clamp(225px,40svh,340px)}}
+@media(max-height:540px) and (orientation:landscape){.trying #stage{height:clamp(160px,46svh,235px)}}
 </style>
 </head>
 <body>
@@ -67,6 +90,13 @@ button:focus-visible,a:focus-visible{outline:3px solid #fff;outline-offset:2px}
   <div id="stageNote">Kickoff prep</div>
   <div id="sections" aria-label="Crowd sections"></div>
 </div>
+<section class="try-kit" aria-label="Free light borders" id="extras" hidden>
+  <div class="kit-top"><strong>Stadium lights · free test</strong><span id="recap"></span></div>
+  <div class="kit-choices" id="choices" role="group" aria-label="Border for this reveal"></div>
+  <button id="copyLink" hidden></button>
+  <input id="shareURL" aria-label="Share link" readonly hidden>
+  <small id="shareNote" class="message" role="status"></small>
+</section>
 <div id="dock">
   <div><div id="tool"></div><div><div id="queueLabel">Reveal order</div><div id="queue">—</div></div></div>
   <div class="actions"><button id="action" disabled>Start reveal</button><button id="restart">Restart</button></div>
@@ -75,6 +105,148 @@ button:focus-visible,a:focus-visible{outline:3px solid #fff;outline-offset:2px}
 </main>
 <script>
 'use strict';
+const kit=id=>document.getElementById(id);
+let look=0;
+function makeChoices(names,colours,select){
+  kit('extras').hidden=false;
+  document.body.classList.add('trying');
+  for (const [i,name] of names.entries()){
+    const btn=document.createElement('button');
+    btn.dataset.look=i;
+    btn.textContent=name;
+    btn.style.setProperty('--swatch',colours[i]);
+    btn.addEventListener('click',()=>{
+      look=i;
+      refreshChoices(false);
+      select();
+    });
+    kit('choices').append(btn);
+  }
+  refreshChoices(false);
+}
+function refreshChoices(locked){
+  for(const b of kit('choices').children){
+    b.disabled=locked;
+    b.setAttribute('aria-pressed',String(Number(b.dataset.look)===look));
+  }
+}
+const showLink=location.hash.match(/^#extras\/([01])\/([1-6]{6})\/([0-3])$/);
+let viewing=!!showLink&&new Set(showLink[2]).size===6;
+const borderKit=location.hash==='#extras'||viewing;
+let shows=0,framed=0,counted=false;
+function initBorders(){
+  makeChoices(['Plain','Bulbs','Stars','Neon'],['#ebebff','#ffbd5a','#ff85dd','#52fff4'],()=>{needsPaint=true;});
+  if(!viewing){reset();return;}
+  reset(+showLink[1]);
+  viewing=true;
+  look=+showLink[3];
+  for(const n of showLink[2])paint(Number(n)-1);
+  reveal();
+}
+function syncBorders(){
+  const done=phase==='done';
+  if(done&&!counted&&!viewing){
+    shows++;
+    if(look) framed++;
+    counted=true;
+  }
+  refreshChoices(phase!=='paint'||viewing);
+  kit('recap').textContent=viewing?'Guest replay':shows?`${shows} ${shows===1?'show':'shows'} · ${framed} framed`:'Choose before the reveal';
+  if(viewing){
+    kit('instruction').textContent='Watch the six sections rise in your friend’s order.';
+    if(done){
+      action.textContent='Make my own show';
+      kit('feedback').textContent='Try a different sequence and send yours back.';
+    }
+  }else if(done)kit('instruction').textContent='Your link includes the stand, six cue numbers and the border.';
+  setLink('b113','Copy show link',!viewing&&done?stand+'/'+order.map(n=>n+1).join('')+'/'+look:'');
+}
+function stadiumBorder(w,h,time){
+  if(!look)return;
+  const left=w*.066,top=h*.221,right=w*.934,bottom=h*.839;
+  const width=right-left,height=bottom-top;
+  const t=motion.matches?0:time*.001;
+  const r=Math.min(5,Math.max(2.3,w*.006));
+  ctx.save();
+  ctx.lineJoin='round';
+  ctx.lineCap='round';
+  ctx.strokeStyle='#141428';
+  ctx.lineWidth=r*2.8;
+  ctx.beginPath();
+  ctx.roundRect(left,top,width,height,9);
+  ctx.stroke();
+  if(look===3){
+    const grad=ctx.createLinearGradient(left,top,right,bottom);
+    grad.addColorStop(0,'#93ffef');
+    grad.addColorStop(.5,'#6cc6ff');
+    grad.addColorStop(1,'#ef7dfc');
+    ctx.strokeStyle=grad;
+    ctx.shadowBlur=13;
+    ctx.shadowColor='#5bcaff';
+    ctx.lineWidth=r*1.5;
+    ctx.stroke();
+    ctx.setLineDash([r*8,r*16]);
+    ctx.lineDashOffset=-t*100;
+    ctx.lineWidth=r*.85;
+    ctx.strokeStyle='#f0fffd';
+    ctx.stroke();
+  }else{
+    const pink=look===2;
+    ctx.lineWidth=r*.65;
+    ctx.strokeStyle=pink?'#a74ab5':'#9b6944';
+    ctx.stroke();
+    const across=Math.floor(width/(r*(pink?7:4)));
+    const down=Math.floor(height/(r*(pink?7:4)));
+    let n=0;
+    const light=(x,y)=>{
+      const k=(Math.sin(t*3.3-n++*.9)+1)*.5;
+      const colour=pink?(n%2?'#f48fff':'#ffdcfa'):(n%2?'#ffd25d':'#fff4b4');
+      ctx.shadowColor=colour;
+      ctx.shadowBlur=4+6*k;
+      ctx.fillStyle=colour;
+      if(pink){
+        const size=r*(1.35+k*.62);
+        ctx.beginPath();
+        for(let j=0;j<8;j++){
+          const len=j%2?size*.36:size;
+          ctx.lineTo(x+len*Math.cos(j*Math.PI/4),y+len*Math.sin(j*Math.PI/4));
+        }
+        ctx.fill();
+      }else ellipse(x,y,r*(.72+.28*k),r*(.72+.28*k),colour);
+    };
+    for(let i=0;i<across;i++)light(left+i*width/across,top);
+    for(let i=0;i<down;i++)light(right,top+i*height/down);
+    for(let i=0;i<across;i++)light(right-i*width/across,bottom);
+    for(let i=0;i<down;i++)light(left,bottom-i*height/down);
+  }
+  ctx.restore();
+}
+function resetLink(){
+  kit('shareURL').hidden=true;
+  kit('shareURL').value='';
+  kit('shareNote').textContent='';
+}
+function setLink(gameId,label,token){
+  const button=kit('copyLink');
+  button.textContent=label;
+  button.hidden=!token;
+  if(!token){resetLink();return;}
+  const href='https://callumtc.github.io/play-shelf-7q4m/Play/'+gameId+'.html#extras/'+token;
+  button.onclick=async()=>{
+    const link=kit('shareURL');
+    link.value=href;
+    try{
+      await navigator.clipboard.writeText(href);
+      if(link.value===href)kit('shareNote').textContent='Link copied. Only you decide who gets it.';
+    }catch{
+      if(link.value!==href)return;
+      link.hidden=false;
+      link.focus();
+      link.select();
+      kit('shareNote').textContent='Copy this link to share it.';
+    }
+  };
+}
 const one = id => document.getElementById(id);
 const stage = one('stage');
 const canvas = stage.querySelector('canvas');
@@ -131,7 +303,7 @@ function update(message) {
   one('tool').textContent = stand ? 'Tower crane stencil' : order.length >= 2 ? 'Foldout cart' : 'Hand roller';
   one('instruction').textContent = stand
     ? 'Paint the comet. Start with 4, 5, 6 to sweep its tail into the bright tip.'
-    : 'Tap a section or drag across the cards. The crowd flips them in the order you paint.';
+    : 'Tap two sections to earn the cart, then drag. The crowd flips in your paint order.';
   if (message) one('feedback').textContent = message;
   for (let index = 0; index < 6; index++) {
     const position = order.indexOf(index);
@@ -144,6 +316,7 @@ function update(message) {
   action.textContent = phase === 'showing' ? 'Crowd rising…' : phase === 'done'
     ? stand ? 'Replay this reveal' : 'Paint the opposite stand'
     : 'Start reveal';
+  if(borderKit)syncBorders();
   needsPaint = true;
 }
 
@@ -186,6 +359,7 @@ window.addEventListener('blur', () => { pointer = null; });
 
 function reset(nextStand = 0) {
   clearTimeout(revealTimer);
+  if(borderKit){look=0;counted=false;viewing=false;}
   stand = nextStand;
   phase = 'paint';
   order = [];
@@ -224,7 +398,8 @@ function reveal() {
 }
 
 action.addEventListener('click', () => {
-  if (phase === 'done' && !stand) reset(1);
+  if (viewing && phase === 'done') reset();
+  else if (phase === 'done' && !stand) reset(1);
   else if (order.length === 6) reveal();
 });
 one('restart').addEventListener('click', () => reset());
@@ -367,7 +542,7 @@ function drawCelebration(w, h, time) {
 function render(time) {
   const animated = paintedAt.some(start => time-start<520) ||
     revealedAt.some(start => time-start<420) || time-finishAt<1500;
-  if (needsPaint || animated) {
+  if (needsPaint || animated || (borderKit&&look&&!motion.matches&&phase==='showing')) {
     const w = canvas.clientWidth;
     const h = canvas.clientHeight;
     const ratio = Math.min(devicePixelRatio || 1,2);
@@ -378,6 +553,7 @@ function render(time) {
     ctx.setTransform(ratio,0,0,ratio,0,0);
     drawBackground(w,h);
     drawCrowd(w,h,time);
+    if(borderKit)stadiumBorder(w,h,time);
     drawTool(w,h,time);
     drawCelebration(w,h,time);
     needsPaint = false;
@@ -385,7 +561,9 @@ function render(time) {
   requestAnimationFrame(render);
 }
 new ResizeObserver(() => { needsPaint = true; }).observe(stage);
-reset();
+if(borderKit)initBorders();
+else reset();
+window.addEventListener('hashchange',()=>location.reload());
 requestAnimationFrame(render);
 </script>
 <script>if(parent!==window){document.querySelectorAll('a[href*="#idea/"]').forEach(a=>{a.style.visibility='hidden';a.tabIndex=-1})}</script></body>

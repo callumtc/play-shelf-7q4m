@@ -57,6 +57,22 @@ footer{margin-top:10px;justify-content:space-between;font-size:11px;color:var(--
  footer{margin-top:5px}
 }
 @media(max-height:600px) and (min-width:771px){.board{max-height:calc(100svh - 180px);aspect-ratio:auto}.shell{padding:12px}h1{font-size:34px}}
+.try-kit[hidden],.try-kit [hidden]{display:none!important}
+.try-kit{--tone:#81eee3;display:grid;gap:7px;padding:10px 12px;border:1px solid #ffffff28;background:#080e1c50;border-radius:16px;margin:6px 0;letter-spacing:0;text-align:left;font:13px/1.35 system-ui,sans-serif;min-width:0}
+.try-kit .kit-row,.try-kit .kit-top,.try-kit .kit-choices{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.try-kit .kit-top{justify-content:space-between;gap:2px 9px}
+.try-kit .kit-top strong{color:var(--tone);font-size:11px;text-transform:uppercase;letter-spacing:.09em}
+.try-kit .kit-top span,.try-kit small{color:#e4e6f6;font-size:12px;font-variant-numeric:tabular-nums}
+.try-kit button{border-radius:11px;min-height:37px;font:700 12px/1.25 system-ui,sans-serif;letter-spacing:0;padding:6px 10px;background:#ffffff09;color:#fff9f1;white-space:normal;border:1px solid #ffffff43;cursor:pointer;touch-action:manipulation}
+.try-kit .kit-choices button{flex:1 1 auto;border-radius:32px}
+.try-kit button[data-look]:before{content:'';display:inline-block;vertical-align:0;height:9px;width:9px;margin-right:6px;border-radius:50%;background:var(--swatch);box-shadow:0 0 0 1px #16153445}
+.try-kit button[aria-pressed=true],.try-kit button.go{background:var(--tone);color:#101924;border-color:transparent;opacity:1}
+.try-kit button:disabled{opacity:.51;cursor:default}
+.try-kit button:focus-visible,.try-kit input:focus-visible{outline:2px solid #feffad;outline-offset:2px}
+.try-kit input{background:#132330;color:white;border:1px solid #ffffff50;border-radius:9px;padding:8px;font:12px system-ui;min-width:0;width:100%}
+.try-kit .message:empty{display:none}
+@media(max-width:480px),(max-height:720px){.try-kit{padding:8px;gap:6px}.try-kit .kit-choices{gap:4px}.try-kit .kit-choices button{padding:5px 7px}.try-kit .kit-top span,.try-kit small{font-size:11px}.try-kit .kit-top strong{font-size:10px}}
+@media(max-width:365px){.try-kit .kit-choices button{font-size:11px;padding:6px 4px}.try-kit button[data-look]:before{margin-right:4px}}
 </style>
 </head>
 <body>
@@ -74,6 +90,15 @@ footer{margin-top:10px;justify-content:space-between;font-size:11px;color:var(--
     <section class="brief" aria-label="Party controls">
       <h2 id="booking"></h2>
       <p id="request"></p>
+      <section id="extras" class="try-kit" aria-label="Free room tools" hidden>
+        <div class="kit-top"><strong>Party lights · free test</strong><span id="recap"></span></div>
+        <div class="kit-choices" id="choices" role="group" aria-label="Room lighting"></div>
+        <div class="kit-row">
+          <button id="saveLayout" hidden>Save layout</button>
+          <button id="loadLayout" disabled>Restore layout</button>
+          <small id="savedNote" role="status">One layout per party in this tab.</small>
+        </div>
+      </section>
       <div class="checks" id="checks" aria-label="Guest needs"></div>
       <div class="tools">
         <button data-tool="sofa" aria-pressed="false">Sofa</button>
@@ -92,6 +117,106 @@ footer{margin-top:10px;justify-content:space-between;font-size:11px;color:var(--
   <footer><span>Drag furniture or pick a piece and tap a tile</span><span>Scripted guests</span></footer>
 </div>
 <script>
+'use strict';
+const kit=id=>document.getElementById(id);
+let look=0;
+function makeChoices(names,colours,select){
+  kit('extras').hidden=false;
+  document.body.classList.add('trying');
+  for (const [i,name] of names.entries()){
+    const btn=document.createElement('button');
+    btn.dataset.look=i;
+    btn.textContent=name;
+    btn.style.setProperty('--swatch',colours[i]);
+    btn.addEventListener('click',()=>{
+      look=i;
+      refreshChoices(false);
+      select();
+    });
+    kit('choices').append(btn);
+  }
+  refreshChoices(false);
+}
+function refreshChoices(locked){
+  for(const b of kit('choices').children){
+    b.disabled=locked;
+    b.setAttribute('aria-pressed',String(Number(b.dataset.look)===look));
+  }
+}
+const roomKit=location.hash==='#extras';
+const plans=[null,null];
+let usedLayout=false,parties=0,lit=0,restored=0;
+function resetDecor(){
+  usedLayout=false;
+  look=0;
+}
+function initDecor(){
+  makeChoices(['Default','Sunset','Aurora','Disco'],['#ddd3cd','#ff9762','#54ffd9','#fb6cf7'],()=>draw());
+  kit('saveLayout').onclick=()=>{
+    if(!hosted)return;
+    plans[party]=structuredClone(pieces);
+    syncDecor();
+  };
+  kit('loadLayout').onclick=()=>{
+    if(hosted||!plans[party])return;
+    pieces=structuredClone(plans[party]);
+    selected=hover=drag=null;
+    usedLayout=true;
+    note='Layout restored. Pick any lighting and start the party.';
+    render();
+  };
+}
+function syncDecor(){
+  refreshChoices(hosted);
+  kit('recap').textContent=parties?`${parties} ${parties===1?'party':'parties'} · ${lit} lit · ${restored} restored`:'No purchases';
+  kit('saveLayout').hidden=!hosted;
+  kit('loadLayout').hidden=hosted;
+  kit('loadLayout').disabled=!plans[party]||usedLayout;
+  const saved=plans[party] && JSON.stringify(plans[party])===JSON.stringify(pieces);
+  kit('saveLayout').disabled=!!saved;
+  kit('saveLayout').textContent=saved?'Layout saved':plans[party]?'Replace layout':'Save layout';
+  kit('savedNote').textContent=hosted&&saved?'Ready for your next booking.':usedLayout?'Restored in this tab.':'One layout per party in this tab.';
+  kit('next').hidden=!hosted;
+  kit('next').textContent=party?'Another movie':'Next party';
+  if(hosted)kit('feedback').textContent=party?'Try another movie, or save this story layout for later.':'The story circle comes next. Save this layout to reuse it for movies.';
+}
+function roomLighting(){
+  if(!look)return;
+  const [shade,a,b,c]=[
+    [],['#72172643','#ff8558','#ffe396','#ffba70'],
+    ['#07175468','#58fbde','#72b5ff','#ae87ff'],
+    ['#260f5366','#ff6ecf','#b097ff','#63f8ff']
+  ][look];
+  ctx.save();
+  ctx.fillStyle=shade;
+  ctx.fillRect(0,0,480,400);
+  for(let i=0;i<4;i++){
+    const x=i%2?466:14, y=i<2?39:312;
+    const colour=[a,b,b,c][i];
+    const glow=ctx.createRadialGradient(x,y,0,x,y,look===1?270:180);
+    glow.addColorStop(0,colour+'cd');
+    glow.addColorStop(.3,colour+'5a');
+    glow.addColorStop(1,colour+'00');
+    ctx.fillStyle=glow;
+    ctx.fillRect(0,0,480,400);
+    round(x-9,y-19,18,38,5,'#322b42');
+    round(x-6,y-15,12,30,5,colour);
+    round(x-2,y-11,4,20,2,'#fff8d9');
+  }
+  ctx.beginPath();
+  ctx.strokeStyle='#221b3e';
+  ctx.lineWidth=2;
+  ctx.shadowBlur=0;
+  for(let i=0;i<=24;i++)ctx.lineTo(12+i*19,6+8*Math.abs(Math.sin(i*Math.PI/8)));
+  ctx.stroke();
+  for(let i=0;i<=24;i++){
+    const colour=[a,b,c][i%3];
+    ctx.shadowColor=colour;
+    ctx.shadowBlur=14;
+    dot(12+i*19,8+8*Math.abs(Math.sin(i*Math.PI/8)),4.4,colour);
+  }
+  ctx.restore();
+}
 const get = id => document.getElementById(id);
 const grid = get('grid');
 const board = get('board');
@@ -106,6 +231,7 @@ const hair = ['#482a2c','#63404b','#773e36','#30233f'];
 let pieces, party, selected, hosted, note, drag, hover, animation, suppressClick, routes;
 
 function reset(){
+  if(roomKit)resetDecor();
   pieces={sofa:{x:2,y:2,w:2,north:true},cart:{x:0,y:3,w:1}};
   party=0;
   selected=null;
@@ -135,6 +261,7 @@ function canPlace(name,x,y){
 
 function place(name,x,y){
   if(canPlace(name,x,y)){
+    if(pieces[name].x!==x||pieces[name].y!==y) usedLayout=false;
     Object.assign(pieces[name],{x,y});
     note='';
   } else {
@@ -161,13 +288,15 @@ function guestRoute(seat){
       queue.push([...path,{x:nx,y:ny}]);
     }
   }
-  return [{x:0,y:4},seat];
+  return [];
 }
 
 function check(){
   const { sofa, cart, bench }=pieces;
   const clear=!pieceAt(0,3);
   const all=party ? [...seats(sofa),...seats(bench)] : seats(sofa);
+  const reachable=clear && all.every(seat=>guestRoute(seat).length>1);
+  const entry=[clear && !reachable?'Open a path':'Door clear',reachable];
   if(!party){
     const aligned=sofa.north && sofa.y>0 && sofa.x>=1 && sofa.x<=3;
     const visible=aligned && seats(sofa).every(s=>{
@@ -175,13 +304,13 @@ function check(){
       return true;
     });
     const snack=all.every(p=>Math.abs(p.x-cart.x)+Math.abs(p.y-cart.y)<=2);
-    return [['Door clear',clear],['Screen in view',visible],['Popcorn in reach',snack]];
+    return [entry,['Screen in view',visible],['Popcorn in reach',snack]];
   }
   const top=sofa.y<bench.y ? sofa : bench;
   const bottom=top===sofa ? bench : sofa;
   const facing=!top.north && bottom.north && bottom.y-top.y===2 && Math.abs(top.x-bottom.x)<=1;
   const between=cart.y===top.y+1 && all.every(p=>Math.abs(p.x-cart.x)+Math.abs(p.y-cart.y)<=3);
-  return [['Door clear',clear],['Seats face in',facing],['Cocoa between seats',between]];
+  return [entry,['Seats face in',facing],['Cocoa between seats',between]];
 }
 
 function round(x,y,w,h,r,fill,stroke){
@@ -303,6 +432,7 @@ function person(x,y,i,motion=0,sitting=false){
 function draw(t=1,time=0){
   floor();
   const stat=check();
+  if(roomKit)roomLighting();
   if(!hosted && selected){
     for(let y=0;y<5;y++) for(let x=0;x<6;x++){
       if(canPlace(selected,x,y)) dot(x*80+40,y*80+40,2.3,'#fbe3de83');
@@ -358,7 +488,7 @@ function render(){
     badge.textContent=(ok?'✓ ':'○ ')+label;
     return badge;
   }));
-  get('feedback').textContent=hosted?(party?'Reset to try a different room.':'A second booking needs a different arrangement.'):(note || (party?'Leave a whole row between the seats for the cart.':'Try the snack cart beside the sofa. Keep the doorway open.'));
+  get('feedback').textContent=hosted?(party?'Reset to try a different room.':'A second booking needs a different arrangement.'):(note || (rules[0][0]==='Open a path'?'Move the cart or a seat so everyone can walk in.':party?'Leave a whole row between the seats for the cart.':'Try the snack cart beside the sofa. Keep the doorway open.'));
   for(const button of tools){
     const name=button.dataset.tool;
     button.hidden=!pieces[name];
@@ -370,6 +500,7 @@ function render(){
   get('host').hidden=hosted;
   get('host').disabled=hosted || !rules.every(([,ok])=>ok);
   get('next').hidden=!hosted || !!party;
+  if(roomKit)syncDecor();
   for(const button of grid.children){
     const [x,y]=button.dataset.cell.split(',').map(Number);
     const name=pieceAt(x,y);
@@ -435,12 +566,14 @@ for(const button of tools) button.addEventListener('click',()=>{
   render();
 });
 get('turn').addEventListener('click',()=>{
+  usedLayout=false;
   pieces[selected].north=!pieces[selected].north;
   note='';
   render();
 });
 get('host').addEventListener('click',()=>{
-  if(!check().every(([,ok])=>ok)) return;
+  if(hosted || !check().every(([,ok])=>ok)) return;
+  if(roomKit){parties++;if(look)lit++;if(usedLayout)restored++;}
   routes=(party?[...seats(pieces.sofa),...seats(pieces.bench)]:seats(pieces.sofa)).map(guestRoute);
   hosted=true;
   selected=null;
@@ -456,6 +589,9 @@ get('host').addEventListener('click',()=>{
   animation=requestAnimationFrame(walk);
 });
 get('next').addEventListener('click',()=>{
+  if(!hosted)return;
+  if(roomKit && party){reset();return;}
+  if(roomKit)resetDecor();
   party=1;
   hosted=false;
   note='';
@@ -465,7 +601,9 @@ get('next').addEventListener('click',()=>{
   render();
 });
 get('reset').addEventListener('click',reset);
+if(roomKit)initDecor();
 reset();
+window.addEventListener('hashchange',()=>location.reload());
 </script>
 <script>if(parent!==window){document.querySelectorAll('a[href*="#idea/"]').forEach(a=>{a.style.visibility='hidden';a.tabIndex=-1})}</script></body>
 </html>

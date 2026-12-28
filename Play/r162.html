@@ -53,6 +53,32 @@ h1{display:flex;align-items:center;justify-content:space-between;gap:5px;font-si
 #width[data-rows="5"] i{width:23px}
 @media(max-width:359px),(max-height:650px){h1{font-size:clamp(.96rem,4.8vw,1.12rem)}#width{font-size:.66rem;padding:3px 6px}}
 
+.try-kit[hidden],.try-kit [hidden]{display:none!important}
+.try-kit{--tone:#81eee3;display:grid;gap:7px;padding:10px 12px;border:1px solid #ffffff28;background:#080e1c50;border-radius:16px;margin:6px 0;letter-spacing:0;text-align:left;font:13px/1.35 system-ui,sans-serif;min-width:0}
+.try-kit .kit-row,.try-kit .kit-top,.try-kit .kit-choices{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.try-kit .kit-top{justify-content:space-between;gap:2px 9px}
+.try-kit .kit-top strong{color:var(--tone);font-size:11px;text-transform:uppercase;letter-spacing:.09em}
+.try-kit .kit-top span,.try-kit small{color:#e4e6f6;font-size:12px;font-variant-numeric:tabular-nums}
+.try-kit button{border-radius:11px;min-height:37px;font:700 12px/1.25 system-ui,sans-serif;letter-spacing:0;padding:6px 10px;background:#ffffff09;color:#fff9f1;white-space:normal;border:1px solid #ffffff43;cursor:pointer;touch-action:manipulation}
+.try-kit .kit-choices button{flex:1 1 auto;border-radius:32px}
+.try-kit button[data-look]:before{content:'';display:inline-block;vertical-align:0;height:9px;width:9px;margin-right:6px;border-radius:50%;background:var(--swatch);box-shadow:0 0 0 1px #16153445}
+.try-kit button[aria-pressed=true],.try-kit button.go{background:var(--tone);color:#101924;border-color:transparent;opacity:1}
+.try-kit button:disabled{opacity:.51;cursor:default}
+.try-kit button:focus-visible,.try-kit input:focus-visible{outline:2px solid #feffad;outline-offset:2px}
+.try-kit input{background:#132330;color:white;border:1px solid #ffffff50;border-radius:9px;padding:8px;font:12px system-ui;min-width:0;width:100%}
+.try-kit .message:empty{display:none}
+@media(max-width:480px),(max-height:720px){.try-kit{padding:8px;gap:6px}.try-kit .kit-choices{gap:4px}.try-kit .kit-choices button{padding:5px 7px}.try-kit .kit-top span,.try-kit small{font-size:11px}.try-kit .kit-top strong{font-size:10px}}
+@media(max-width:365px){.try-kit .kit-choices button{font-size:11px;padding:6px 4px}.try-kit button[data-look]:before{margin-right:4px}}
+.trying main{width:min(calc(100% - 16px),clamp(310px,calc((100svh - 330px)*.93),555px))}
+.trying .actions{display:none}
+.trying #extras{--tone:#f7df78}
+.trying #courseButtons{justify-content:space-between}
+.trying #courseButtons button{flex:1 1 auto}
+.trying #copyLink{color:var(--tone);border-color:#d5d07882;background:#f7df780e}
+.trying #goal{font-weight:650}
+.trying .stats{margin-bottom:5px}
+.trying #status,.trying #help{line-height:1.36}
+@media(max-height:750px){.trying header{padding-top:4px}.trying h1{font-size:1.15rem}.trying #help{font-size:11px}}
 </style>
 </head>
 <body>
@@ -94,6 +120,18 @@ h1{display:flex;align-items:center;justify-content:space-between;gap:5px;font-si
 <h1>Mow With Your Clones! <span id="width"><i aria-hidden="true"></i><span id="rowsCut"></span></span></h1>
 <div class="stats"><span id="site"></span><span id="coverage"></span><strong id="bank"></strong></div>
 <canvas id="field" width="560" height="602" tabindex="0" aria-label="Two side-by-side lawns. Tap or drag to steer and press arrow keys to drive."></canvas>
+<section class="try-kit" aria-label="Free course challenge" id="extras" hidden>
+  <div class="kit-top"><strong>Club grounds · free test</strong><span id="recap"></span></div>
+  <div class="kit-choices" id="choices" role="group" aria-label="Choose a course"></div>
+  <div class="kit-row" id="courseButtons">
+    <button id="startRound" class="go">Start course</button>
+    <button id="choose" hidden>Pick course</button>
+    <small id="goal"></small>
+  </div>
+  <button id="copyLink" hidden></button>
+  <input id="shareURL" aria-label="Share link" readonly hidden>
+  <small id="shareNote" class="message" role="status"></small>
+</section>
 <div class="actions">
 <button id="upgrade" class="primary" hidden>Buy ride-on · 20 coins</button>
 <button id="reel" class="primary" hidden>Take reel</button>
@@ -106,6 +144,151 @@ h1{display:flex;align-items:center;justify-content:space-between;gap:5px;font-si
 </main>
 <script>
 'use strict';
+const kit=id=>document.getElementById(id);
+let look=0;
+function makeChoices(names,colours,select){
+  kit('extras').hidden=false;
+  document.body.classList.add('trying');
+  for (const [i,name] of names.entries()){
+    const btn=document.createElement('button');
+    btn.dataset.look=i;
+    btn.textContent=name;
+    btn.style.setProperty('--swatch',colours[i]);
+    btn.addEventListener('click',()=>{
+      look=i;
+      refreshChoices(false);
+      select();
+    });
+    kit('choices').append(btn);
+  }
+  refreshChoices(false);
+}
+function refreshChoices(locked){
+  for(const b of kit('choices').children){
+    b.disabled=locked;
+    b.setAttribute('aria-pressed',String(Number(b.dataset.look)===look));
+  }
+}
+const invitation=location.hash.match(/^#extras(?:\/([012])\/([1-9]\d{1,5}))?$/);
+const challenge=invitation && (!invitation[2] || +invitation[2]>=39)
+  ? {target:Number(invitation[2]||0),started:false,steps:0,clears:0,away:0,best:[0,0,0]}:null;
+const venues=[
+  {name:'Orchard',wide:[[2,5],[3,5],[6,8],[6,9]],side:[[10,3],[10,4],[12,5],[12,6],[11,9],[11,10]],grass:105,base:['#6ea542','#79b749'],edge:'#213d31'},
+  {name:'Harbour',wide:[[1,3],[1,4],[4,10],[5,10]],side:[[10,7],[11,7],[12,7],[12,8],[10,11],[10,12]],grass:155,base:['#379c83','#4cb798'],edge:'#153b48'},
+  {name:'Moon Cup',wide:[[5,3],[5,4],[1,9],[2,9]],side:[[12,2],[12,3],[10,6],[10,7],[10,8],[11,8]],grass:223,base:['#7276cc','#827edc'],edge:'#23284c'}
+];
+function readyCourse(){
+  challenge.started=false;
+  challenge.steps=0;
+  buildJob(2);
+}
+function initCourses(){
+  look=Number(invitation[1]||0);
+  makeChoices(venues.map(x=>x.name),['#b7e45e','#43dec8','#a6a4ff'],readyCourse);
+  kit('startRound').onclick=()=>{
+    if(challenge.started)return;
+    challenge.started=true;
+    arrow=pointer=null;
+    sync();
+    field.focus({preventScroll:true});
+  };
+  kit('choose').onclick=()=>{
+    challenge.target=0;
+    look=0;
+    readyCourse();
+  };
+  readyCourse();
+}
+function syncCourse(){
+  const {started,steps,target,clears,away,best}=challenge;
+  const done=game.phase==='done';
+  const running=started&&!done;
+  const name=venues[look].name;
+  kit('next').hidden=true;
+  kit('site').textContent=name;
+  kit('bank').textContent=steps+(steps===1?' move':' moves');
+  kit('restart').textContent=started?'Retry':'Reset';
+  kit('recap').textContent=clears?`${clears} ${clears===1?'clear':'clears'} · ${away} away`:'3 courses · 60 coins each';
+  kit('choices').hidden=!!target||started;
+  refreshChoices(started||!!target);
+  kit('startRound').hidden=started;
+  kit('startRound').textContent=target?'Play challenge':'Start course';
+  kit('choose').hidden=running||(!done&&!target);
+  kit('goal').textContent=target?`Beat ${target} moves · friend’s target`:best[look]?`Your best · ${best[look]} moves`:look?'Away course':'Home course';
+  kit('goal').hidden=!target&&!best[look]&&running;
+  kit('courseButtons').hidden=running&&kit('goal').hidden;
+  kit('status').textContent=done?
+    (target?(steps<target?'You beat the target!':steps===target?'Tied!':'Try a shorter route.')+' ':'')+name+' clear · 60 coins earned.':
+    running?(game.cutWide===game.totalWide?'Main pitch clear. Your clone is finishing the side lawn.':'Mow the left lawn in as few moves as you can.'):'Clear the left lawn. Your clone handles the right.';
+  kit('help').textContent=done?'Send your route challenge. The link carries the course and your move count.':running?'Tap, drag or use arrows. Each tile travelled costs one move.':'Same mower and reward on every course. A move is one tile travelled.';
+  setLink('r162','Copy challenge',done?look+'/'+steps:'');
+}
+function markCourse(){
+  challenge.clears++;
+  if(look)challenge.away++;
+  const best=challenge.best[look];
+  challenge.best[look]=best?Math.min(challenge.steps,best):challenge.steps;
+}
+function drawCourse(g,x,y){
+  if(!look){drawMascot(g,x,y);return;}
+  g.save();
+  g.translate(x,y);
+  if(look===1){
+    oval(g,0,0,58,58,'#19526a');
+    box(g,-3,-45,5,69,2,'#ffeac5');
+    for(const [points,color] of [
+      [[[-8,-36],[-37,12],[-8,12]],'#fff2c1'],
+      [[[3,-46],[35,12],[3,12]],'#ff7957'],
+      [[[-46,17],[46,17],[26,34],[-28,34]],'#ffbe52']
+    ]){
+      g.fillStyle=color;
+      g.beginPath();
+      points.forEach(([a,b])=>g.lineTo(a,b));
+      g.fill();
+    }
+    for(let i=0;i<3;i++)box(g,-32+i*23,37,17,4,2,'#92f8e5');
+  }else{
+    oval(g,0,0,58,58,'#2b265e');
+    oval(g,-8,0,39,39,'#ffdb79');
+    oval(g,6,-10,34,34,'#2b265e');
+    for (const [a,b,r] of [[23,5,16],[33,-20,6],[-8,-27,7],[3,20,4]]){
+      g.fillStyle='#fff6b8';
+      g.beginPath();
+      for(let i=0;i<8;i++){
+        const d=i%2?r*.36:r;
+        g.lineTo(a+Math.cos(i*Math.PI/4)*d,b+Math.sin(i*Math.PI/4)*d);
+      }
+      g.fill();
+    }
+  }
+  g.restore();
+}
+function resetLink(){
+  kit('shareURL').hidden=true;
+  kit('shareURL').value='';
+  kit('shareNote').textContent='';
+}
+function setLink(gameId,label,token){
+  const button=kit('copyLink');
+  button.textContent=label;
+  button.hidden=!token;
+  if(!token){resetLink();return;}
+  const href='https://callumtc.github.io/play-shelf-7q4m/Play/'+gameId+'.html#extras/'+token;
+  button.onclick=async()=>{
+    const link=kit('shareURL');
+    link.value=href;
+    try{
+      await navigator.clipboard.writeText(href);
+      if(link.value===href)kit('shareNote').textContent='Link copied. Only you decide who gets it.';
+    }catch{
+      if(link.value!==href)return;
+      link.hidden=false;
+      link.focus();
+      link.select();
+      kit('shareNote').textContent='Copy this link to share it.';
+    }
+  };
+}
 
 const ui = name => document.getElementById(name);
 const main = document.querySelector('main');
@@ -121,7 +304,7 @@ const turf = grass.getContext('2d');
 const ticket = location.hash.match(/^#run\/([A-Z\d]{4})$/)?.[1];
 const arms = {"7REG":"spare","8CSX":"switch","85BP":"inherit","CYJM":"spare","C9JA":"switch","39XV":"inherit","DKYW":"spare","3GY2":"switch","THE9":"inherit","UPFS":"spare","BXNQ":"switch","J4H6":"inherit","CEVR":"switch","QJHV":"inherit","FUQE":"spare","ZLG6":"spare","R5PL":"inherit","FZ2U":"switch"};
 const arm = arms[ticket];
-const auto = location.hash==='#auto' || arm==='spare' || arm==='inherit';
+const auto = !!challenge || location.hash==='#auto' || arm==='spare' || arm==='inherit';
 const report = arm ? {stage:0,time:[0,0,0],cleanup:[0,0,0],swaps:[0,0,0],manual:[0,0,0]} : null;
 let playing = !report;
 function endTrial(){
@@ -229,8 +412,8 @@ function mower(x,y) {
 }
 
 function buildJob(job, coins = 0) {
-  const wideBlocks=job===2 ? [[2,5],[3,5],[6,8],[6,9]] : [];
-  const sideBlocks=job===1
+  const wideBlocks=challenge?venues[look].wide:job===2 ? [[2,5],[3,5],[6,8],[6,9]] : [];
+  const sideBlocks=challenge?venues[look].side:job===1
     ? [[11,3],[11,4],[11,5],[11,6],[12,11],[12,12]]
     : job===2 ? [[10,3],[10,4],[12,5],[12,6],[11,9],[11,10]] : [[10,5],[10,6],[12,9],[12,10]];
   const blocks=new Set([...wideBlocks,...sideBlocks].map(([x,y])=>key(x,y)));
@@ -379,6 +562,10 @@ function mow(driver) {
     if(!lessMotion) burst(px(x),py(y));
     changed=true;
   }
+  if(challenge&&driver==='ride'){
+    challenge.steps++;
+    if(!changed)ui('bank').textContent=challenge.steps+' moves';
+  }
   if (!changed) return;
   if(report&&report.stage===0)report.stage=1;
   if (game.phase==='first' && game.cutWide>=4) {
@@ -391,6 +578,7 @@ function mow(driver) {
     game.phase='done';
     if(report)report.stage=game.job*2+2;
     game.coins+=60;
+    if(challenge)markCourse();
     if(!lessMotion) {
       burst(px(3),py(7));
       burst(px(4),py(7));
@@ -458,12 +646,13 @@ function sync() {
   ui('help').textContent=report?'Tap or drag to steer. Keyboard arrows work too.':auto
     ? 'Tap or drag to steer. Arrow keys work too. The other seat is automatic.'
     : 'Tap or drag to steer. Tap the other mower to swap seats. Keyboard arrows and 1 or 2.';
+  if(challenge)syncCourse();
 }
 
 function drawGround() {
   const g=ground.getContext('2d');
   const stadium=game.job===3;
-  g.fillStyle=stadium?'#172e39':'#213d31';
+  g.fillStyle=challenge?venues[look].edge:stadium?'#172e39':'#213d31';
   g.fillRect(0,0,560,602);
   box(g,16,50,528,536,14,'#93ae69');
   box(g,20,55,520,527,12,'#4e773f');
@@ -472,7 +661,7 @@ function drawGround() {
       if(x===8) {
         box(g,insetX+x*cellWidth,insetY+y*cellHeight,cellWidth,cellHeight,0,y%2?'#d1bd88':'#d9c795');
       } else {
-        box(g,insetX+x*cellWidth,insetY+y*cellHeight,cellWidth,cellHeight,0,x%2?'#6ea542':'#79b749');
+        box(g,insetX+x*cellWidth,insetY+y*cellHeight,cellWidth,cellHeight,0,challenge?venues[look].base[1-x%2]:x%2?'#6ea542':'#79b749');
       }
     }
   }
@@ -492,13 +681,20 @@ function drawGround() {
       box(g,x+2,51,23,2,1,'#a0d0c9');
       box(g,x,578,27,9,3,'#538698');
     }
-  } else drawMascot(g,px(3.5),py(7));
+    } else if(challenge)drawCourse(g,px(3.5),py(7));
+  else drawMascot(g,px(3.5),py(7));
   label(g,'MAIN PITCH',px(3.5),37,15,'#dcf8bc');
-  label(g,['BENCH LAWN','ORCHARD','CREW LAWN'][game.job-1],px(11),37,15,'#f3e7b5');
+  label(g,challenge?'CLONE LAWN':['BENCH LAWN','ORCHARD','CREW LAWN'][game.job-1],px(11),37,15,'#f3e7b5');
   for(const id of game.blocks) {
     const [x,y]=at(id);
     const bx=px(x),by=py(y);
-    if(game.job!==2) {
+    if(challenge&&look){
+      const moon=look===2;
+      oval(g,bx,by+6,16,12,moon?'#201d51':'#164854');
+      oval(g,bx,by,13,14,moon?'#8f80cf':'#e85d4c');
+      oval(g,bx,by-2,11,9,moon?'#dbb1ff':'#fff4d4');
+      oval(g,bx,by-3,6,5,moon?'#ffeb93':'#ce4c3c');
+    }else if(game.job!==2) {
       box(g,bx-14,by-8,28,22,4,'#335633');
       box(g,bx-12,by-11,24,16,3,'#c28552');
       box(g,bx-12,by-4,24,3,1,'#f2bf7b');
@@ -566,7 +762,7 @@ function drawTurf() {
     const [x,y]=at(id);
     const sx=insetX+x*cellWidth;
     const sy=insetY+y*cellHeight;
-    const hue=105+noise(id)*18;
+    const hue=(challenge?venues[look].grass:105)+noise(id)*18;
     turf.fillStyle='hsl('+hue+' 54% '+(26+(x%2)*4)+'%)';
     turf.fillRect(sx,sy,cellWidth,cellHeight);
     for(let blade=0;blade<23;blade++) {
@@ -680,6 +876,7 @@ function drawDriver(driver,dt) {
 }
 
 function tick(dt){
+  if(challenge&&!challenge.started)return;
   if(report && game.phase!=='done'){
     const i=game.job-1;
     report.time[i]+=dt;
@@ -691,7 +888,7 @@ function tick(dt){
   }
   game.unfold=Math.min(1,game.unfold+dt*1.2);
   if(game.phase==='first'||game.phase==='crew') {
-    if(game.phase==='crew'&&game.unfold===1) updateDriver('ride',dt);
+    if(game.phase==='crew'&&game.unfold===1&&(!challenge||game.cutWide<game.totalWide)) updateDriver('ride',dt);
     if(game.phase==='first'||game.phase==='crew') updateDriver('reel',dt);
   }
 }
@@ -724,7 +921,7 @@ function frame(now) {
   drawDriver('reel',dt);
   if(game.phase==='done') {
     box(ctx,17,12,526,34,9,'#314e32');
-    label(ctx,['TIGER PARK CLEAR','ORCHARD CLEAR','STADIUM CLEAR'][game.job-1],280,36,20,'#ffdf81');
+    label(ctx,challenge?venues[look].name.toUpperCase()+' CLEAR':['TIGER PARK CLEAR','ORCHARD CLEAR','STADIUM CLEAR'][game.job-1],280,36,20,'#ffdf81');
   }
   requestAnimationFrame(frame);
 }
@@ -736,6 +933,7 @@ function inputCell(event) {
   return [Math.floor((fx-insetX)/cellWidth), Math.floor((fy-insetY)/cellHeight)];
 }
 function aim(event, canSwitch) {
+  if(challenge&&(!challenge.started||game.cutWide===game.totalWide))return;
   const [x,y]=inputCell(event);
   if(game.phase!=='first'&&game.phase!=='crew') return;
   if(canSwitch&&game.phase==='crew'&&!auto) {
@@ -761,7 +959,7 @@ for(const type of ['pointerup','pointercancel','lostpointercapture']) {
   field.addEventListener(type,()=>pointer=null);
 }
 window.addEventListener('keydown',event=>{
-  if(!playing||event.altKey||event.ctrlKey||event.metaKey) return;
+  if(!playing||(challenge&&!challenge.started)||event.altKey||event.ctrlKey||event.metaKey) return;
   const direction=keyDirection[event.key];
   if(direction!==undefined) {
     event.preventDefault();
@@ -775,12 +973,13 @@ window.addEventListener('keyup',event=>{
   if(keyDirection[event.key]===arrow) arrow=null;
 });
 window.addEventListener('blur',()=>arrow=null);
-ui('restart').onclick=()=>buildJob(1);
+ui('restart').onclick=()=>challenge?readyCourse():buildJob(1);
 ui('upgrade').onclick=buy;
 ui('next').onclick=()=>{if(playing&&game.phase==='done'&&game.job<3)buildJob(game.job+1,game.coins)};
 ui('reel').onclick=()=>switchSeat('reel');
 ui('ride').onclick=()=>switchSeat('ride');
-buildJob(1);
+if(challenge)initCourses();
+else buildJob(1);
 if(report)setupTrial();
 else requestAnimationFrame(frame);
 window.addEventListener('hashchange',()=>location.reload());

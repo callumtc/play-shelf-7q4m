@@ -110,7 +110,7 @@ const activeRows=priv?ideas:[...fresh.filter(q=>q.status!=='Hold'),...studioList
 let showFilters=false,returnPage='#home',modalOrigin=null
 for(let g of ideas){
  const loose=[g.title,g.formula,g.genre,g.keywords,...g.titles,g.status].filter(Boolean).join(' ')
- g.search=norm(loose+' '+g.hook+' '+[g.contrast,...DATA.studies.filter(s=>s.id===g.id).map(s=>s.source),...(g.rivals||[]).map(s=>s.title),...(g.climb||[]).flat(),g.demo?'playable demo':'',g.hot?'trending':''].join(' '))
+ g.search=norm(loose+' '+g.hook+' '+[g.contrast,g.preview?.name,g.preview?.cta,...DATA.studies.filter(s=>s.id===g.id).map(s=>s.source),...(g.rivals||[]).map(s=>s.title),...(g.climb||[]).flat(),g.demo?'playable demo':'',g.hot?'trending':''].join(' '))
  g.facets=Object.entries(groups).filter(([k,r])=>r.test(norm(loose+' '+g.hook))).map(([k])=>k)
  if(g.genre==='Physics'||['k031','b061','e142','k051','b151'].includes(g.id))g.facets=[...new Set(['Physics',...g.facets])]
 }
@@ -260,14 +260,40 @@ function playPlan(g){
  <div>${block('First minute',g.play)}
  ${block('What changes the formula',g.contrast)}
  ${block('In this browser test',g.slice,'tint')}
+ ${tryLink(g)}
  ${g.control?'<div class="group"><button class="btn soft" data-control="'+g.id+'">'+ic('game')+'Try auto crew</button>'+(priv?'':'<a class="small-link" href="#idea/mowcrew">Earlier build '+ic('next')+'</a>')+'</div>':''}
  <section class="textblock names"><h3>Three title options</h3>${tags(g.titles)}</section></div></div>
  ${!blind&&g.axes?'<div class="summaryrating"><div class="line"><h3>Reviewer scores</h3><button data-tab="critics" class="small-link">See all '+ic('next')+'</button></div>'+ratingRows(g,['Progression','Paid value','Social','Return'])+graphHint(g)+'</div>':''}`
 }
+function comparisonPrices(g,t){
+ const proposed=Number(g.offer.match(/(\d+) Robux/i)?.[1]||0)
+ const peak=Math.max(1,proposed,...t.passes.map(a=>a.price))
+ return `<div class="kit-prices"><small>Listed prices on 28 Dec 2026 · Robux</small>${[{game:'Proposed',name:t.name,price:proposed},...t.passes].map(a=>{
+  const line=`<span>${esc(a.game)} · ${esc(a.name)}${a.id?ic('ext'):''}</span><span aria-hidden="true" class="kit-scale"><i style="width:${100*a.price/peak}%"></i></span><b>${fmt(a.price)}</b>`
+  return a.id?`<a href="https://www.roblox.com/game-pass/${a.id}" target="_blank" rel="noopener noreferrer">${line}</a>`:`<div>${line}</div>`
+ }).join('')}</div>`
+}
+function tryLink(g){
+ const t=g.preview
+ return !t?'':`<a class="btn soft kit-link" href="#try/${g.id}/extras">${ic('game')}${esc(t.cta)}${ic('next')}</a>`
+}
+function showOffer(g){
+ const t=g.preview
+ if(!t)return ''
+ return `<section class="try-offer" aria-label="Free feature test">
+ <div class="kit-title"><div><span class="overline">Free browser test</span><h3>${esc(t.question)}</h3></div>${tryLink(g)}</div>
+ <ol>${t.steps.map(([name,info],i)=>`<li data-preview-step><span aria-hidden="true">${i+1}</span><div><strong>${esc(name)}</strong><p>${esc(info)}</p></div></li>`).join('')}</ol>
+ <div class="kit-judge"><p><b>Watch for</b> ${esc(t.signal)}</p><p><b>When to cut it</b> ${esc(t.hard)}</p></div>
+ <details class="why-extra"><summary>What the listings tell us ${ic('more')}</summary><p>${esc(t.evidence)}</p>${comparisonPrices(g,t)}
+ <div class="group">${official(t.source,t.label)} ${official('https://create.roblox.com/docs/production/monetization/passes#free-trials','Roblox pass trials')} <button class="small-link" data-tab="market">View sources ${ic('next')}</button></div>
+ <p class="tiny">Prices are public listings. A Roblox pass trial can trigger a purchase event. Confirm permanent ownership and check trial conversions and revenue in Creator Hub.</p></details>
+ <small>No checkout. Counts stay on this page until reload. Repeated free use cannot establish sales.</small></section>`
+}
+
 function business(g){
  let offers=g.examples||(g.rivals||[]).flatMap(s=>(s.passes||[]).filter(i=>i.name&&!/admin|owner|mod command|luck|[0-9]x roll|donat|limited|x[0-9]|spin|gamble|crate|permanent .* gun|x2 cash|loot/i.test(i.name)).slice(0,2).map(i=>({...i,game:s.title,checked:s.shopAt}))).slice(0,6)
  let price=g.offer?.match(/(\d{1,4})[- ]?(?:Robux|R\$)/i)
- return `<div class="duo">
+ return `${showOffer(g)}<div class="duo">
  <div>${block('Why come back?',g.progress)}
  ${block('First five minutes',g.economy)}
  ${block('Low-cost updates',g.operator)}
@@ -644,12 +670,12 @@ function share(fragment,heading,local=''){
   if(valid){$('copyURL').innerHTML=ic('check')+' Copied'}else{f.focus();f.select();notify('Copy the selected text from this box.')}
  }
 }
-function showTrial(g,control=false){
+function showTrial(g,control=false,extras=false){
  if(!g?.demo)return
- let src=control&&g.control?g.control:g.demo
- selected=g;activeTrial={id:g.id,control:!!control}
+ let src=extras?g.demo+'#extras':control&&g.control?g.control:g.demo
+ selected=g;activeTrial={id:g.id,control:!!control,extras}
  sheet.className='playerWin'
- sheet.innerHTML=`<div class="pToolbar"><b>${esc(g.title)}${control?' · Automatic':''}</b><div class="group"><a target="_blank" rel="noopener" class="round" href="${src}" aria-label="Open full screen">${ic('ext')}</a><button class="btn lime" data-end-play>Finish ${ic('check')}</button></div></div>
+ sheet.innerHTML=`<div class="pToolbar"><b>${esc(extras?g.preview.name:g.title)}${control?' · Automatic':''}</b><div class="group"><a target="_blank" rel="noopener" class="round" href="${src}" aria-label="Open full screen">${ic('ext')}</a><button class="btn lime" data-end-play>Finish ${ic('check')}</button></div></div>
  <iframe id="player" title="Play ${esc(g.title)}" src="${src}" allow="fullscreen"></iframe>`
  if(!sheet.open)sheet.showModal()
  sheet.scrollTop=0;tools()
@@ -663,6 +689,7 @@ function showTrial(g,control=false){
 function endTrial(){
  if(!activeTrial)return
  const g=index.get(activeTrial.id)
+ if(activeTrial.extras){history.replaceState(null,'','#idea/'+g.id+'/business');resolve();return}
  sheet.className='voteWin'
  const ctl=activeTrial.control
  sheet.innerHTML=`<button class="round closeSheet" aria-label="Close trial" data-close>${ic('x')}</button>
@@ -718,7 +745,7 @@ function resolve(){
   if(!g||key==='try'&&!g.demo){history.replaceState(null,'','#home');resolve();notify('This game is missing from this edition.');return}
   if(!routeStamp){route='home';refresh();routeStamp='#home'}
   if(!sheet.open){modalOrigin=document.activeElement;returnPage=routeStamp}
-  if(key==='try')showTrial(g,variant==='auto'&&!!g.control)
+  if(key==='try')showTrial(g,variant==='auto'&&!!g.control,variant==='extras'&&!!g.preview)
   else{activeTrial=null;detail(g,['market','business','critics','build'].includes(variant)?variant:'game')}
   document.title=g.title+' · Play Shelf';return
  }
