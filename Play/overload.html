@@ -80,6 +80,18 @@ body{background:radial-gradient(#8ad9bc88 1.2px,transparent 1.2px) 0 0 / 24px 24
 @media(max-height:720px){main{width:min(96vw,470px);min-width:0;padding:2px 1px}.cab{padding:6px 6px 9px}.gauge{height:10px;margin-top:6px}.marquee{padding:2px 3px 5px;font-size:12px}nav{margin:0}nav a{padding:7px 0}header{margin-bottom:6px}.instructions{margin:3px 0 3px;padding:8px 1px 3px}#items button{min-height:50px;font-size:14px}#items canvas{height:30px}#items{gap:4px}#operate{padding:8px}#tally{font-size:12px}}
 @media(max-width:360px){#items{gap:3px}#items button{border-radius:9px}h1{font-size:23px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+#bonusStart{display:block;width:100%;font-size:clamp(16px,5vw,21px);color:#201339;background:linear-gradient(#fff39f,#ffb62b);margin:1px 0 12px;min-height:46px}
+#bonusEnd{gap:8px;display:grid;grid-template-columns:1fr 1fr;margin-top:10px}
+#bonusEnd button{min-height:45px;padding:8px 2px}#bonusRetry{background:#ffdf72}
+#bonusBar{display:flex;justify-content:space-between;gap:3px;background:#2d204e;border-radius:15px;padding:10px 12px;color:#fff;font-size:clamp(13px,3.5vw,17px);font-weight:720;margin:7px 0}
+#bonusBar b{color:#ffed72}
+#bonusBar span{white-space:nowrap}
+body.bonus{background:radial-gradient(#89579722 1px,transparent 1px) 0 0 / 20px 20px,#f4e9ff}
+body.bonus .cab{background:#763cb0;box-shadow:0 5px var(--ink),inset 0 4px #d8a7ff,inset 0 -6px #4b2276}
+body.bonus #items button[data-gold=true][aria-pressed=false]{background:linear-gradient(#fff098,#ffbc50)}
+body.bonus .gauge span{background:#ffdc60}
+@media(max-height:650px){#bonusBar{margin:6px 0;padding:6px 8px}#bonusStart{font-size:16px}#bonusEnd{margin-top:4px}}
+@media(max-width:340px){#bonusBar{font-size:12px;padding-inline:7px}#bonusEnd{font-size:14px}}
 </style><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%23183c30'/%3E%3Cpath d='M16 0v9M13 12l-6 6 3 7m9-13 6 6-3 7' fill='none' stroke='%23effad7' stroke-width='3' stroke-linecap='round'/%3E%3Crect x='9' y='6' width='14' height='9' rx='4' fill='%23ff6943'/%3E%3Ccircle cx='16' cy='22' r='5' fill='%23d5fa65'/%3E%3C/svg%3E"><meta name="robots" content="noindex,nofollow"></head>
 <body><main>
 <nav><a href="studio.html#overload">← Play Shelf</a><span id="label">Free grabs</span><button id="again">↻ Restart</button></nav>
@@ -88,6 +100,7 @@ body{background:radial-gradient(#8ad9bc88 1.2px,transparent 1.2px) 0 0 / 24px 24
 <div class="marquee"><div><i class="light"></i><span id="stage">Warm up</span></div><span id="mass"></span></div>
 <canvas id="crane" width="1440" height="744" aria-label="A prize crane lifting a row of toys"></canvas>
 <div class="gauge"><span id="bar"></span></div></div>
+<div id="bonusBar" hidden><span>Grabs <b id="bonusCount">0</b></span><span>Gold <b id="bonusGold">0</b><span id="goldMark"> / 6</span></span><span>Power <b id="bonusPower">0</b><span id="powerMark"> / 45</span></span></div>
 <div class="instructions" aria-live="polite"><p id="cue"></p><p id="hint"></p></div>
 <div id="fast" role="group" aria-label="Choose a load, then bank it" hidden>
 <button type="button" id="keepDuck" aria-pressed="false">Gold duck · +1</button>
@@ -95,10 +108,13 @@ body{background:radial-gradient(#8ad9bc88 1.2px,transparent 1.2px) 0 0 / 24px 24
 </div>
 <div id="items" aria-label="Tap a toy to drop it or bring it back"></div>
 <button class="cta" id="operate">Lift a duck</button>
+<button id="bonusStart" type="button" hidden aria-label="Next cabinet. Keep your power and lift the machine.">Lift the whole machine →</button>
+<div id="bonusEnd" hidden><button id="bonusRetry">Retry cabinet</button><button id="backScore">First score</button></div>
 <div id="end" class="flex" hidden><button id="repeat">Try again</button><button id="link">Challenge a friend</button></div><div id="myLink" hidden><input id="challengeLink" readonly aria-label="Share this version"><p class="sm" id="msg"></p></div>
 <div class="card" id="toyshelf"><div class="row"><strong>Your haul</strong><span id="record">0 toys</span></div><div id="prizes"></div><div id="case"></div></div>
 <div class="bottom"><a href="#plain" id="switch">Try without the helper</a><button id="quick">Skip warm-up →</button></div>
 <details><summary>Rules &amp; controls</summary><p id="rules"></p><p>Pick up toys using the big button or the space bar. Choose the duck or five bears with a single tap on the first full row. Tap a toy or press keys 1 to 6 to leave it behind. Tap it again to put it back. Overload choices are reversible until you bank your load.</p><p>You get six grabs after the warm-up. Chase three goals. Collect six gold toys, grow to 23 power or catch the final crystal whale. Compare both versions of the same six trays. There are no paid boosts.</p></details>
+<p id="bonusInfo" class="sm" hidden>After six grabs, take your power into the next cabinet. Reach 45 to lift the machine. Bank six more gold toys along the way and your machine turns gold.</p>
 <footer>Solo browser test · No account or purchases · A refresh resets the run. Challenge links include the mode and your score. <a href="studio.html#overload">See the design</a></footer>
 </main>
 <script>
@@ -178,8 +194,82 @@ function drawToy(o,x,y,size,ctx=c){
  }else if(ctx===c)toy(o.type,x,y,size)
  if(o.rare&&ctx===c){place(x,y-41*size,size*.85,0,()=>{poly('#ffde39','#6e3f18',-28,9,-36,-27,-14,-14,0,-41,14,-14,36,-27,28,9);oval(0,-8,6,6,'#ff6247','')})}
 }
+const cabinetTarget=45,goldTarget=6
+function bonusTray(p,n){
+ const weights=p<20?[9,10,2,3,4,2]:p<30?[16,18,5,6,4,5]:p<40?[24,26,7,6,8,7]:[30,32,9,10,8,9]
+ return [2,0,3,4,1,5].map((v,i,list)=>{
+  let slot=list[(i+n)%6]
+  return {type:regular[(i+2*n)%4],rare:slot<2,weight:weights[slot],off:false}
+ })
+}
+function showMachine(progress,lifted){
+ const done=lifted||progress>=1,golden=bonus.crowns>=goldTarget
+ const shade=golden?['#fff8a9','#ffbe26','#e2760c']:['#c3ffff','#43eac9','#1687b0']
+ let squeeze=Math.min(1,progress*2.8),e=clamp(0,(progress-.32)/.68,1),rise=e*e*(3-2*e)
+ const fall=42*squeeze*(1-rise),cy=208-rise*46,topY=37+fall-rise*5
+ c.clearRect(0,0,720,372)
+ rect(0,0,720,372,16,grad(0,0,0,372,'#221346','#723fa3','#ad65d7','#f69fad'),null)
+ for(let i=0;i<34;i++){
+  let x=(i*293+28)%704,y=(i*107+11)%317;
+  if(done||i%3<1)flash(x,y,done?(i%4)*4+5:7,done?['#fff39d','#ff9561','#aeffe8','#fff'][i%4]:'#fff7')
+ }
+ for(let x of [63,657]){rect(x-7,48,14,240,6,'#fbb8e4aa',null);rect(x-4,52,8,225,4,'#fff8',null)}
+ rect(0,311,720,67,0,grad(0,311,0,372,'#482853','#231d40'),null);stroke('#ffc9db',5,0,312,720,312)
+ oval(360,310,174-42*rise,13-4*rise,'#26173b77',null)
+ rect(35,0,650,11,4,'#9a8cb3',ink,3)
+ stroke(ink,20,360,6,360,topY);stroke('#d3d9fa',8,359,5,359,topY)
+ for(let j of [-1,1]){
+  const span=172-44*squeeze
+  let points=[360+j*30,topY,360+j*span,topY+15,360+j*(span+10),topY+69,360+j*(span-20),topY+82]
+  stroke(ink,23,...points);stroke('#dbe9ff',13,...points);stroke('#7588a8',5,...points);oval(360+j*span,topY+15,13,13,'#ffdf58')
+ }
+ rect(306,topY-14,108,34,11,'#ffab42',ink,4);txt('45 PWR',360,topY+4,20,ink)
+ place(360,cy,1,0,()=>{
+  for(let j of [-1,1])rect(j*88-17,86,34,16,5,'#343049')
+  rect(-119,-98,238,190,16,grad(-119,-90,119,92,...shade),ink,6)
+  rect(-113,-105,226,38,10,grad(-113,-105,86,-63,shade[0],shade[1]),ink,4)
+  txt(golden?'GOLD EDITION':'CLAW CLUB',0,-85,21,ink)
+  for(let j of [-1,1])oval(93*j,-86,6,6,'#ffffda',ink,2)
+  rect(-107,-62,214,104,8,grad(0,-62,0,36,'#282250','#486a95','#c6e2ff'),ink,3)
+  stroke('#d9e1eb',5,0,-60,0,-35);rect(-10,-40,20,10,3,'#ff9d67',ink,2)
+  for(let j of [-1,1])stroke('#b6e5f1',4,j*5,-29,j*19,-22,j*13,-11)
+  toy('bear',-66,14,.45,-.17);toy('duck',0,10,.5,.07);toy('cat',67,15,.46,.2)
+  stroke('#ffffff52',6,-88,-20,-54,-52);stroke('#ffffff52',4,-80,-13,-50,-43)
+  rect(-116,37,232,29,6,shade[1],ink,3)
+  rect(-53,63,106,21,5,'#201535',ink,3)
+  rect(-45,68,90,7,3,'#100f29',null)
+  stroke(ink,5,-70,54,-70,36);oval(-70,34,9,9,'#f73463',ink,3)
+  for(let j of [50,76])oval(j,51,10,6,'#f35754',ink,3)
+  if(golden){flash(-110,-73,21,'#fffde9');flash(108,44,18,'#fffde9')}
+ })
+ if(done)for(let i=0;i<36;i++){let x=24+(i*191)%681,y=14+(i*83)%286;if(x<210||x>510)place(x,y,1,i,()=>rect(-4,-8,8,16,2,['#a4ffe5','#ff6a8b','#ffc93d'][i%3],null))}
+ txt(done?(golden?'GOLD MACHINE LIFTED!':'YOU LIFTED THE MACHINE!'):'THE WHOLE MACHINE · 45 POWER',360,344,26,golden?'#ffed70':'#fff')
+}
+const standalone=window.self===window.top
+let bonus=null
+function enterCabinet(){
+ if(!standalone||(!bonus&&mode!=='done')||active)return
+ const start=bonus?bonus.start:power
+ bonus={start,turns:0,crowns:0}
+ power=start;mode='ready';items=bonusTray(power,0);msg='';$('myLink').hidden=true
+ render()
+}
+function exitCabinet(){
+ if(!bonus||active)return
+ power=bonus.start;bonus=null;mode='done';items=tray(8);render()
+}
+$('bonusStart').onclick=enterCabinet
+$('bonusRetry').onclick=enterCabinet
+$('backScore').onclick=exitCabinet
 function draw(){
+
  if(raf)cancelAnimationFrame(raf);raf=0
+ if(bonus&&(mode==='machine'||mode==='lifted')){
+  let v=mode==='lifted'?1:active?(reduce?.95:clamp(0,(performance.now()-dropTime)/1030,1)):0
+  showMachine(v,mode==='lifted')
+  if(active&&!reduce)raf=requestAnimationFrame(draw)
+  return
+ }
  let r=performance.now(),u=active?(reduce?.72:clamp(0,(r-dropTime)/620,1)):mode==='sort'?1:0;
  let dip=u<.43?u/.43:u<.6?1:1-(u-.6)/.4;
  let y=60+dip*103,up=u<=.6?0:1-dip;
@@ -245,7 +335,36 @@ function buttons(){
  })
  Array.from(wrap.children).forEach((b,i)=>{b.setAttribute('aria-pressed',String(items[i].off));b.querySelector('span').textContent=items[i]===take.save?'★':items[i].weight})
 }
+function renderCabinet(){
+ const {locked,weight,save,valid}=pack(),s=mode==='sort',lifting=mode==='machine',done=mode==='lifted'
+ const over=weight>power,count=locked.length+Number(!!save),crowns=locked.filter(o=>o.rare).length+Number(!!save?.rare)
+ const gilt=bonus.crowns>=goldTarget,extra=power+count>=cabinetTarget
+ $('bonusPower').textContent=String(power);$('bonusCount').textContent=String(bonus.turns);$('bonusGold').textContent=String(bonus.crowns)
+ $('goldMark').textContent=gilt?' ✓':' / 6';$('powerMark').textContent=power>=cabinetTarget?' ✓':' / 45'
+ $('stage').textContent=done?'Machine lifted':lifting?'Ready to lift':'Cabinet 2'
+ $('power').textContent=String(power)
+ $('mass').textContent=done||lifting?(gilt?'Gold edition':'Arcade edition'):(s&&over?'Over by '+(weight-power)+' · ':'Load ')+weight+' / '+power
+ $('bar').style.width=Math.min(100,power*100/cabinetTarget)+'%';$('bar').parentElement.classList.remove('bad')
+ $('operate').hidden=done;$('operate').disabled=active||(s&&!valid);$('operate').setAttribute('aria-busy',String(active))
+ $('operate').textContent=active?(lifting?'Lifting…':'Grabbing…'):lifting?(gilt?'Lift the golden machine!':'Lift the whole machine!'):s?(valid?'Bank +'+count+' power'+(crowns?' · +'+crowns+' gold':''):over?'Too heavy  ↓':'Keep a toy'):'Scoop the row'
+ if(done)prompt(gilt?'You won the golden machine!':'You lifted the whole machine!',bonus.turns+' extra grabs from '+bonus.start+' power. '+(gilt?'Can you win gold in fewer grabs?':'Collect 6 extra gold by 45 power to gild it.'))
+ else if(lifting)prompt(gilt?'Gold edition unlocked!':'Your claw is strong enough!',active?'Up it goes!':'You reached 45 power. Take the entire machine home.')
+ else if(active)prompt('Scoop the whole row!',ducky&&helper?'Gold Duck is still helping.':'Each toy adds one power.')
+ else if(s){
+  if(over)prompt('Let go of '+(weight-power)+' weight.',ducky&&helper?'Gold Duck saves one drop. Crowns count toward the gold machine.':'Keep small toys for speed or crowned toys for gold.')
+  else if(!valid)prompt('Keep at least one toy.','Tap a toy to pick it up again.')
+  else if(extra)prompt('This is the last grab.',bonus.crowns+crowns>=goldTarget?'This haul earns the gold machine!':'This wins the regular machine. Check your gold before banking.')
+  else prompt('Keep this haul?',(cabinetTarget-power-count)+' more power after this grab. '+(save?'The duck saved a toy.':'You can still swap toys.'))
+ }else prompt((msg?msg+'  ·  ':'')+(cabinetTarget-power)+' power to go',gilt?'Gold edition secured. Grow to 45 power to lift it.':'Lift the machine at 45 power. Get 6 new gold toys on the way for a golden machine.')
+ buttons();draw()
+}
 function render(){
+ document.body.classList.toggle('bonus',!!bonus)
+ $('bonusBar').hidden=!bonus;$('bonusStart').hidden=!!bonus||!standalone||mode!=='done'
+ $('bonusEnd').hidden=mode!=='lifted';$('bonusInfo').hidden=!standalone||!!bonus||mode!=='done'
+ $('toyshelf').hidden=!!bonus;$('end').hidden=!!bonus||mode!=='done'
+ if(bonus){$('quick').hidden=true;renderCabinet();return}
+ if(mode==='done'&&standalone)$('bonusStart').textContent='Cabinet 2 · Keep '+power+' power →'
  const {locked,weight,save,valid}=pack()
  let over=weight>power,s=mode==='sort',fin=mode==='done'
  $('stage').textContent=level<3?'Warm-up '+(level+1)+'/3':fin?'Full run':'Grab '+(level-2)+'/6'
@@ -261,7 +380,7 @@ function render(){
   let el=document.createElement('span');el.textContent=(condition?'✓ ':'')+title;el.className=condition?'won':'';$('prizes').append(el)
  }
  if(fin){
-  prompt('Final power '+power+' · '+gold+' gold',whale?'You brought home the crystal whale.':'The whale needs 19 power. Try a bigger haul before its turn.')
+  prompt('Final power '+power+' · '+gold+' gold',standalone?((whale?'Whale caught! ':'')+'Reach 45 power in the next cabinet to lift the entire machine.'):(whale?'You brought home the crystal whale.':'The whale needs 19 power. Try a bigger haul before its turn.'))
  }else if(active)prompt('Hold on tight!','The claw is weighing your haul.')
  else if(s){
   if(level===3&&over)prompt('Which do you keep?',helper?'The duck saves one toy on later grabs. Five bears double your power.':'The duck fills your collection. Five bears double your power.')
@@ -282,6 +401,13 @@ function toggle(i){
 function bank(){
  const a=pack();if(!a.valid)return
  let kept=a.locked.slice();if(a.save)kept.push(a.save)
+ if(bonus){
+  const won=kept.filter(o=>o.rare).length
+  bonus.crowns+=won;bonus.turns++;power+=kept.length
+  msg='+'+kept.length+' power'+(won?' · +'+won+' gold':'')
+  mode=power>=cabinetTarget?'machine':'ready';items=mode==='machine'?[]:bonusTray(power,bonus.turns)
+  render();return
+ }
  let rare=kept.find(o=>o.rare)
  if(rare){gold++;jewels.push(rare.type);if(rare.type==='gold')ducky=true;if(rare.type==='whale')whale=true}
  let prev=power;power+=kept.length;msg='+'+kept.length+(power>=10&&prev<10?' · New cabinet!':'')
@@ -291,14 +417,18 @@ function bank(){
  render()
 }
 function operate(){
- if(active||mode==='done')return
+ if(active||mode==='done'||mode==='lifted')return
+ if(mode==='machine'){
+  active=true;dropTime=performance.now();render()
+  delay(1040,()=>{active=false;mode='lifted';render()});return
+ }
  if(mode==='sort'){bank();return}
  active=true;dropTime=performance.now();render()
  delay(640,()=>{active=false;if(pack().valid)bank();else{mode='sort';render()}})
 }
 function restart(skip=false){
  callbacks.forEach(clearTimeout);callbacks=[];active=false;liftReset()
- mode='ready';level=skip?3:0;power=skip?5:1;gold=0;ducky=false;whale=false;jewels=[];msg='';items=tray(level);$('myLink').hidden=true;render()
+ bonus=null;mode='ready';level=skip?3:0;power=skip?5:1;gold=0;ducky=false;whale=false;jewels=[];msg='';items=tray(level);$('myLink').hidden=true;render()
 }
 function liftReset(){if(raf)cancelAnimationFrame(raf);raf=0}
 $('again').onclick=()=>restart();$('quick').onclick=()=>restart(true);$('repeat').onclick=()=>restart(true);
