@@ -110,7 +110,7 @@ const activeRows=priv?ideas:[...fresh.filter(q=>q.status!=='Hold'),...studioList
 let showFilters=false,returnPage='#home',modalOrigin=null
 for(let g of ideas){
  const loose=[g.title,g.formula,g.genre,g.keywords,...g.titles,g.status].filter(Boolean).join(' ')
- g.search=norm(loose+' '+g.hook+' '+[g.contrast,g.preview?.name,g.preview?.cta,...DATA.studies.filter(s=>s.id===g.id).map(s=>s.source),...(g.rivals||[]).map(s=>s.title),...(g.climb||[]).flat(),g.demo?'playable demo':'',g.hot?'trending':''].join(' '))
+ g.search=norm(loose+' '+g.hook+' '+[g.contrast,g.preview?.name,g.preview?.cta,...(g.early||[]).map(s=>s.label),...(DATA.period||[]).filter(s=>s.idea===g.id).map(s=>s.label),...DATA.studies.filter(s=>s.id===g.id).map(s=>s.source),...(g.rivals||[]).map(s=>s.title),...(g.climb||[]).flat(),g.demo?'playable demo':'',g.hot?'trending':''].join(' '))
  g.facets=Object.entries(groups).filter(([k,r])=>r.test(norm(loose+' '+g.hook))).map(([k])=>k)
  if(g.genre==='Physics'||['k031','b061','e142','k051','b151'].includes(g.id))g.facets=[...new Set(['Physics',...g.facets])]
 }
@@ -430,6 +430,37 @@ function periodPanel(g){
   return `<a class="weekmini" href="#charts/weeks/${r.id}"><div class="miniName"><b>${esc(r.label)}</b><small>${esc(r.why)}</small></div>${sparkline(r)}<div class="miniNums">${fmt(f)} → ${fmt(t)} ${percent(p)}</div>${ic('next')}</a>`
  }).join('')}</section>`
 }
+function recentRead(row){
+ const mean=days=>days.reduce((sum,val)=>sum+val,0)/days.length
+ const a=mean(row.daily.slice(-6,-3)),b=mean(row.daily.slice(-3))
+ const p=a>0?(b/a-1)*100:null
+ const won=row.daily.slice(7).filter((n,i)=>n>row.daily[i]).length
+ const v=twoWeeks(row)[2]
+ const note=p==null||v==null?'Missing a baseline':v>0&&p<0?'Up for the week, down at the end':v<0&&p>0?'Down for the week, up at the end':p>0&&v>0?'Up in both windows':p<0&&v<0?'Down in both windows':'One window was flat'
+ return `<section class="recent-read" aria-label="Recent movement">
+ <div class="recent-top"><strong>${note}</strong>${percent(p)}</div>
+ <div class="recent-base"><span>22–24 → 25–27 Dec</span><b>${fmt(Math.round(a))} → ${fmt(Math.round(b))}</b></div>
+ <div class="recent-foot"><span aria-hidden="true">${row.daily.slice(7).map((n,i)=>'<i class="'+(n>row.daily[i]?'led':n===row.daily[i]?'flat':'lag')+'"></i>').join('')}</span>
+ <small>${won} of 7 days above the previous week’s matching day</small></div></section>`
+}
+function earlyWindow(g){
+ if(!g.early)return ''
+ const peak=Math.max(...g.early.flatMap(s=>s.daily))
+ return `<section class="periodPanel early-window"><span class="overline">Early readings · same name, different games</span>
+ <h3>What makes a secret room grow?</h3>
+ <p>These games have fewer than 14 days of readings. Bars show average concurrent players on one shared scale. Empty dates have no reading.</p>
+ <div class="early-group">${g.early.map(s=>`<article class="early-compare">
+ <h4>${esc(s.label)}</h4>
+ <p>${esc(s.mechanic)}</p>
+ <div class="early-bars">${Array.from({length:6},(_,i)=>{
+  const day=22+i,idx=s.dates.indexOf('2026-12-'+day),v=s.daily[idx]
+  return idx<0?`<span><small>${day}</small><i></i><em>—</em></span>`:`<span data-day="${day}"><small>${day}</small><i><u style="height:${Math.max(v*100/peak,1)}%"></u></i><b>${fmt(v)}</b></span>`
+ }).join('')}</div><small>22–27 Dec 2026 · daily average</small>
+ <p>${esc(s.offer)}</p><div class="group">${official(gameLink(s.place),'Game')}${official(s.url,'Daily data')}${official(s.shopURL,'Listed pass')}</div>
+ </article>`).join('')}</div>
+ <p><b>Test the second booking.</b> Give the host a folding bench and two more guests. See who makes space for four. A rise for these rooms cannot tell us whether players would return for a seating puzzle.</p></section>`
+}
+
 function showWeeks(id){
  const row=histories.find(q=>q.id===id)||histories[0]
  if(!row)return showCharts()
@@ -439,18 +470,19 @@ function showWeeks(id){
  $('page').innerHTML=navHeader('Daily history · Dec 2026','Two weeks of play','See which games held their audience after a spike.','<a class="btn soft" href="#charts">'+ic('chart')+' Chart explorer</a>')+
  `<section class="weekExplorer">
  <div class="weekMain">
- <div class="weekHead"><label for="weekPick">15 games with complete records</label><select id="weekPick">${histories.map(q=>`<option value="${q.id}" ${q===row?'selected':''}>${esc(q.label)}</option>`).join('')}</select></div>
+ <div class="weekHead"><label for="weekPick">${histories.length} games with complete records</label><select id="weekPick">${histories.map(q=>`<option value="${q.id}" ${q===row?'selected':''}>${esc(q.label)}</option>`).join('')}</select></div>
  <article class="weekPlot" id="weekPlot" data-week-id="${row.id}">
  <div class="line"><h2>${esc(row.label)}</h2>${percent(p)}</div>
  <p class="caption">Average concurrent players · daily observations</p>
  <div class="periodStats"><div><span>14–20 Dec</span><b>${fmt(f)}</b></div><div><span>21–27 Dec</span><b>${fmt(t)}</b></div></div>
  <div class="histogram" role="group" aria-label="Daily average concurrent players. Choose a date for its value.">${row.daily.map((n,i)=>`<button data-week-column="${i}" aria-label="${readDay(i)}" aria-pressed="${i===13}"><span><i style="height:${Math.max(n*100/high,1)}%"></i></span><small>${14+i}</small></button>`).join('')}</div>
  <div class="dailyLine"><b id="dailyReading" aria-live="polite">${readDay(13)}</b>${official(row.url,'RBLXStat')}</div>
+ ${recentRead(row)}
  <div class="dateNote"><div><span class="overline">${esc(row.why)}</span><p>${esc(row.note)}</p></div>
  <a class="weekGame" href="#idea/${g.id}/market"><img width="84" height="50" src="${g.art}" alt=""><span>${esc(g.title)}<small>Market check</small></span>${ic('next')}</a></div>
  </article>
  ${related.length?'<div class="weekRelated"><span>Also compare</span>'+related.map(q=>`<a class="chip" href="#charts/weeks/${q.id}">${esc(q.label)} ${percent(twoWeeks(q)[2])}</a>`).join('')+'</div>':''}
- <details class="peer weekMethod"><summary>How to read the chart ${ic('more')}</summary><p>Of 64 selected comparisons, 15 had a complete run of averages for 14–27 December. We excluded every game with a missing day. Each column starts at zero and the scale adapts to the selected game. Both weeks contain seven days, with equal weight for each daily average from RBLXStat. Changes use the original values before rounding.</p><p>This holiday window includes releases and updates. The sample favours games with available history. A change in concurrent players cannot tell us how many individuals came back, paid or played because of one feature.</p></details>
+ <details class="peer weekMethod"><summary>How to read the chart ${ic('more')}</summary><p>Of 70 selected comparisons, 19 had a complete run of averages for 14–27 December. We excluded every game with a missing day. Each column starts at zero and the scale adapts to the selected game. The short comparison uses 22–24 and 25–27 December. It is sensitive to holidays and day of the week. The seven small marks compare each day with the same weekday one week earlier. Both full weeks contain seven days, with equal weight for each daily average from RBLXStat. Changes use the original values before rounding.</p><p>This holiday window includes releases and updates. The sample favours games with available history. A change in concurrent players cannot tell us how many individuals came back, paid or played because of one feature.</p></details>
  </div>
  <aside class="weekPeers"><h3>Compare games</h3><p class="tiny">Week over week · each chart has its own scale</p>
  ${histories.map(q=>`<a class="weekItem" href="#charts/weeks/${q.id}" ${row===q?'aria-current="page"':''}><span>${esc(q.label)}</span>${sparkline(q)}${percent(twoWeeks(q)[2])}</a>`).join('')}</aside></section>`
@@ -468,7 +500,7 @@ function showWeeks(id){
 
 function actionsPanel(g){
  if(!g.observed)return ''
- return `<section class="periodPanel badgePanel"><span class="overline">Roblox badges · 28 Dec 2026 · 10:24 UTC</span>
+ return `<section class="periodPanel badgePanel"><span class="overline">Roblox badges · 28 Dec 2026 · ${esc(g.observed[0].at.slice(11,16))} UTC</span>
  <h3>What other players completed</h3><p>${esc(g.observedTake)}</p>
  <div class="duo">${g.observed.map(s=>`<article><div class="line"><strong>${esc(s.title)}</strong>${official(s.url,'Data')}</div>
  ${s.rows.map(v=>`<a href="https://www.roblox.com/badges/${v.id}" rel="noopener noreferrer" target="_blank" class="medal"><span>${esc(v.action)}<small>${esc(v.name)}</small></span><b>${fmt(v.count)}</b></a>`).join('')}</article>`).join('')}</div>
@@ -477,7 +509,7 @@ function actionsPanel(g){
 
 function market(g){
  const rival=g.rivals||[],peak=Math.max(...rival.map(q=>q.playing||0),1),pulse=charts.get(g.signal),docs=studiesFor(g.id)
- return `${evidenceBox(g)}${periodPanel(g)}${actionsPanel(g)}<div class="duo">
+ return `${evidenceBox(g)}${periodPanel(g)}${earlyWindow(g)}${actionsPanel(g)}<div class="duo">
  <div><h3>Closest Roblox games</h3>
  ${rival.some(k=>k.at)?'<p class="tiny">Active players when checked on 28 Dec. Bars share a scale within this idea.</p>':''}
  ${rival.length?rival.map(r=>`<section class="rival"><div class="line">${official(gameLink(r.place),r.title)}${r.playing!=null?'<b>'+fmt(r.playing)+'</b>':''}</div>${r.playing!=null?`<div class="track"><i style="width:${100*r.playing/peak}%"></i></div>`:''}<p>${esc(r.summary)}</p>${r.at?'<small>'+fmt(r.visits)+' total visits · '+utc(r.at)+'</small>':''}</section>`).join(''):block('Review notes',g.contrast||'See the original review for the market research.')}</div>
@@ -585,7 +617,7 @@ function methods(){
  ${block('What is on this site',priv?'This local research edition includes weak and rejected designs. The same codes identify the public finalists, but the rest of this file should stay private.':'The latest selection is mixed with earlier Studio tests and the original 315 designs. The latter retain the original concept grades and older assessment methods. Scores across groups are approximate comparisons.')}
  </div><div>
  ${block('The market check',fmt(m.queries)+' Roblox searches across '+fmt(m.terms)+' distinct phrases returned '+fmt(m.found)+' different games. Direct checks brought the total to '+fmt(m.details)+'. We matched public listings to their game identifiers, sampled pass catalogues and used public evidence from other markets. No search can establish that an idea is unique.')}
- ${block('Two complete weeks','RBLXStat had 14 consecutive daily readings for 15 of 64 selected games. Weekly means include every day from 14 to 27 December 2026. Missing days were never filled with zero. The two original Roblox snapshots still determine the rising indicator.')}
+ ${block('Two complete weeks','RBLXStat had 14 consecutive daily readings for 19 of 70 selected games. Weekly means include every day from 14 to 27 December 2026. Missing days were never filled with zero. The two original Roblox snapshots still determine the rising indicator.')}
  ${block('What to measure first','Compare equally rewarding versions with new players. Track first-action success, immediate exits, voluntary second tasks and intentional play with friends. Check days 1 and 7 by cohort. Measure unique buyers, repeat usage and free-player retention before projecting revenue.')}
  ${block('Art and data','Original AI-generated concept art illustrates the target fantasy. Browser sketches use simpler shapes and may simulate the physics. Market data are dated public observations. Saved picks and test reactions stay in this browser until you copy a link.')}
  </div></div>

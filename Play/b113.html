@@ -77,6 +77,14 @@ button:focus-visible,a:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .trying #extras .kit-row{justify-content:space-between}
 @media(max-width:550px){.trying #extras button{font-size:11px;padding:4px 6px}.trying #stage{height:clamp(225px,40svh,340px)}}
 @media(max-height:540px) and (orientation:landscape){.trying #stage{height:clamp(160px,46svh,235px)}}
+#crane{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:7px 10px;margin:8px 0;background:#252240;border:1px solid #615184;border-radius:13px}
+#crane[hidden]{display:none}
+#crane>strong{color:#efddff;font-size:13px;margin-right:auto}
+#crane button[data-lift]{color:#261f3d;font:700 13px system-ui;background:#ddbcff;padding:6px 14px;border-radius:19px;min-height:38px}
+#crane button[data-lift]:disabled{background:#48415c;color:#cdc2de;cursor:default}
+@media(max-width:530px){#crane>strong{font-size:11px}#crane button[data-lift]{font-size:12px;flex:1 auto;padding:6px;white-space:nowrap}#crane{gap:5px;padding:6px 7px}#crane>strong{max-width:34%}}
+@media(max-height:750px) and (max-width:530px){.trying #stage:has(+ #crane:not([hidden])){height:clamp(202px,33svh,290px)}}
+
 </style>
 </head>
 <body>
@@ -89,6 +97,11 @@ button:focus-visible,a:focus-visible{outline:3px solid #fff;outline-offset:2px}
   <div id="stand">North stand</div>
   <div id="stageNote">Kickoff prep</div>
   <div id="sections" aria-label="Crowd sections"></div>
+</div>
+<div id="crane" role="group" aria-label="Crane row controls" hidden>
+  <strong>Crane · 3 per lift</strong>
+  <button data-lift="0" aria-label="Lift top row, sections 1 to 3">Top 1–3</button>
+  <button data-lift="3" aria-label="Lift bottom row, sections 4 to 6">Bottom 4–6</button>
 </div>
 <section class="try-kit" aria-label="Free light borders" id="extras" hidden>
   <div class="kit-top"><strong>Stadium lights · free test</strong><span id="recap"></span></div>
@@ -293,6 +306,47 @@ for (let index = 0; index < 6; index++) {
   sections.push(button);
 }
 
+let lastLift=null;
+function showCrane(){
+  const panel=one('crane');
+  panel.hidden=!stand||phase!=='paint'||viewing;
+  if(panel.hidden)return;
+  for(const btn of panel.querySelectorAll('button')){
+    const first=Number(btn.dataset.lift);
+    btn.disabled=[first,first+1,first+2].every(i=>order.includes(i));
+  }
+}
+for(const b of one('crane').querySelectorAll('button'))b.addEventListener('click',()=>{
+  if(!stand||phase!=='paint'||viewing)return;
+  const row=Number(b.dataset.lift);
+  const fresh=[row,row+1,row+2].filter(i=>!order.includes(i));
+  if(!fresh.length)return;
+  for(const index of fresh)paint(index);
+  lastLift={row,fresh,time:performance.now()};
+  update(order.length===6?'All six are ready. Start your show.':'The crane finished that row. Lift the other one or tap individual sections.');
+});
+function drawLift(w,h,age){
+  const u=Math.min(1,age/510);
+  const y=h*(lastLift.row ? .53 : .25);
+  const rail=h*.154, sweep=y+h*.235*(u*u*(3-2*u));
+  ctx.save();
+  ctx.globalAlpha=Math.min(1,(1-u)*6);
+  fill(w*.058,rail,w*.884,h*.02,'#386970');
+  fill(w*.058,rail,w*.884,h*.007,'#6ef2dc');
+  for(const i of lastLift.fresh){
+    const start=w*(.085+(i%3)*.28);
+    const ww=w*.27;
+    for(const dx of [.16,.84]){
+      fill(start+dx*ww-1.2,rail,2.4,sweep-rail,'#daf7fb');
+      fill(start+dx*ww-5,rail-3,10,9,'#6ef2dc');
+    }
+    fill(start,sweep,ww,h*.045,'#382654');
+    fill(start+ww*.025,sweep+1,ww*.95,h*.032,'#ca8cff');
+    fill(start+ww*.025,sweep+1,ww*.95,h*.009,'#ffe6fe');
+  }
+  ctx.restore();
+}
+
 function update(message) {
   stage.dataset.phase = phase;
   stage.dataset.finale = cometHit ? 'comet' : '';
@@ -302,7 +356,7 @@ function update(message) {
   one('queue').textContent = order.length ? order.map(index => index + 1).join(' ') : '—';
   one('tool').textContent = stand ? 'Tower crane stencil' : order.length >= 2 ? 'Foldout cart' : 'Hand roller';
   one('instruction').textContent = stand
-    ? 'Paint the comet. Start with 4, 5, 6 to sweep its tail into the bright tip.'
+    ? 'Lift a whole row or tap your own order. Start with 4, 5, 6 to launch the comet.'
     : 'Tap two sections to earn the cart, then drag. The crowd flips in your paint order.';
   if (message) one('feedback').textContent = message;
   for (let index = 0; index < 6; index++) {
@@ -316,12 +370,14 @@ function update(message) {
   action.textContent = phase === 'showing' ? 'Crowd rising…' : phase === 'done'
     ? stand ? 'Replay this reveal' : 'Paint the opposite stand'
     : 'Start reveal';
+  showCrane();
   if(borderKit)syncBorders();
   needsPaint = true;
 }
 
 function paint(index) {
   if (phase !== 'paint' || order.includes(index)) return;
+  lastLift=null;
   order.push(index);
   paintedAt[index] = performance.now();
   const message = order.length === 6 ? 'Cards ready. Start the reveal when you want.'
@@ -359,6 +415,7 @@ window.addEventListener('blur', () => { pointer = null; });
 
 function reset(nextStand = 0) {
   clearTimeout(revealTimer);
+  lastLift=null;
   if(borderKit){look=0;counted=false;viewing=false;}
   stand = nextStand;
   phase = 'paint';
@@ -486,6 +543,7 @@ function drawCrowd(w, h, time) {
 
 function drawTool(w, h, time) {
   if (phase !== 'paint' || !order.length || motion.matches) return;
+  if(lastLift&&time-lastLift.time<510){drawLift(w,h,Math.max(0,time-lastLift.time));return;}
   const index = order.at(-1);
   const progress = (time-paintedAt[index])/500;
   if (progress > 1) return;
@@ -540,7 +598,7 @@ function drawCelebration(w, h, time) {
 }
 
 function render(time) {
-  const animated = paintedAt.some(start => time-start<520) ||
+  const animated = (lastLift&&time-lastLift.time<535) || paintedAt.some(start => time-start<520) ||
     revealedAt.some(start => time-start<420) || time-finishAt<1500;
   if (needsPaint || animated || (borderKit&&look&&!motion.matches&&phase==='showing')) {
     const w = canvas.clientWidth;
