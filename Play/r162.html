@@ -424,7 +424,7 @@ function buildJob(job, coins = 0) {
     }
   }
   game={
-    job, coins, blocks, patches, cut:new Set(), phase:job===1?'first':'crew',
+    job, coins, blocks, patches, clock:0, cut:new Set(), phase:job===1?'first':'crew',
     seat:job===1?'reel':'ride', reel:mower(job===1?2:10,13),ride:mower(2,12),
     target:null, cutWide:0, cutSide:0, totalWide:patches.filter(id=>at(id)[0]<8).length,
     lanes:[...patches].sort((a,b)=>laneOrder(a)-laneOrder(b))
@@ -875,8 +875,16 @@ function drawDriver(driver,dt) {
   label(ctx,active?'YOU':'CLONE',x,y-29,active?11:9,active?'#fff4b0':'#d9fbca');
 }
 
+// Keep movement and handover timing identical across displays.
 function tick(dt){
   if(challenge&&!challenge.started)return;
+  game.clock+=dt*60;
+  const count=Math.floor(game.clock+1e-9);
+  game.clock=Math.max(0,game.clock-count);
+  for(let i=0;i<count;i++)stepJob(1/60);
+}
+
+function stepJob(dt){
   if(report && game.phase!=='done'){
     const i=game.job-1;
     report.time[i]+=dt;
@@ -895,7 +903,7 @@ function tick(dt){
 
 function frame(now) {
   if(!playing)return;
-  const dt=Math.min(.04,(now-(frame.last||now))/1000);
+  const dt=Math.max(0,Math.min(.1,(now-(frame.last||now))/1000));
   frame.last=now;
   if(!document.hidden)tick(dt);
   ctx.drawImage(ground,0,0);

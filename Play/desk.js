@@ -307,8 +307,35 @@ function business(g){
  ${g.outside?.length?official(g.outside[0],g.outside[1]+' · Outside reference'):''}
  `
 }
+function deckStudy(g){
+ const test=g.deckTest
+ if(blind||!test)return ''
+ return `<section id="deck-trial" class="deck-trial">
+ <div class="deck-head"><div><span class="overline">Browser simulation · Stadium</span>
+ <h3>Does handing down the ride-on save time?</h3></div>
+ <label>Drive route <select id="deck-path">${test.paths.map((q,i)=>`<option value="${i}">${esc(q.name)}</option>`).join('')}</select></label></div>
+ <p>Keep the five-row tractor and the same driving instructions. Change only the clone’s mower. Both lawns must be clear to finish.</p>
+ <div id="deck-output" aria-live="polite">${deckRow(test.paths[0])}</div>
+ <details class="why-extra"><summary>How we checked ${ic('more')}</summary>
+ <p>Scripts drove four routes on the 120-patch main pitch. A separate clone cut 71 patches on the right. The chart uses the 60 fps runs with the folding animation skipped. Each bar measures one driver from the same start. The longer time decides the payout.</p>
+ <p>At 30, 60 and 120 fps, each route was tested with four equipment pairs, giving 48 completed jobs. The game normally hands down the ride-on. We simulated the starter mower for comparison. These are browser timings. They tell us nothing about how often players return or spend.</p></details>
+ </section>`
+}
+function deckRow(q){
+ const bar=(name,val,hue)=>`<div class="deck-pair"><span>${name}</span><span aria-hidden="true"><i style="width:${(val/15)*100}%;background:var(--${hue})"></i></span><b>${val.toFixed(2)} s</b></div>`
+ const first=Math.max(q.main,q.starter),next=Math.max(q.main,q.inherit)
+ return `<div class="deck-body"><div>${bar('You · five rows',q.main,'lilac')}${bar('Clone · one row',q.starter,'dim')}${bar('Clone · three rows',q.inherit,'loud')}</div>
+ <div class="deck-time"><span>Time saved per job</span><b id="deck-saving">${(first-next).toFixed(2)} s</b><span>${first.toFixed(2)} s → ${next.toFixed(2)} s</span></div></div>
+ <p><b>${esc(q.name)} · ${q.moves} moves.</b> ${esc(q.explain)}</p>`
+}
+document.addEventListener('change',e=>{
+ if(e.target.id!=='deck-path')return
+ const data=selected?.deckTest?.paths?.[Number(e.target.value)]
+ if(data)$('deck-output').innerHTML=deckRow(data)
+})
+
 function criteria(g){
- return `<div class="duo"><div>
+ return `${deckStudy(g)}<div class="duo"><div>
  ${block('Start with this build',g.scope)}
  ${block('Technical limits',g.safety)}
  ${block('If the player stays',g.repeat)}
@@ -350,6 +377,11 @@ function detail(g,tab='game'){
  </div>`
  drawTab(tab)
  if(!d.open)d.showModal()
+ const active=d.querySelector('.tabs [aria-pressed="true"]')
+ if(active){
+  const row=active.parentElement
+  if(row.scrollWidth>row.clientWidth)row.scrollLeft=Math.max(0,active.offsetLeft+active.offsetWidth+55-row.clientWidth)
+ }
  d.scrollTop=0;d.querySelector('.closeSheet').focus({preventScroll:true})
  tools()
 }
