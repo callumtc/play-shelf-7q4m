@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><title>Another go? · Play Shelf</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f5f5eb;color:#153b2e;font:16px/1.5 system-ui, sans-serif}main{margin:auto;max-width:625px;padding:clamp(18px,5vw,48px) 16px 50px}button,a,input,textarea{font:inherit}a{color:#1e5d44;font-weight:780;text-underline-offset:4px}main>section{background:#fffefa;border:1px solid #cddbcc;border-radius:26px;padding:clamp(22px,4vw,32px);box-shadow:0 10px 50px #25362007}h1{font-size:clamp(35px,7vw,53px);letter-spacing:-.052em;line-height:1.02;text-wrap:balance;margin:17px 0}p{margin:12px 0 18px}small{font-size:14px;color:#52675b;display:block;line-height:1.5;margin-top:18px}button{display:block;cursor:pointer;width:100%;color:#fffef2;background:#183d31;border:0;border-radius:100px;font-weight:830;line-height:1.3;padding:14px 18px;margin:10px 0}button:hover{filter:brightness(1.12)}button:disabled{cursor:default;color:#abc3b6}button:focus-visible,a:focus-visible{outline:3px solid #137cd0;outline-offset:3px}.stamp{font-weight:820;font-size:12px;letter-spacing:.08em;display:inline-flex;align-items:center;gap:8px;border-radius:20px;background:#d6f876;color:#153b2e;padding:6px 12px}.top{display:flex;align-items:center;gap:9px;margin-bottom:20px;font-weight:780}.top svg{width:34px;height:34px}.weak{background:#e3edde;color:#20482f}.link{color:#1c6148;background:none;text-decoration:underline;padding:10px}.board{margin:0 auto;max-width:320px;display:block;width:100%;height:auto}.mark{color:#67766a;font-size:13px;letter-spacing:0;font-weight:620;margin-left:auto}
+#stage{position:fixed;inset:0;display:flex;flex-direction:column;height:100dvh}header{background:#123b30;color:white;min-height:53px;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px clamp(10px,3vw,30px);font-size:14px;font-weight:800}header button{width:auto;margin:0;background:#d7fc6b;color:#14392b;font-size:14px;padding:11px 18px}header button:disabled{color:#627962;background:#dee4dc}iframe{background:#f4f3eb;display:block;border:0;width:100%;height:100%}#mount{flex:1;min-height:0}textarea{width:100%;border:1px solid #cddbcc;border-radius:13px;padding:12px;min-height:225px;color:#123b30;background:#edf1e7;font-size:15px;resize:vertical;line-height:1.45}
+[hidden]{display:none!important}
+</style><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%23183c30'/%3E%3Cpath d='M16 0v9M13 12l-6 6 3 7m9-13 6 6-3 7' fill='none' stroke='%23effad7' stroke-width='3' stroke-linecap='round'/%3E%3Crect x='9' y='6' width='14' height='9' rx='4' fill='%23ff6943'/%3E%3Ccircle cx='16' cy='22' r='5' fill='%23d5fa65'/%3E%3C/svg%3E"><meta name="robots" content="noindex,nofollow"></head>
+<body>
+<main id="page">
+<div class="top"><svg aria-hidden="true" viewBox="0 0 36 36"><rect width="36" height="36" rx="11" fill="#123b30"/><path d="M18 0v12M16 13l-7 8 4 7m7-15 7 8-4 7" fill="none" stroke="#fffcec" stroke-width="3" stroke-linecap="round"/><rect x="10" y="6" width="16" height="10" rx="4" fill="#ff8352"/><circle cx="18" cy="24" r="5" fill="#d7fc6b"/></svg>Play Shelf<span class="mark">Local results</span></div>
+<section id="intro"><span class="stamp">TWO SHORT GAMES</span><h1>Which would you play again?</h1>
+<p id="prompt">Try two claw games in a random order. Finish whenever you’d naturally leave each one. You can play one again, or finish after both.</p>
+<button id="start">Start the first game →</button>
+<small>Free solo games. Your actions and replay choice stay in this tab. Nothing is sent automatically. You can copy a short result at the end. Refreshing starts a new test.</small>
+</section>
+<section hidden id="between"><span class="stamp">ONE LEFT</span><h1>Ready for the second?</h1><p>You’ll start fresh. Play for as long as you like.</p><button id="next">Start the second game →</button></section>
+<section hidden id="pick"><span class="stamp">BOTH TRIED</span><h1>One more go?</h1><p>Choose a game to restart, or finish here.</p><button data-replay="0"></button><button data-replay="1"></button><button class="weak" id="neither">Finish without a replay</button></section>
+<section hidden id="done"><span class="stamp">FINISHED</span><h1>That’s your pick.</h1><p>Send this to the person who shared the link if you’d like them to see your result.</p><textarea aria-label="Short playtest result" readonly id="result"></textarea><button id="copy">Copy result</button><p id="copyInfo" role="status"></p><small id="note"></small><p><a href="studio.html#fresh">See all seven games &amp; the reviews</a></p></section>
+<section hidden id="offline"><h1>Game unavailable</h1><p>Check your connection. This comparison needs the online versions of the games.</p><a href="https://callumtc.github.io/play-shelf-7q4m/Play/grab.html" id="online">Try the online test</a></section>
+</main>
+<div id="stage" hidden><header><span id="turn"></span><button id="stop" disabled>Done with this one</button></header><div id="mount"></div></div>
+<script>
+'use strict';
+const $=id=>document.getElementById(id),link=location.hash.slice(1),compare=link==='power',order=compare?['rescue','plain']:link==='zoo'?['claws','zoo']:['rescue','claws'];
+const clean={plain:'Gold Duck on display',rescue:'Gold Duck helper',claws:'Win More Claws!',zoo:'Claw Machine Zoo!'},names={...clean,plain:'+1 Claw Power (display)',rescue:'+1 Claw Power (helper)'};
+if(Math.random()<.5)order.reverse();
+if(compare){$('prompt').textContent='Try two versions of the same game in a random order. Only one reward works differently. Stop whenever you would normally leave. Then replay either version or finish.';document.querySelector('.stamp').textContent='TWO RULES • SAME GAME'}
+$('online').href+=location.hash;
+let played=[],replay=-1,pos=0,observe=null,watch=null,frame=null;
+function show(phase){$('page').hidden=phase==='stage';$('stage').hidden=phase!=='stage';for(let el of document.querySelectorAll('#page>section'))el.hidden=el.id!==phase;window.scrollTo(0,0)}
+function clear(){if(observe)observe.disconnect();observe=null;clearTimeout(watch);watch=null;$('mount').replaceChildren();frame=null}
+function fail(){clear();show('offline')}
+function play(which,extra=false){
+ if(location.protocol==='file:')return fail();
+ clear();pos=which;const id=order[which],key=id==='plain'||id==='rescue'?'overload':id;
+ const record={id,count:0,tag:'',first:'undecided',choice:'',complete:false};played.push(record);
+ $('stop').disabled=true;$('turn').textContent=extra?'Replay':'Game '+(which+1)+' of 2';
+ show('stage');frame=document.createElement('iframe');const local=frame;local.title=extra?'Bonus game':'Game '+(which+1);
+ watch=setTimeout(fail,18000);
+ local.onload=()=>{
+  if(local!==frame)return;
+  try{
+   const doc=local.contentDocument,win=local.contentWindow;if(!doc.querySelector('canvas'))return fail();
+   doc.querySelectorAll('a, #switch, #shareRound,#link').forEach(el=>el.hidden=true);
+   let nav=doc.querySelector('nav');
+   if(nav){nav.querySelectorAll('a,span').forEach(el=>el.hidden=true);nav.style.justifyContent='flex-end'}
+   const footer=doc.querySelector('footer');if(footer)footer.hidden=true;
+   if(key==='overload'){
+     win.addEventListener('scoop',e=>{
+      record.count++;
+      if(e.detail.level===3&&record.first==='undecided')record.first=e.detail.rare?'duck':e.detail.amount===5?'five bears':'fewer bears';
+      if(e.detail.level===8)record.complete=true;
+      record.tag='last power '+e.detail.power
+     })
+   }else if(key==='claws'){
+     let n=doc.querySelector('#drop'),first=doc.querySelector('#tally');if(!n||!first)throw Error();
+     n.addEventListener('click',()=>record.count++);
+     observe=new MutationObserver(()=>{if(!doc.querySelector('#rush').hidden)record.complete=true;if(!doc.querySelector('#results').hidden)record.tag='finished a challenge'});
+     observe.observe(doc.querySelector('main'),{attributes:true,subtree:true,attributeFilter:['hidden']})
+   }else{
+     let text=doc.querySelector('#status'),last='';if(!text)throw Error();
+     observe=new MutationObserver(()=>{let str=text.textContent;if(str!==last&&/Mama is up/.test(str))record.count++;if(/ducklings? home|Mama is home/.test(str))record.complete=true;last=str});
+     observe.observe(text,{childList:true,characterData:true,subtree:true})
+   }
+   clearTimeout(watch);$('stop').disabled=false
+  }catch{fail()}
+ };
+ local.src=key+'.html'+(key==='overload'?'#'+id:'');$('mount').append(local)
+}
+function lineOf(o){
+ let type=o.id==='zoo'?'pickups':o.id==='claws'?'drops':'banked loads';if(o.count===1)type=type.slice(0,-1);const state=o.id==='zoo'?'rescue':o.id==='claws'?'crocodile':'sixth tray';
+ let result=names[o.id]+'  ·  '+o.count+' '+type;
+ if(o.id==='rescue'||o.id==='plain')result+='  ·  first choice '+o.first;
+ return result+(o.complete?'  ·  reached '+state:'')+(o.tag?'  ·  '+o.tag:'')
+}
+function finish(){
+ show('done');
+ let txt=['Play Shelf • '+(compare?'Duck rule test':'Claw game test'),...played.slice(0,2).map((v,i)=>(i+1)+'. '+lineOf(v))];
+ txt.push(replay===-1?'Replay declined':'Replay chosen '+names[order[replay]]+' • '+(played[2].count?'played':'left before first action'));
+ if(replay!==-1)txt.push(lineOf(played[2]));
+ $('result').value=txt.join('\n');$('result').style.height=($('result').scrollHeight+6)+'px';
+ $('note').textContent='This is a session summary. It counts successful duck pickups, attempts with the multi-claw and banked loads in +1. Only you decide whether to share it.'
+}
+$('start').onclick=()=>play(0);$('next').onclick=()=>play(1);
+$('stop').onclick=()=>{clear();if(replay>=0)return finish();if(!pos)return show('between');
+ show('pick');document.querySelectorAll('[data-replay]').forEach((b,i)=>{b.textContent='Play '+(compare?'version '+(i+1):names[order[i]].split(' (')[0])+' again';b.onclick=()=>{replay=i;play(i,true)}})
+};
+$('neither').onclick=finish;$('copy').onclick=async()=>{const el=$('result');el.select();try{await navigator.clipboard.writeText(el.value);$('copyInfo').textContent='Copied.'}catch(e){$('copyInfo').textContent='Select and copy the text above.'}}
+</script></body></html>
