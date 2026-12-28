@@ -1,0 +1,961 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><title>Save the Plushies!</title>
+<style>
+:root{font-family:ui-rounded,system-ui,"Segoe UI",sans-serif;background:#101119;color:#f6f7fc;color-scheme:dark;--accent:#67f2dc;--soft:#252938}
+*{box-sizing:border-box}
+body,h1,h2,p,figure{margin:0}
+body{background:radial-gradient(ellipse at 12% 22%,#232637,#101119 72%);display:grid;min-height:100svh}
+main{width:min(100%,1410px);padding:clamp(12px,2.3vw,36px);margin:auto;display:grid;align-content:center;gap:clamp(12px,1.7vw,22px)}
+header,.controls,.flex,.buttons,.info,.step{display:flex;align-items:center;gap:9px}
+header{justify-content:space-between}
+h1{font-size:clamp(17px,2.05vw,28px);letter-spacing:-.053em;line-height:1.04}
+h2{font-size:clamp(22px,2.35vw,35px);letter-spacing:-.044em;line-height:1.08;margin-bottom:8px}
+h3{font-size:15px;margin:0}
+p{font-size:clamp(14px,1.18vw,17px);line-height:1.44;color:#c6cbdb}
+p+p{margin-top:7px}
+b{color:white}
+button,a,.num,input{font:inherit;color:inherit;border:1px solid #414457;border-radius:14px;text-decoration:none;font-weight:750;font-size:14px;padding:10px 14px;cursor:pointer;background:#282b39}
+button{touch-action:manipulation;user-select:none;-webkit-user-select:none;outline-offset:3px}
+button:hover,a:hover{border-color:#eee;filter:brightness(1.1)}
+button:active{transform:scale(.982)}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid var(--accent)}
+button:disabled{filter:saturate(0);opacity:.57;cursor:default}
+header .back{padding:6px 9px;border:0;font-size:20px}
+header .home{display:flex;align-items:center;gap:9px}
+main.embedded .back{display:none}
+header .ico{display:flex;background:var(--accent);color:#111320;width:36px;height:36px;border-radius:12px;align-items:center;justify-content:center}
+.ico svg{width:26px;height:26px}
+#board{display:grid;grid-template-columns:minmax(0,1fr) minmax(312px,30%);gap:clamp(14px,1.6vw,26px)}
+#map{display:grid;align-self:center;gap:12px;min-width:0}
+figure{overflow:hidden;border:1px solid #505669;border-radius:21px;background:#282b36;box-shadow:0 18px 35px #0003}
+canvas{display:block;width:100%;height:auto;aspect-ratio:792/424}
+#board aside{margin:auto 0;display:flex;flex-direction:column;gap:16px;min-width:0}
+.controls{justify-content:space-between}
+.info{font-size:13px;font-weight:700;color:#d8dbee}
+#round{color:var(--accent);font-size:11px;text-transform:uppercase;letter-spacing:.12em;font-weight:850}
+#hint{min-height:2.8em}
+#choices,.buttons,.racks{display:flex;flex-wrap:wrap;gap:8px;align-items:stretch}
+#choices>button,.buttons>button{flex:1 1 37%;min-width:0;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:3px;min-height:52px}
+#choices button.alone{flex:1 1 100%}
+button span{font-size:12px;font-weight:600;opacity:.92}
+button.solid,button[aria-pressed=true],.num{background:var(--accent);color:#171921;border-color:transparent}
+.num{white-space:nowrap;font-size:13px;cursor:default}
+#result:empty,#extra:empty,.racks:empty{display:none}
+#result{border-radius:16px;border:1px solid #3f4254;padding:13px;background:#1e2030;display:grid;gap:7px}
+#result strong,#result em{color:var(--accent);font-size:17px;font-style:normal}
+#result p,small{font-size:13px;color:#c9cde0;line-height:1.4}
+#extra{display:grid;gap:8px}
+#extra button{font-size:13px;padding:10px 11px}#extra button span{display:block;margin-top:2px}
+#racks{display:flex;gap:6px;flex-wrap:nowrap}
+#racks>*{flex:1;text-align:left;padding:10px 12px;border-radius:12px;display:grid;gap:3px;background:#232635;border:1px solid #373a48;line-height:1.3;min-width:0}
+#racks button:hover{border-color:var(--accent)}
+#racks .active{box-shadow:inset 0 0 0 1.5px var(--accent)}
+#racks b{font-size:13px;letter-spacing:-.017em;color:white}
+#racks span{font-size:12px;color:#c9cfe2;line-height:1.35}
+#racks button[aria-pressed=true] b,#racks button[aria-pressed=true] span{color:var(--accent)}
+#racks .locked{opacity:.72}
+#ticket{display:flex;gap:6px;flex-wrap:wrap}
+#ticket input{background:#161927;width:90px;min-width:0;flex:1;padding:8px 10px;letter-spacing:.15em;cursor:text}
+#ticket button{flex:0 1 auto}
+#skin{margin-top:3px}
+.bad{color:#ffb8a5}
+[hidden]{display:none!important}
+
+@media(max-width:860px){main{max-width:690px;padding:14px 14px 16px;gap:14px}#board{grid-template-columns:100%;gap:16px}#board aside{gap:12px}#map{gap:9px}figure{border-radius:15px}#hint{min-height:0}h2{font-size:24px}#racks>*{padding:8px}#racks b{font-size:12px}#racks span{font-size:11px}header .home{gap:7px}header .back{padding:5px}header .ico{width:30px;height:30px;border-radius:10px}header button,.num{padding:8px 10px}#racks{gap:4px}#choices>button{font-size:15px;padding:10px 6px}#round{letter-spacing:.07em}#choices>button span{font-size:11px}}
+@media(max-width:489px){main{margin:auto 0;padding:10px}header{gap:4px}header .ico{display:none}header .back{margin-right:0}.num{padding:7px 8px;font-size:12px}.controls{gap:5px}header button{padding:8px;font-size:12px}#racks>*{padding:8px 6px}#racks b{font-size:11px}#racks span{font-size:10px}#round{font-size:10px}#hint{font-size:14px}.info{font-size:12px}#board{gap:13px}#round{display:block}#title{margin:4px 0 6px}#result{padding:10px 12px}#result p{font-size:13px}}
+@media(max-width:360px){#racks b{font-size:10px}#racks span{font-size:10px}#racks>*{padding:7px 4px}h1{font-size:15px}#board aside{gap:9px}main{padding:9px}#choices>button{font-size:13px}}
+@media(max-height:480px) and (min-width:585px){main{max-width:none;padding:9px 14px;gap:6px}#board{grid-template-columns:minmax(0,1fr) minmax(250px,36%);gap:16px}header .ico{display:none}#board aside{gap:8px}header button,.num{padding:5px 10px}#map{gap:5px}p,#hint,#extra button{font-size:12px}h2{font-size:18px}#racks>*{padding:4px 7px}#racks b,#racks span{font-size:10px}#choices>button{padding:7px;font-size:12px;min-height:42px}#choices button span{font-size:10px}#result{padding:8px}#extra{gap:5px}#extra button{padding:7px 8px}}
+
+body{background:#111420}main{width:min(100%,1380px)}
+#map{align-self:start}#board{align-items:start}#board aside{margin:0;gap:15px}
+#pad{display:flex;gap:7px;flex-wrap:wrap}#pad:empty{display:none}
+#pad button{display:grid;place-items:center;align-content:center;flex:1;min-width:0;min-height:54px;font-size:18px;padding:9px 5px;gap:2px}
+#pad button span{font-size:12px;white-space:normal}
+#pad button:disabled{opacity:.42}
+#pad.three button{font-size:16px;letter-spacing:-.02em}
+#pad button.hot{background:#ff9377;color:#181125}
+#pad button.stop{background:#344054;color:#ced6e3}
+button.solid span,button[aria-pressed=true] span{color:inherit}
+#extra .quiet{border:1px solid #40485f;background:#1b2030;color:#d3dcee;text-align:left;padding:10px 13px}
+#extra .quiet[aria-pressed=true]{color:var(--accent);background:#253045}
+#extra .quiet span{font-weight:500}
+#extra{gap:8px}#extra input{min-width:0;width:100%;background:#171b28;cursor:text;font-size:14px}
+#extra small{font-size:12px}#choices .short{flex:1 1 24%}
+#racks span{line-height:1.25}#racks .active b{color:var(--accent)}
+figure{position:relative}canvas{touch-action:manipulation}
+body[data-state=playing] canvas{cursor:pointer}
+#controls{display:grid;gap:10px}#controls:empty{display:none}
+#result[aria-live=polite]:not(:empty){border-color:color-mix(in srgb,var(--accent) 42%,#171e2b)}
+body[data-state=lost] #result[aria-live=polite] strong{color:#ffb2a4}
+main h1{letter-spacing:-.045em}
+@media(max-width:860px){main{margin:0 auto auto}#board aside{gap:12px}#pad{gap:5px}#pad button{padding:8px 3px;font-size:17px;border-radius:12px}#pad button span{font-size:11px}#pad.three button{font-size:15px}#extra input{font-size:16px}}
+@media(max-width:375px){#pad button{min-height:49px}#pad button span{font-size:10px}#pad.three button{font-size:14px}}
+@media(max-height:510px) and (min-width:590px){#board aside{gap:8px}#pad button{min-height:40px;font-size:15px}#pad button span{font-size:11px}}
+</style></head>
+<body><main>
+<header><div class="home"><a class="back" aria-label="Back to game" href="../index.html#idea/c40">←</a><div class="ico"><svg viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h14M12 3v6m-4 2 4-3 4 3m-9 0-3 5 4 5m9-10 3 5-4 5M12 13v5"/></svg></div><h1>Save the Plushies!</h1></div>
+<div class="controls"><span class="num" id="bank"></span><button type="button" data-key="reset">Reset</button></div></header>
+<div id="board"><div id="map"><figure><canvas id="view" width="1584" height="848" role="img" aria-label="A crane, five lanes and a crusher. The upper belt moves right. A rescued bunny drives the lower belt claw."></canvas></figure><div id="pad"></div><div class="racks" id="racks"></div></div>
+<aside><div><div class="info" id="round"></div><h2 id="title"></h2><p id="hint"></p></div><div id="result" aria-live="polite"></div><div id="choices"></div><div id="extra"></div></aside></div>
+</main><script>
+'use strict'
+const Rules=(()=>{
+ const board=(upper,lower,turns,wide,rails=[],name='Bonus belt')=>({upper,lower,turns,wide,rails,name})
+ const count=b=>(b.upper+b.lower).replaceAll('.','').length
+function grabs(k,p=0){
+  const x=k%5,wide=k>=5,flip=p%2===1,deep=p>=2
+  const hi=wide&&!deep?[x,x+1]:[x],lo=(wide&&deep?[x,x+1]:[x]).map(n=>flip?4-n:n)
+  return {hi,lo}
+ }
+ function clears(b,p,v){
+  let seq=[]
+  for(let i=5;i<9;i++){
+   const first=drop({...b,pilot:p},i)
+   if(first.lost.length||first.saved.length!==3)continue
+   for(let j=5;j<9;j++){
+    const second=drop({...first.next,pilot:v},j)
+    if(second.saved.length===3&&!second.lost.length&&!count(second.next))seq.push([i,j])
+   }
+  }
+  return seq
+ }
+ const pairCache={}
+ function teams(p,v){
+  const key=p+'-'+v
+  if(pairCache[key])return pairCache[key]
+  let out=[],seen=new Set(),ids='BMCP'
+  for(let k=5;k<9;k++)for(let l=5;l<9;l++){
+   let first=grabs(k,p),second=grabs(l,v)
+   const top=new Set([...first.hi,...second.hi.map(j=>j-1)])
+   const low=new Set([...first.lo,...second.lo.map(j=>j+1)])
+   if(top.has(-1)||low.has(5)||top.size+low.size!==6)continue
+   const fill=(set,step)=>[0,1,2,3,4].map(j=>set.has(j)?ids[(step+j)%4]:'.').join('')
+   const a=board(fill(top,p),fill(low,v),2,true,[],'Double shift')
+   const stamp=(a.upper+a.lower).replace(/[A-Z]/g,'#')
+   if(seen.has(stamp)||!clears(a,p,v).length||clears(a,p,p).length||clears(a,v,v).length||clears(a,v,p).length)continue
+   seen.add(stamp);out.push(a)
+  }
+  return pairCache[key]=out
+ }
+ const jobCache={}
+ function jobs(p){
+  if(jobCache[p])return jobCache[p]
+  const ids='BMCP',out=[],seen=new Set()
+  for(let f=0;f<9;f++)for(let g=0;g<9;g++){
+   if(f<5&&g<5)continue
+   const a=grabs(f,p),d=grabs(g,p)
+   const top=new Set([...a.hi,...d.hi.map(x=>x-1)]),low=new Set([...a.lo,...d.lo.map(x=>x+1)])
+   if(top.has(-1)||low.has(5)||top.size+low.size!==(g<5||f<5?5:6))continue
+   const fill=(set,step)=>[0,1,2,3,4].map(j=>set.has(j)?ids[(j+step)%4]:'.').join('')
+   let t={...board(fill(top,f%4),fill(low,g%4),2,true,[],'Pilot training'),pilot:p}
+   const stamp=(t.upper+t.lower).replace(/[A-Z]/g,'#')
+   if(seen.has(stamp)||!solutions(t).length||[0,1,2,3].some(q=>q!==p&&solutions({...t,pilot:q}).length))continue
+   seen.add(stamp);out.push(t)
+  }
+  return jobCache[p]=out
+ }
+
+ function action(b,k){
+   return Number.isInteger(k)&&k>=0&&k<9&&(k<5||b.wide&&![k-5,k-4].some(x=>b.rails.includes(x)))
+ }
+ function drop(b,k){
+  if(!action(b,k)||b.turns<1)throw Error('That grip cannot fit')
+  const rows=[[...b.upper],[...b.lower]],saved=[],lost=[],x=k%5
+  function take(row,col,bag){
+   const toy=rows[row][col]
+   if(toy!=='.'){bag.push({row,col,toy});rows[row][col]='.'}
+  }
+  const {hi,lo}=grabs(k,b.pilot)
+  for(let col of hi)take(0,col,saved)
+  for(let col of lo)take(1,col,saved)
+  take(0,4,lost);take(1,0,lost)
+  const left=b.turns-1
+  return {saved,lost,next:{...b,upper:'.'+rows[0].slice(0,4).join(''),lower:rows[1].slice(1).join('')+'.',turns:left}}
+ }
+ function solutions(b){
+  if(!count(b))return [[]]
+  if(!b.turns)return []
+  let z=[]
+  for(let k=0;k<(b.wide?9:5);k++){
+   if(!action(b,k))continue
+   const r=drop(b,k)
+   if(r.lost.length||!r.saved.length)continue
+   for(let tail of solutions(r.next))z.push([k,...tail])
+  }
+  return z
+ }
+ const boards=[
+  board('....B','.....',1,false,[],'First rescue'),
+  board('..M..','..C..',1,false,[],'Your first helper'),
+  board('..MC.','..P..',1,true,[],'Double scoop'),
+  board('B.P..','C...M',2,true,[0,3],'The narrow slot'),
+  board('MMC..','B...P',2,true,[3],'Rush hour')
+ ]
+ function extra(){
+  const data=[],ids=['B','M','P','C']
+  for(let i=0;i<5;i++)for(let j=i+1;j<5;j++)for(let y=0;y<5;y++)for(let z=y+1;z<5;z++)for(let r of [-1,0,2,4]){
+   const a=['.','.','.','.','.'],d=a.slice()
+   a[i]=ids[(i+y)%4];a[j]=ids[(i+j+1)%4];d[y]=ids[(r+z+4)%4];d[z]=ids[(y+j+1)%4]
+   const b=board(a.join(''),d.join(''),2,true,r<0?[]:[r])
+   const wins=solutions(b)
+   if(wins.length&&new Set(wins.map(x=>x[0]%5)).size===1)data.push(b)
+  }
+  return data
+ }
+ return {boards,count,drop,action,solutions,extra,grabs,clears,teams,jobs}
+})()
+
+const $=id=>document.getElementById(id),main=document.querySelector('main'),ctx=$('view').getContext('2d',{alpha:false})
+ctx.setTransform(2,0,0,2,0,0)
+main.classList.toggle('embedded',window!==parent)
+const clamp=(x,a,b)=>Math.min(b,Math.max(a,x))
+const txt=(id,str)=>$(id).textContent=str
+const html=(id,str)=>$(id).innerHTML=str
+const preference=matchMedia('(prefers-reduced-motion: reduce)')
+let t=0,skin=false,buttons={}
+function button(key,title,sub='',kind='',active=null){
+ return `<button type="button" data-key="${key}" class="${kind}"${active===null?'':` aria-pressed="${active}"`}>${title}${sub?`<span>${sub}</span>`:''}</button>`
+}
+function info(round,title,subtitle){txt('round',round);txt('title',title);html('hint',subtitle)}
+function tiles(data){
+ html('racks',data.map(({name,line,key='',current=false,locked=false})=>{
+  const node=key?'button':'div'
+  return `<${node} ${key?`data-key="${key}" type="button"`:''} class="${current?'active ':''}${locked?'locked':''}"><b>${name}</b><span>${line}</span></${node}>`
+ }).join(''))
+}
+function motion(dt){t+=dt}
+function area(x,y,w,h,r,colour,border='',lw=1){
+ ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fillStyle=colour;ctx.fill()
+ if(border){ctx.lineWidth=lw;ctx.strokeStyle=border;ctx.stroke()}
+}
+function box(x,y,w,h,fill){ctx.fillStyle=fill;ctx.fillRect(x,y,w,h)}
+function oval(x,y,u,v,c){ctx.beginPath();ctx.ellipse(x,y,u,v,0,0,Math.PI*2);ctx.fillStyle=c;ctx.fill()}
+function poly(points,c,stroke='',lw=1){
+ ctx.beginPath();points.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.closePath();ctx.fillStyle=c;ctx.fill()
+ if(stroke){ctx.lineWidth=lw;ctx.strokeStyle=stroke;ctx.stroke()}
+}
+function line(points,c,lw,cap='round'){
+ ctx.beginPath();points.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y))
+ ctx.strokeStyle=c;ctx.lineWidth=lw;ctx.lineCap=cap;ctx.lineJoin='round';ctx.stroke()
+}
+function write(s,x,y,size,c='#101625',weight=850,align='center'){
+ ctx.font=weight+' '+size+'px "Segoe UI",system-ui,sans-serif';ctx.textAlign=align;ctx.textBaseline='middle';ctx.fillStyle=c;ctx.fillText(s,x,y)
+}
+function badge(label,x,y,w,fill='#15192b',color='#fff',size=20){
+ area(x-w/2,y-18,w,37,12,'#0c193335')
+ area(x-w/2,y-20,w,36,12,fill);write(label,x,y-2,size,color)
+}
+function at(x,y,r,fn){ctx.save();ctx.translate(x,y);ctx.rotate(r);fn();ctx.restore()}
+function tower(x,y,w,h,face,roof){
+ area(x+7,y+9,w,h,7,'#25314333');area(x,y,w,h,6,face)
+ area(x,y-5,w,h-14,6,roof);area(x+6,y,w-12,h-26,4,'#ffffff49')
+ for(let i=10;i<w-7;i+=19)area(x+i-4,y+h-14,10,9,2,'#486484')
+}
+function tree(x,y,s=1){
+ at(x,y,0,()=>{
+  ctx.scale(s,s);oval(7,8,13,11,'#173e4e39');box(-3,-2,6,15,'#79532a')
+  oval(0,-2,13,14,'#19885c');oval(-2,-6,12,12,'#63cc54');oval(-6,-10,6,6,'#b4eb72')
+ })
+}
+document.addEventListener('click',ev=>{
+ const b=ev.target.closest('button[data-key]')
+ if(!b||b.disabled)return
+ const fn=buttons[b.dataset.key]
+ if(fn)fn(ev)
+})
+
+const gameID='c40'
+let board,challenge=0,stage=0,inventory=[],roundState='',help='',bonusList,restored=0
+ const savekey='shelf-40-'+gameID
+ const setStatus=s=>{roundState=s;document.body.dataset.state=s}
+ const enhanced=()=>!!challenge||stage>=2
+ const active=()=>roundState==='playing'
+ const level=()=>challenge?'Challenge '+challenge:game.unit+' '+(stage+1)+' / 5'
+ const fade=(a,b,k)=>a+(b-a)*k
+ const ease=k=>1-(1-clamp(k,0,1))**3
+ function gradient(y,h,...cols){
+  let g=ctx.createLinearGradient(0,y,0,y+h)
+  cols.forEach((c,i)=>g.addColorStop(i/(cols.length-1),c))
+  return g
+ }
+ function star(x,y,r,c='#ffe676'){
+  let pts=[]
+  for(let i=0;i<10;i++)pts.push([x+Math.sin(i*Math.PI/5)*(i%2?.49:1)*r,y-Math.cos(i*Math.PI/5)*(i%2?.49:1)*r])
+  poly(pts,c)
+ }
+ function bolt(x,y,r=4,face='#e3f2ff'){
+  oval(x,y+2,r+1,r+1,'#01213477');oval(x,y,r,r,face);line([[x-r*.56,y+r*.4],[x+r*.56,y-r*.4]],'#10243977',Math.max(1,r/3))
+ }
+ function padButton(key,title,sub='',kind='',enabled=true,selected=null){
+  let dom=button(key,title,sub,kind,selected)
+  return enabled?dom:dom.replace('type="button"','type="button" disabled')
+ }
+ function annotate(s){$('view').setAttribute('aria-label',s)}
+ function showNote(title,why){html('result',title?`<strong>${title}</strong><p>${why}</p>`:'')}
+ function accent(){return getComputedStyle(document.documentElement).getPropertyValue('--accent').trim()}
+ function flash(x,y,age,c){
+  if(age<0||age>1||preference.matches)return
+  const f=1-age
+  for(let i=0;i<9;i++){
+   let a=Math.PI*2*i/9,s=(age**.62)*(65+i%3*14)
+   star(x+Math.cos(a)*s,y+Math.sin(a)*s+age**2*40,7*f+1,i%2?c:'#fff')
+  }
+ }
+ function byUnit(){
+  return challenge?'Challenge '+challenge+' of '+bonusList.length:level()
+ }
+ function refresh(){
+  html('pad','');html('choices','');html('result','');html('extra','')
+  game.render()
+  if(!active()){
+   let winning=roundState==='won'
+   showNote(game.message[0],game.message[1])
+   html('pad','')
+   let z=winning?(!challenge&&stage<4?button('next',game.next?.()||'Next '+game.unit.toLowerCase(),'','solid alone'):button('bonus',challenge?'Another challenge':'Play a challenge','','solid alone')):''
+   html('choices',z+button('retry',winning?'Play again':'Try again','',winning?'':'solid alone')+(!challenge&&stage===4&&winning?'':challenge?button('home','Back to story'):''))
+  }
+  let preview=button('skin',(skin?'Return to original':'Preview '+game.theme),skin?'Preview on · Same rules':'Style test · Free to try','quiet',skin)
+  html('extra',((stage===4&&roundState==='won'||challenge)?button('invite',challenge?'Share this challenge':'Give a friend a challenge','Same layout and look'):'')+preview+
+    (restored&&!challenge&&stage===0&&active()?button('resume',restored===5?'Play bonus jobs':'Continue at '+game.unit.toLowerCase()+' '+(restored+1),'Saved on this device','quiet'):'')+
+    ((stage||challenge||!active())&&!challenge&&!active()&&stage<4&&roundState==='won'?'<small>Progress saved on this device.</small>':''))
+  if(game.extra)game.extra()
+  if(!inventory.length)for(const e of $('extra').querySelectorAll('small'))e.remove()
+ }
+ function remember(){
+  if(!challenge&&stage>=restored){
+   restored=stage+1
+   try{localStorage.setItem(savekey,String(restored));inventory=[restored]}catch{}
+  }
+ }
+ function done(win,title,why){
+  if(!active())return
+  if(win)remember()
+  game.message=[title,why]
+  setStatus(win?'won':'lost')
+  refresh()
+ }
+ function startRound(i=0,n=0){
+  let a=Rules.boards||Rules.stages
+  stage=i;challenge=n
+  board=n?bonusList[n-1]:a[i]
+  help='';t=0
+  setStatus('playing')
+  game.begin()
+  refresh()
+ }
+ function newBonus(){
+  let r=Math.floor(Math.random()*bonusList.length)+1
+  return challenge===r?1+r%bonusList.length:r
+ }
+ function invite(){
+  if(!challenge)startRound(4,newBonus())
+  linkRow('job-'+challenge+'-'+Number(skin))
+ }
+ function linkRow(tag,customMessage=''){
+  const local=location.protocol==='file:'
+  const link=local?new URL('https://callumtc.github.io/play-shelf-7q4m/'):new URL('../index.html',window.location.href)
+  link.hash='try/'+gameID+'/'+tag
+  const row=$('extra')
+  let old=$('share')
+  if(old)old.remove()
+  const node=document.createElement('div')
+  node.id='share';node.style.cssText='display:grid;gap:6px;min-width:0'
+  node.innerHTML='<input readonly aria-label="Challenge link" id="link">'+button('copy','Copy link')+'<small id="copyStatus" role="status"></small>'
+  row.prepend(node)
+  $('link').value=local&&gameID!=='c40'?tag:link.href
+  $('copyStatus').textContent=local&&gameID!=='c40'?'Private test. This is a layout code for the local edition.':customMessage||'Anyone with the link can play this layout. No account needed.'
+  $('link').addEventListener('click',()=>{$('link').select()})
+ }
+ async function copy(){
+  const target=$('link')
+  if(!target)return
+  try{
+   await navigator.clipboard.writeText(target.value)
+   if($('copyStatus'))txt('copyStatus','Challenge link copied.')
+  }catch{
+   target.focus();target.select()
+   if($('copyStatus'))txt('copyStatus','Copy the selected challenge link.')
+  }
+ }
+ function start(){
+  bonusList=game.bonus()
+  try{
+   const r=Number(localStorage.getItem(savekey))
+   if(Number.isInteger(r)&&r>=1&&r<=5){restored=r;inventory=[r]}
+  }catch{}
+  const clip=location.hash.match(/^#job-([1-9]\d{0,2})-([01])$/)
+  const n=clip&&+clip[1]<=bonusList.length?+clip[1]:0
+  skin=!!n&&clip[2]==='1'
+  if(game.prepare)game.prepare()
+  const clean=()=>{game.clear?.();skin=false;startRound()}
+  buttons={
+   reset:clean,
+   next:()=>{if(roundState==='won'&&!challenge&&stage<4)game.gift?startRound(4,game.gift.num):startRound(stage+1)},
+   retry:()=>startRound(stage,challenge),
+   bonus:()=>{game.clear?.();startRound(4,newBonus())},
+   home:clean,
+   resume:()=>restored===5?startRound(4,newBonus()):startRound(restored),
+   skin:()=>{skin=!skin;refresh()},
+   invite,copy,...game.bind()
+  }
+  $('view').addEventListener('click',e=>{
+   const v=$('view').getBoundingClientRect()
+   if(active()&&!game.editing)game.canvas((e.clientX-v.left)*792/v.width,(e.clientY-v.top)*424/v.height)
+  })
+  document.addEventListener('keydown',e=>{
+   if(game.editing||e.repeat||e.altKey||e.ctrlKey||e.metaKey||e.target.closest('input,select,textarea,[contenteditable="true"]'))return
+   if(e.target.closest('a,button')&&e.key==='Enter')return
+   let k=active()?game.key(e.key):e.key==='r'?'retry':''
+   if(k&&buttons[k]){e.preventDefault();buttons[k]()}
+  })
+  const startId=game.team?.id||game.practice?.id||n
+  startRound(startId?4:0,startId)
+ }
+ function draw(){
+  ctx.save()
+  game.draw()
+  ctx.restore()
+ }
+ function step(dt){
+  motion(dt)
+  if(active())game.tick(dt)
+ }
+
+const crewKey=savekey+'-pilots'
+ const toys=['B','M','C','P'],gear=['Bow','Crown','Aviator','Wings']
+ const okPilot=o=>o&&Number.isInteger(o.shape)&&Number.isInteger(o.style)&&o.shape>=0&&o.shape<4&&o.style>=0&&o.style<4
+ function gearName(o){return ['Bow','Royal','Aviator','Winged'][o.style]+' '+animal[toys[o.shape]]}
+ function dress(shape,style,x,y,scale){
+  at(x,y,0,()=>{
+   ctx.scale(scale,scale)
+   if(style===3){
+    for(let d of [-1,1]){
+     poly([[12*d,18],[43*d,6],[54*d,-24],[32*d,-10],[10*d,-10]],'#f086cc','#5c2173',2)
+     for(let n=0;n<3;n++)line([[25*d,7],[d*(45-n*4),-14+8*n]],'#fdf5ca',5)
+    }
+   }
+   let old=skin;skin=style===1
+   plush(toys[shape],0,0)
+   skin=old
+   if(style===0)for(let d of [-1,1]){
+    poly([[14,-24],[14+12*d,-34],[14+12*d,-18]],'#fb455d','#7b2135',2)
+    oval(14,-25,5,5,'#ffe059')
+   }
+   if(style===2){
+    line([[-31,-10],[31,-10]],'#603722',6)
+    for(let d of [-1,1]){
+     area(d*13-11,-16,22,18,6,'#47e4eecc','#6b3b28',3)
+     line([[d*13-6,-7],[d*13-1,-12]],'#fff',2)
+    }
+   }
+   if(style===3){star(0,-23,13,'#fdde5a');star(0,-23,6,'#fff2b4')}
+  })
+ }
+ function loadCrew(){
+  game.crew=[];crewFromHash()
+  try{
+   let raw=JSON.parse(localStorage.getItem(crewKey)||'{}')
+   if(Array.isArray(raw.list))game.crew=raw.list.filter(okPilot).map(({shape,style})=>({shape,style})).slice(0,16)
+   game.fav=game.crew.find(o=>gearName(o)===raw.fav)
+  }catch{}
+  let input=location.hash.match(/^#parcel-([1-9]\d{0,2})-([0-3])-([0-3])$/)
+  game.gift=input&&Number(input[1])<=bonusList.length?{num:+input[1],shape:+input[2],style:+input[3]}:null
+ }
+ function saveCrew(){
+  try{
+   localStorage.setItem(crewKey,JSON.stringify({list:game.crew,fav:game.fav?gearName(game.fav):''}))
+   return true
+  }catch{return false}
+ }
+ function awardGift(){
+  if(!game.gift||!challenge)return ''
+  const {shape,style}=game.gift
+  const present=game.crew.find(o=>gearName(o)===gearName(game.gift))
+  if(!present)game.crew.push({shape,style})
+  game.fav={shape,style}
+  const saved=saveCrew()
+  return gearName(game.gift)+(present?' is already on your crew.':' joined your crew!')+(saved?' This pilot will help on your next shifts.':' Available for the rest of this session.')
+ }
+ function buttonsPost(){
+  const close=()=>{game.editing='';refresh()}
+  const show=view=>{
+   if(game.hit)return
+   game.editing=view;game.post={shape:0,style:0};game.job=challenge||newBonus();refresh()
+   if(view==='Create')showPost()
+  }
+  let a={
+   studio:()=>show('Create'),crew:()=>show('Crew'),closeStudio:close,
+   wrap:()=>{if(game.editing==='Return')linkRow('team-'+game.job+'-'+game.post.shape+'-'+game.reply+'-'+game.post.style,'A two-pilot puzzle. No account or purchase required.');else linkRow('parcel-'+game.job+'-'+game.post.shape+'-'+game.post.style,'Your friend gets this pilot after a rescue and one full shift.');$('link').scrollIntoView({block:'nearest'})}
+  }
+  for(let i=0;i<4;i++){
+   a['animal'+i]=()=>{game.post.shape=i;showPost()}
+   a['badge'+i]=()=>{game.post.style=i;showPost()}
+  }
+  for(let i=0;i<16;i++)a['hire'+i]=()=>{game.fav=game.crew[i];game.pilot=game.fav;saveCrew();close()}
+  setRigButtons(a,close)
+  return a
+ }
+ function showPost(){
+  if(!game.editing)return
+  if(game.editing==='Return'){returnForm();return}
+  if(game.editing==='Train'){trainingMenu();return}
+  const own=game.editing==='Create'
+  let d=game.post
+  info(own?'Plush workshop · All styles free to try':'Crew album · '+game.crew.length+' / 16',own?gearName(d):'Choose a pilot',own?'Pick a toy and a costume. A friend rescues it, then the toy helps them clear one hard belt. They keep that pilot on their device.':'Pick the toy that rides with you in story mode. Use Crew shifts to try its special move.')
+  txt('bank',own?'Gift':'Crew')
+  html('pad',own?toys.map((k,i)=>button('animal'+i,animal[k],'','',i===d.shape)).join(''):button('closeStudio','Return to shift'))
+  html('racks','')
+  html('result','')
+  html('choices',own?gear.map((name,i)=>button('badge'+i,name,i===0?'Base style':'Studio preview','',i===d.style)).join(''):game.crew.map((e,i)=>button('hire'+i,gearName(e),'Use pilot','',game.fav&&gearName(e)===gearName(game.fav))).join(''))
+  html('extra',own?button('wrap','Make gift link','No purchase or sign-in','solid')+button('closeStudio','Back to shift'):'')
+  annotate(own?'Gift preview. '+gearName(d)+' will pilot your friend’s second claw after their first rescue.':'Crew album. Pick a saved pilot.')
+ }
+ function giftFrame(){
+  if(game.editing==='Return'){drawReturn();return}
+  if(game.editing==='Train'){drawRoster();return}
+  box(0,0,792,424,gradient(0,424,'#104359','#125252','#0b303d'))
+  for(let i=0;i<34;i++)star(10+((i*171)%771),17+(i*33%392),i%3*4+7,'#b0fff124')
+  if(game.editing==='Create'){
+   line([[30,328],[761,328]],'#082634',8)
+   area(44,44,277,299,44,'#0c3046','#7af1cb',6)
+   area(51,51,263,284,36,'#42bfc52d','#dcfff66b',4)
+   oval(181,293,96,14,'#112e39')
+   dress(game.post.shape,game.post.style,181,221+(preference.matches?0:Math.sin(t*3)*4),2.12)
+   badge('1  ·  Rescue',182,78,202,'#77f5d8','#0d3442',24)
+   line([[351,188],[439,188],[420,164],[439,188],[420,212]],'#ffe174',12)
+   area(460,44,280,299,44,'#0a283d','#ffca4f',6)
+   for(let j=0;j<3;j++)area(477+j*83,298,79,27,11,'#10878a')
+   plush('P',529,261,.99);plush('M',668,261,.99)
+   grip(529,167,.7,false,117,'#ff80bd')
+   dress(game.post.shape,game.post.style,664,152,.95)
+   area(623,185,83,19,6,'#d39153')
+   badge('2  ·  Hire',601,78,193,'#ffdf66','#2a2416',24)
+   write(specs[game.post.shape].reach+' · '+specs[game.post.shape].detail,395,382,26,'#99f4d8')
+  }else{
+   let crew=game.crew
+   const count=Math.max(1,Math.min(4,crew.length)),h=380/Math.ceil(crew.length/count)
+   crew.forEach((e,i)=>{
+    const x=396+(i%count-(count-1)/2)*174,y=27+(Math.floor(i/count)+.5)*h
+    area(x-75,y-h/2,150,h-7,19,'#164560','#8af5e388',2)
+    dress(e.shape,e.style,x,y,Math.min(1.6,h/104))
+   })
+  }
+ }
+
+const specs=[
+ {name:'Bunny',reach:'Same lane',detail:'Two on top',verb:'takes one below your first slot.'},
+ {name:'Bear',reach:'Mirror',detail:'Two on top',verb:'mirrors your first slot. Aim at 1 and Bear grabs 5.'},
+ {name:'Chick',reach:'Same lane',detail:'Two below',verb:'runs the wide claw below. Aim at 1 to scoop 1 and 2 below.'},
+ {name:'Cat',reach:'Mirror',detail:'Two below',verb:'mirrors the wide claw below. Aim at 1 to scoop 5 and 4 below.'}
+]
+function crewFromHash(){
+ game.team=null;game.practice=null
+ let m=location.hash.match(/^#team-([1-9]\d{0,2})-([0-3])-([0-3])-([0-3])$/)
+ if(m&&m[2]!==m[3]&&+m[1]<=bonusList.length){
+  game.team={id:+m[1],a:+m[2],b:+m[3],style:+m[4]}
+  return
+ }
+ m=location.hash.match(/^#crew-([0-3])-([1-9]\d{0,2})$/)
+ if(m&&+m[2]<=bonusList.length)game.practice={id:+m[2],shape:+m[1],style:0}
+}
+function clearCrew(){
+ game.team=null;game.gift=null;game.practice=null;game.editing=''
+}
+function startCrew(){
+ const p=game.gift||game.practice
+ if(p&&challenge){
+  let list=Rules.jobs(p.shape)
+  board=list[(challenge-1)%list.length];game.pilot=p
+ }
+ if(game.team){
+  let {a,b,style}=game.team,paired=Rules.teams(a,b)
+  const first=challenge%2?a:b
+  board={...paired[(challenge-1)%paired.length],pilot:first}
+  game.pilot={shape:first,style}
+ }
+}
+function selectPilot(p){
+ if(!active()||game.hit||!game.team||![game.team.a,game.team.b].includes(p))return
+ game.pilot={shape:p,style:game.team.style}
+ game.b={...game.b,pilot:p}
+ help='';refresh()
+}
+function nextFree(a){return (a+1+Math.floor(Math.random()*3))%4}
+function addPilot(o){
+ if(!game.crew.some(e=>gearName(e)===gearName(o)))game.crew.push({shape:o.shape,style:o.style})
+ game.fav=o
+ return saveCrew()
+}
+function crewWon(){
+ if(game.team){
+  const {a,b,style}=game.team
+  addPilot({shape:a,style})
+  const saved=addPilot({shape:b,style})
+  done(true,'Two pilots on your crew!',specs[a].name+' and '+specs[b].name+' can work your next shifts.'+(saved?' Send a different pairing back.':' Your album lasts for this session.'))
+  return true
+ }
+ if(game.practice){
+  let p=game.practice
+  let saved=addPilot(p)
+  done(true,specs[p.shape].name+' cleared the shift!',(saved?'This pilot is in your album. ':'Added for this session. ')+'Send a two-pilot job or play another solo.')
+  return true
+ }
+ return false
+}
+function returnForm(){
+ const a=game.post.shape,b=game.reply
+ info('Double shift · Two grabs',specs[a].name+' + '+specs[b].name,'A friend must switch claws to save all six toys. They can keep both pilots and pass on a new pairing.')
+ txt('bank',game.designer?'Preview':'Free')
+ html('racks','');html('result','')
+ html('pad',[0,1,2,3].filter(i=>i!==a).map(i=>padButton('buddy'+i,specs[i].name,specs[i].detail,'',game.designer,b===i)).join(''))
+ const paid=game.designer
+ html('choices',button('design',paid?'Use the free pairing':'Preview the Pair Maker',paid?'Return to the suggested partner':'149 Robux idea · No charge','alone',paid)+(paid?gear.map((v,i)=>button('badge'+i,v,'','',i===game.post.style)).join(''):''))
+ html('extra',button('wrap','Make return link',paid?'Try this design for free':'Two free pilots for a friend','solid')+button('closeStudio','Back to shift')+'<small>All previews are free. No payment or account.</small>')
+ annotate(specs[a].name+' and '+specs[b].name+' on one challenge with opposite belts.')
+}
+function drawReturn(){
+ box(0,0,792,424,gradient(0,424,'#2e315d','#193454','#124355'))
+ for(let i=0;i<36;i++)star(24+(127*i)%756,25+(i*37)%386,i%2?9:13,'#cff8f42f')
+ for(let i of [0,1]){
+  let role=i?game.reply:game.post.shape,x=i?560:230
+  area(x-141,42,282,336,31,'#102037',i?'#fecd59':'#6ce2da',5)
+  oval(x,280,90,14,'#080d1c')
+  dress(role,game.post.style,x,209,2.05)
+  badge(specs[role].name,x,80,168,i?'#ffd055':'#86f9dd','#18162d',24)
+  write(specs[role].reach+' · '+specs[role].detail.toLowerCase(),x,328,21,'#fcf5ef')
+ }
+ oval(395,207,33,33,'#13213d');write('+',395,202,37,'#fff')
+}
+function setRigButtons(a,close){
+ function training(n){
+  const theme=game.fav
+  clearCrew()
+  game.practice={shape:n,style:theme?.shape===n?theme.style:0,id:newBonus()}
+  startRound(4,game.practice.id)
+ }
+ a.returnGift=()=>{
+  const shape=game.team?.b??game.gift?.shape??game.practice?.shape??game.fav?.shape??0
+  game.post={shape,style:0};game.job=newBonus();game.editing='Return'
+  game.reply=game.freeReply=nextFree(shape);game.designer=false;refresh()
+ }
+ a.design=()=>{
+  game.designer=!game.designer
+  if(!game.designer){game.post.style=0;game.reply=game.freeReply}
+  showPost()
+ }
+ for(let i=0;i<4;i++){
+  a['captain'+i]=()=>selectPilot(i)
+  a['buddy'+i]=()=>{
+   if(!game.designer||i===game.post.shape)return
+   game.reply=i;showPost()
+  }
+  a['coach'+i]=()=>training(i)
+ }
+ a.train=()=>{game.editing='Train';refresh()}
+}
+function trainingMenu(){
+ info('Crew shifts · Play solo','Hire a specialist','Choose one job. The scoop moves to a different belt, or your pilot mirrors your tap. Win the job to keep the pilot. Every ability is free.')
+ txt('bank','Solo')
+ html('result','');html('racks','')
+ html('choices',specs.map((v,k)=>button('coach'+k,v.name,v.reach+' · '+v.detail)).join(''))
+ html('pad','');html('extra',button('closeStudio','Back to shift'))
+ annotate('Four pilot jobs. Bunny and Bear lift two on top. Chick and Cat lift two below. Bear and Cat use mirrored lanes.')
+}
+function drawRoster(){
+ box(0,0,792,424,gradient(0,424,'#30436e','#0f3046'))
+ specs.forEach((s,i)=>{
+  const x=(i%2)*376+23,y=23+Math.floor(i/2)*195
+  area(x,y,367,182,23,'#0f2238','#66c8c2',2)
+  dress(i,game.fav?.shape===i?game.fav.style:0,x+88,y+104,1.64)
+  write(s.name,x+232,y+49,29,'#ffdf73')
+  write(s.reach,x+232,y+96,22,'#e5f9ff')
+  write(s.detail,x+232,y+129,21,'#acfce4')
+ })
+}
+function panelRig(){
+ if(game.editing)return
+ const busy=game.hit
+ const q=game.b.pilot
+ if(game.team||game.practice||game.gift&&challenge){
+  let done=roundState==='won',both=!!game.team
+  const sp=specs[q]
+  const intro=both?'Choose a pilot for each grab. Both are needed.':`Save all ${Rules.count(board)}. Top moves right and bottom moves left.`
+  info((both?'Double shift':game.gift?'Gift shift':'Crew job')+' · '+game.b.turns+' grab'+(game.b.turns===1?'':'s')+' left',both?specs[game.team.a].name+' + '+specs[game.team.b].name:gearName(game.pilot),help||`<b>${sp.name}</b> ${sp.verb} ${intro}`)
+  if(active()){
+   let opts=both?[game.team.a,game.team.b].sort((a,b)=>a-b).map(p=>padButton('captain'+p,specs[p].name,specs[p].reach+' · '+specs[p].detail,'',!busy,p===q)).join(''):''
+   if(both)html('choices',opts)
+   tiles([{name:'Top →',line:q<2&&game.wide?'Two toys':'One toy',current:game.wide&&q<2},{name:sp.name,line:sp.reach,current:true},{name:'← Bottom',line:q>=2&&game.wide?'Two toys':'One toy',current:game.wide&&q>=2}])
+  }
+  html('extra','')
+  if(done){
+   html('choices',button('returnGift',game.practice?'Send a double shift':'Make a return gift','A new pair of pilots','solid alone')+button('retry','Again')+button('home','Story mode'))
+   html('extra',button('train','Try another pilot','Four free jobs · Solo','quiet')+button('crew','My pilots · '+game.crew.length+' / 16','Pick a helper','quiet'))
+  }else if(!active())html('extra',button('train','Change pilot job'))
+ }else if(!busy&&!game.gift&&(stage===4&&roundState==='won'||restored>=2)){
+  $('extra').insertAdjacentHTML('afterbegin',button('train','Crew shifts','Win any pilot in solo play','quiet'))
+ }
+}
+
+const animal={B:'Bunny',M:'Bear',C:'Chick',P:'Cat','.':'Empty'}
+const lane=k=>146+125*k
+function plush(toy,x,y,s=1,r=0){
+ let [fur,edge,ear,cheek]=({
+ B:['#ff9cc6','#a74475','#ff598e','#fa6796'],
+ M:['#dd8654','#803e2d','#a95535','#ffc096'],
+ C:['#ffdc55','#b96c16','#ffb222','#ff9042'],
+ P:['#a9acff','#4d5089','#ff93c5','#e780a2']
+ })[toy]
+ at(x,y,r,()=>{
+  ctx.scale(s,s);ctx.lineJoin='round'
+  for(let d of [-1,1]){
+   oval(d*13,24,10,7,edge);oval(d*13,22,9,6,fur)
+   if(toy==='B')at(d*13,-26,d*.24,()=>{oval(0,0,9,24,edge);oval(0,0,7,22,fur);oval(0,3,4,16,ear)})
+   if(toy==='M'){oval(d*20,-19,12,12,edge);oval(d*20,-20,10,10,fur);oval(d*20,-20,6,6,ear)}
+   if(toy==='P'){
+    poly([[d*30,-31],[d*28,-6],[d*5,-22]],fur,edge,3)
+    poly([[d*26,-24],[d*24,-11],[d*11,-16]],ear)
+   }
+  }
+  if(toy==='C'){
+   for(let i=-1;i<=1;i++)at(i*6,-26,i*.7,()=>oval(0,0,4,9,ear))
+  }
+  oval(0,10,21,19,edge);oval(0,9,19,18,fur);oval(0,16,12,9,'#fff0d9')
+  for(let d of [-1,1]){oval(21*d,11,8,8,edge);oval(21*d,10,7,7,fur)}
+  oval(0,-4,33,26,edge);oval(0,-6,31,24,fur)
+  oval(-6,-19,14,6,'#ffffff30')
+  if(toy==='M'||toy==='B')oval(0,3,12,8,'#fff2de')
+  for(let d of [-1,1]){
+   oval(13*d,-5,3.7,5.4,'#321d36');oval(13*d-.9,-6.8,1.2,1.6,'white')
+   oval(21*d,2.6,4.7,2.8,cheek)
+  }
+  if(toy==='C')poly([[-7,1],[0,-3],[7,1],[0,7]],'#ff8130','#ae5922',1.5)
+  else{
+   oval(0,0,4,2.7,'#533047')
+   line([[-6,5],[-3,6],[0,3],[3,6],[6,5]],'#67303e',1.5)
+  }
+  if(skin){
+   poly([[-15,-24],[-19,-38],[-7,-33],[0,-45],[7,-33],[19,-38],[15,-24]],'#ffe06e','#ac4d1c',2)
+   area(-17,-28,34,6,3,'#ffb719');star(0,-32,5,'#fff')
+  }
+ })
+}
+function grip(cx,cy,splay,double,guide,colour){
+ const w=double?101:40
+ box(cx-6,guide,12,cy-guide,'#0e3444');box(cx-4,guide,3,cy-guide,'#558594')
+ area(cx-26,guide-9,52,17,7,'#174657','#93e4ee',1.4)
+ for(let d of [-1,1]){
+  const path=[[cx+d*(w-10),cy+1],[cx+d*(w+8+splay*11),cy+24],[cx+d*(w-5+splay*19),cy+43],[cx+d*(w-16+splay*25),cy+45]]
+  line(path,'#064c55',15);line(path,colour,10)
+  line(path.slice(1).map(q=>[q[0]-1,q[1]-2]),'#9dfaff',2)
+ }
+ area(cx-w-2,cy-12,w*2+4,22,9,'#063b45')
+ area(cx-w,cy-14,w*2,21,8,colour)
+ area(cx-w+7,cy-10,w*2-14,5,3,'#f4ffff85')
+ bolt(cx-w+9,cy-2,5);bolt(cx+w-9,cy-2,5)
+ area(cx-14,cy-12,28,14,5,'#19435a')
+ for(let i=-1;i<2;i++)oval(cx+i*7,cy-5,2.5,2.7,i===0?'#ffe446':'white')
+}
+function press(x,y,v){
+ at(x,y,0,()=>{
+  ctx.scale(v,1)
+  area(-37,-138,77,177,9,'#9c3e1e','#562826',3)
+  area(-33,-139,66,171,7,gradient(-139,170,'#ffaf35','#f16618'))
+  box(-5,-114,16,61,'#772d27');box(-2,-112,8,59,'#f1ded7')
+  area(-30,-128,60,25,7,'#b5361d');area(-27,-126,54,19,6,'#ff613b')
+  oval(0,-117,6,6,'#fff594')
+  area(-42,-83,49,82,3,'#551b25')
+  for(let j=0;j<2;j++){
+   let a=j?-10:-73
+   for(let i=-42;i<5;i+=13)poly([[i,a],[i+12,a],[i+6,a+(j?-11:11)]],'#f6dbc7')
+  }
+  area(-48,-101,79,25,4,'#42321e')
+  for(let i=-47;i<16;i+=19)poly([[i,-77],[i+9,-77],[i+19,-100],[i+10,-100]],'#ffd643')
+  box(-45,-104,76,4,'#ffc646')
+ })
+}
+const game={
+ prepare:loadCrew,clear:clearCrew,theme:'toy royalty',unit:'Shift',bonus:Rules.extra,
+ begin(){
+  this.pilot=this.gift||this.fav;this.editing='';startCrew()
+  this.b=board;this.wide=board.wide;this.helper=stage>0;this.hit=null;this.saved=0;this.lost=[];this.hover=-1
+ },
+ next(){return this.gift?'Put your pilot to work →':['Give Bunny a claw →','Fit the double scoop →','Try the narrow slot →','Take the last shift →'][stage]},
+ bind(){
+  let a={...buttonsPost(),slim:()=>this.select(false),wide:()=>this.select(true)}
+  for(let i=0;i<5;i++)a['drop'+i]=()=>this.drop(i)
+  $('view').addEventListener('pointermove',e=>{
+   const r=$('view').getBoundingClientRect();if(e.pointerType==='mouse'&&active())this.hover=this.pick((e.clientX-r.left)*792/r.width)
+  })
+  $('view').addEventListener('pointerleave',()=>this.hover=-1)
+  return a
+ },
+ pick(x){return x<83||x>709?-1:clamp(Math.round((x-lane(0))/125),0,4)},
+ key(k){return /^[1-5]$/.test(k)?'drop'+(Number(k)-1):k==='q'?'slim':k==='w'?'wide':''},
+ canvas(x){let v=this.pick(x);if(v>=0)this.drop(v)},
+ select(w){
+  if(!active()||this.hit||this.team||w&&!board.wide)return
+  this.wide=w;help='';refresh()
+ },
+ drop(x){
+  if(!active()||this.hit)return
+  let k=x+5*Number(this.wide)
+  if(!Rules.action(this.b,k)){
+   help=x===4?'The scoop needs two slots. Tap 4 to take 4 and 5, or fit the slim claw.':'A striped rail blocks the scoop. Switch to slim to reach through it.'
+   refresh();return
+  }
+  const q=Rules.drop(this.b,k)
+  this.hit={...q,x,age:0}
+  help='';refresh()
+ },
+ tick(dt){
+  if(!this.hit)return
+  const m=this.hit
+  m.age+=dt/(preference.matches?.23:1)
+  if(m.age<1.02)return
+  this.b=m.next;this.saved+=m.saved.length;this.lost.push(...m.lost);this.hit=null
+  if(m.lost.length||!this.b.turns&&Rules.count(this.b)){
+   let lost=m.lost[0]
+   done(false,lost?animal[lost.toy]+' reached the press':'Out of grabs',lost?(lost.row?'The lower belt moves left. Save the toy in 1 before it slides off.':'The upper belt moves right. Save the toy in 5 before it slides off.'):this.team?'Swap pilots for the next grab. The first claw position changes what your partner can reach.':board.pilot!==undefined?'Read the pilot move and try the other grip. Both belts shift one place after each grab.':'Your pilot copies your first column. Line up both belts in one grab.')
+  }else if(!Rules.count(this.b)){
+   if(crewWon())return
+   if(this.gift){
+     done(true,stage===0?'You saved '+gearName(this.gift)+'!':'You earned a pilot!',stage===0?'Your gift now controls a second claw. Clear the next belt together to keep this pilot.':awardGift());return
+    }
+    done(true,stage===0?'Bunny joins the crew!':this.saved+' rescued in '+(board.turns-this.b.turns)+(board.turns-this.b.turns===1?' grab':' grabs'),
+    ['Bunny will copy your moves. Look for two toys lined up in one column.','You earned a bigger jaw. Grab two on top while Bunny lifts the toy below.','Three in one tap. The smaller claw still fits where the scoop can’t.','Ready for five toys in two grabs? Watch both ends of the belt.','Try another belt, then send a friend the same two-grab challenge.'][stage])
+  }else refresh()
+ },
+ extra(){
+  if(this.editing){showPost();return}
+  if(this.gift){
+   info(challenge?'Rescue 2 / 2 · '+this.b.turns+' grabs left':'Rescue 1 / 2 · A gift',gearName(this.gift),challenge?'Save all four toys. Your pilot copies your first column on the bottom. Top moves right and bottom moves left.':'Rescue your friend’s toy from <b>slot 5</b>. It will work a second claw on the next belt.')
+   html('extra','')
+  }
+  if(!this.hit&&(roundState==='won'||restored>0||this.crew.length)&&(!this.gift||roundState==='won'&&challenge)){
+    $('extra').insertAdjacentHTML('afterbegin',button('studio','Make a gift for a friend','Design a pilot and send a rescue','quiet')+(this.crew.length?button('crew','My pilots · '+this.crew.length+' / 16','Pick your crew','quiet'):''))
+  }
+  panelRig()
+ },
+ render(){
+  let b=this.b,m=this.hit
+  const hint=[
+  'Tap <b>5</b> to lift Bunny before the orange press. The belt moves one space after each grab.',
+  'Your pilot copies you below. Tap a column to rescue <b>both toys at once</b>.',
+  'Your scoop lifts <b>two on top</b>. Your pilot takes the one below your first number.',
+  'Striped rails need the slim claw. Each grab moves the top row <b>right</b> and the bottom row <b>left</b>.',
+  'Save the whole belt. Top moves <b>right</b>, bottom moves <b>left</b>. Slim fits the striped slots.'
+  ][stage]
+  txt('bank',this.saved+' / '+Rules.count(board)+' saved')
+  info(byUnit()+'  ·  '+b.turns+' grab'+(b.turns===1?'':'s')+' left',board.name,help||hint)
+  tiles([{name:'Slim claw',line:'One toy · Any slot',current:!this.wide},{name:this.pilot&&(this.gift||this.helper)?gearName(this.pilot):'Bunny pilot',line:this.helper?'Copies you below':this.gift?'Save your gift':'Save Bunny first',locked:!this.helper,current:this.helper},{name:'Double scoop',line:board.wide?'Two toys on top':'After shift 2',locked:!board.wide,current:this.wide}])
+  let pads=[],desc=[]
+  for(let i=0;i<5;i++){
+   let valid=Rules.action(b,i+(this.wide?5:0))
+   let cells=Rules.grabs(i+(this.wide&&valid?5:0),b.pilot)
+   let toys=[...cells.hi.map(v=>b.upper[v]),...cells.lo.map(v=>b.lower[v])].filter(x=>x!=='.')
+   desc.push((i+1)+' '+animal[b.upper[i]]+(this.helper?' over '+animal[b.lower[i]]:''))
+   pads.push(padButton('drop'+i,cells.hi.length>1?(i+1)+' + '+(i+2):String(i+1),!valid?(i===4?'No room':'Rail'):b.pilot!==undefined?'↓ '+cells.lo.map(x=>x+1).join('+'):toys.length>1?toys.length+' toys':(this.gift&&!stage&&i===4?animal[['B','M','C','P'][this.gift.shape]]:animal[toys[0]||'.']),valid&&stage<2&&((i===4||this.wide&&i===3)&&b.upper[4]!=='.'||i===0&&b.lower[0]!=='.')?'solid':'',valid&&!m))
+  }
+  if(this.gift&&!stage)desc[4]='5 '+gearName(this.gift)
+  annotate('Top moves right after each grab. '+(this.helper?'Bottom moves left. ':'')+desc.join('. ')+'. '+(b.rails.length?'Striped columns '+b.rails.map(x=>x+1).join(', '):''))
+  html('pad',pads.join(''))
+  if(board.wide)html('choices',padButton('slim','Slim','One above','',!m,!this.wide)+padButton('wide','Scoop',b.pilot>=2?'Two below':'Two above','',!m,this.wide))
+ },
+ draw(){
+  if(this.editing){giftFrame();return}
+  const pair=this.helper,m=this.hit,b=this.b
+  const age=m?m.age:0,pinching=clamp((age-.27)/.09,0,1),raise=ease((age-.37)/.33),slide=ease((age-.69)/.31)
+  const steel=skin?'#bc89fe':'#24ceb8'
+  box(0,0,792,424,gradient(0,424,...(skin?['#342653','#9a4c8d','#46265a']:['#073743','#269b99','#115459'])))
+  for(let i=0;i<8;i++){
+   const x=i*124-32
+   box(x,0,16,424,'#04223644')
+   if(skin){star(x+55,190,40,'#fac7ff3a');star(x+32,80,18,'#ffcc9c53')}
+   else line([[x,32],[x+115,182],[x,330],[x+86,430]],'#d5f5ed21',11)
+  }
+  for(let i=1;i<6;i++){
+   let x=lane(i-1)
+   area(x-55,12,110,401,12,skin?'#211f4d5c':'#062f3f61','#a1f0fb50',1.5)
+   for(let j of [14,398])for(let d of [-1,1])bolt(x+46*d,j+5,3)
+   if(active()&&(this.hover===i-1||this.wide&&this.hover===i-2&&this.hover>=0))area(x-52,18,104,383,10,'#b6ffe936',Rules.action(b,this.hover+(this.wide?5:0))?'#aafce8':'#ff977a',3)
+  }
+  const num=pair?2:1
+  for(let r=0;r<num;r++){
+   const y=pair?160+r*189:290,v=r?-1:1,guide=pair?(r?204:19):47
+   area(77,guide-5,638,11,6,'#0f4354');box(77,guide-5,638,3,'#78c6d2')
+   area(46,y,700,36,14,'#102d3b','#668aa3',2)
+   for(let i=0;i<31;i++)bolt(61+i*22,y+18,10,'#607e95')
+   area(63,y-4,663,12,6,'#24485a')
+   for(let i=0;i<15;i++){
+    const x=79+i*43+v*slide*19
+    line([[x-4*v,y-3],[x+4*v,y+2],[x-4*v,y+7]],'#ffde5a',3)
+   }
+   let row=r?b.lower:b.upper
+   if(!r)for(let i of b.rails){
+    let x=lane(i)
+    for(let d of [-1,1]){
+     area(x+d*51-6,y-111,12,111,6,'#10263c')
+     for(let j=0;j<7;j++)box(x+d*51-5,y-105+j*15,10,7,'#ffca53')
+    }
+   }
+   const column=m?m.x:this.hover>=0?this.hover:!stage?4:2
+   const slots=Rules.grabs(Math.min(column,this.wide?3:4)+(this.wide?5:0),b.pilot)
+   const focus=r?slots.lo:slots.hi
+   const wide=focus.length>1
+   const gx=lane(Math.min(...focus))+(wide?62.5:0)
+   if(b.pilot!==undefined&&!m)for(const c of focus)area(lane(c)-51,y-105,102,104,10,'#84ffd51d',r?'#ffafea':'#abfff0',3)
+   const gy=fade(guide+26,y-77,ease(age/.3)*(1-raise))
+   for(let i=0;i<5;i++){
+    if(row[i]==='.')continue
+    const lifted=m&&m.saved.some(a=>a.row===r&&a.col===i)
+    const x=lane(i)+(lifted?0:v*slide*125)
+    let dy=lifted?raise*(pair?86:189):0
+    const bob=preference.matches||m?0:Math.sin(t*3+r+i)*1.7
+    oval(lane(i),y-8,35,5,'#06283754')
+    ctx.save()
+    if(lifted)ctx.globalAlpha=1-clamp((age-.6)/.17,0,1)
+    if(this.gift&&!stage)dress(this.gift.shape,this.gift.style,x,y-53+bob-dy,1.5)
+    else plush(row[i],x,y-(pair?39:53)+bob-dy,pair?1.06:1.5,lifted?raise*.12:0)
+    ctx.restore()
+    if(lifted)flash(x,y-88,(age-.47)*2.2,'#ffdf60')
+   }
+   grip(gx,gy,1-pinching+raise,wide,guide,r?'#ff7cb1':steel)
+   press(r?42:750,y,r?-1:1)
+   if(r){
+    area(695,y-102,91,116,21,'#273d54','#f8e6f8',2)
+    if(this.pilot)dress(this.pilot.shape,this.pilot.style,740,y-39,1.02)
+    else plush('B',740,y-39,1.02)
+    line([[752,y-122],[724,y-122],[736,y-135],[724,y-122],[736,y-109]],'#ffdb5d',7)
+    area(697,y-22,87,29,8,'#fee2f7')
+    write('PILOT',740,y-8,18,'#9d286d')
+   }else{
+    area(12,y-101,63,69,15,'#ffc433','#ffdc75',3)
+    line([[29,y-66],[60,y-66],[45,y-81],[60,y-66],[45,y-51]],'#172839',7)
+   }
+  }
+  for(let i=0;i<5;i++){
+   let x=lane(i),attention=b.upper[i]!=='.'&&i===4||b.lower[i]!=='.'&&i===0
+   badge(String(i+1),x,397,45,attention?'#ffd75f':'#13314a',attention?'#172133':'#fff',23)
+  }
+  if(!active()){
+   badge(roundState==='won'?(stage===0?(this.gift?'Pilot rescued!':'Bunny rescued!'):'Rescue complete'):'One more try',396,218,260,roundState==='won'?'#8ffff1':'#ff9d81','#122334',25)
+   if(roundState==='won')for(let j=0;j<3;j++)star(361+j*35,174,16)
+  }
+ }
+}
+
+start()
+let lastTime
+function loop(now){
+ const dt=lastTime===undefined||document.hidden?0:Math.min(.2,(now-lastTime)/1000)
+ lastTime=now
+ step(dt)
+ draw()
+ requestAnimationFrame(loop)
+}
+document.addEventListener('visibilitychange',()=>{lastTime=undefined})
+requestAnimationFrame(loop)
+</script></body></html>

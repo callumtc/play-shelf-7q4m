@@ -156,7 +156,7 @@ function movePanel(g){
    </div>`).join('')}</div>
    <div class="move-output" aria-live="polite" aria-atomic="true"></div>
   </div>
-  <div class="move-learn"><p>${esc(q.explain)}</p>${q.example?`<a class="small-link" href="${esc(q.example)}">${ic('play')}${g.id==='t39'?'Race this fleet':'Face this shared set'}</a>`:''}</div>
+  <div class="move-learn"><p>${esc(q.explain)}</p>${q.example?`<a class="small-link" href="${esc(q.example)}">${ic('play')}${g.id==='t39'?'Race this fleet':g.id==='c40'?'Try this pair':'Face this shared set'}</a>`:''}</div>
   <details><summary>How we checked ${ic('more')}</summary>
     <p>${esc(q.again)}</p><p><b>Still to test with players</b> ${esc(q.action)}</p>
   </details>
@@ -187,13 +187,14 @@ function listScreen(){
  const arr=rowsFor(),count=arr.length
  if(route==='playable'){
   page=navHeader('Play before you score','Arcade',priv?'Browser sketches include private tests. The full designs describe what could come next.':'Short browser tests of one choice. Try a test, mark whether you would play again, then share your verdicts.',blindButton()+(!priv&&Object.keys(feedback).length?'<button class="btn soft" data-results>'+ic('share')+'Share reactions</button>':''))
-  page+=routeBanner()+trialStrip()
+  page+=fieldLead('arcade')+trialStrip()+routeBanner()
   title='Pick a test'
  }else if(route==='saved'||route==='list'){
   const self=route==='saved'
   page=navHeader(self?'Saved on this device':'From a shared link',title,self?'Use the two arrows on any card to compare up to three designs.':'Your own shortlist is unchanged. Save the ones you like.',count?shareButton()+(self?'':'<button class="btn soft" data-save-group>'+ic('save')+'Save all</button>'):'')
   title=self?'Saved ideas':'Selected ideas'
  }else if(route==='home'){
+  page+=fieldLead('lead')
   title=priv?'Private workshop':'Studio picks'
   buttons=priv?'<a class="small-link" href="#methods">Sources '+ic('next')+'</a>':'<a class="small-link" href="#collection">All '+ideas.length+' designs '+ic('next')+'</a>'
  }else if(route==='collection'){
@@ -298,7 +299,7 @@ function criticism(g){
  <p class="tiny">Scores describe the proposed game. Tests, trailers and player counts for other games cannot establish retention or sales here.</p></div>`
 }
 function playPlan(g){
- return `${g.veto&&!blind?evidenceBox(g):''}<div class="overview">
+ return `${g.id==='c40'?'<div class="s40 s40links" style="margin:0 0 19px"><a href="#charts/lab" class="small-link">Try the four pilot moves '+ic('next')+'</a><a class="small-link" href="#try/c40/team-1-1-2-0">Play a double shift '+ic('game')+'</a></div>':''}${g.veto&&!blind?evidenceBox(g):''}<div class="overview">
  <div>${levels(g)||block('Why play again?',g.progress)}
  ${g.climb?block('The next run',g.progress):''}
  ${g.kind==='classic'?'':block('With a friend',g.social)}
@@ -634,6 +635,169 @@ function showChecks(place){
  document.querySelectorAll('.pairs-pick [data-group]').forEach(b=>b.onclick=()=>{pairKind=b.dataset.group;document.querySelectorAll('.pairs-pick [data-group]').forEach(s=>s.setAttribute('aria-pressed',String(s===b)));table()})
  table()
 }
+function fieldLead(which){
+ const game=index.get('c40')
+ if(!game||phrase||genre||onlyGrade||filter)return ''
+ const mini=which==='lead'
+ return `<section class="s40 s40lead ${mini?'mini':''}" data-field="${which}">
+  <a class="s40art" href="#try/c40" aria-label="Play Save the Plushies"><img src="${esc(mini?game.art:game.upgradeArt)}" alt="" width="460" height="259"><span>${ic('play')}</span></a>
+  <div class="s40leadcopy"><div class="s40meta"><span class="s40chip mint">${ic('game')} New test</span>${!blind?grade(game):''}<span class="s40tiny">5 shifts · Solo or pass a puzzle</span></div>
+   <h2><a href="#idea/c40">Save the Plushies!</a></h2>
+   <p>Pull a bunny off the belt. It takes the second claw. Send a friend a toy and see if they send a harder rescue back.</p></div>
+  <div class="s40leadlinks"><a href="#try/c40" class="btn lime">${ic('play')}Play now</a><a href="#charts/lab" class="small-link">${blind?'See the controls':'Why this one?'} ${ic('next')}</a></div>
+ </section>`
+}
+function fieldChart(){
+ if(!DATA.screen)return ''
+ return `<a class="s40 s40chart" data-field="chart" href="#charts/lab"><span class="s40chip mint">${ic('spark')} From the chart</span><strong>60 thumbnails, four playable tests${blind?'':' and one finalist'}</strong><span>See the decisions ${ic('next')}</span></a>`
+}
+const cuePlan={
+ 'Fright or suspicion':['eye','Can you spot danger in time?','A familiar room only needs one thing out of place. We tried a warning at the classroom door. It became a reaction drill.'],
+ 'A job or vehicle to operate':['game','Can that load get through?','A truck makes the job obvious. Packing and spilling cargo are already well covered. Route choice would have to carry the whole game.'],
+ 'Taste, fit or a visible fix':['spark','What changes after one touch?','A player can see what needs to fit. The toy-shop sketch had a satisfying pop, but the shop itself did too little.'],
+ 'Mechanical power or a growing collection':['loop','Can you see what the upgrade does?','Make the first thing the player rescues operate the next machine. If the extra arm only multiplies points, there is little reason to change the next move.'],
+ 'A public mistake or challenge':['share','What will a friend try next?','Return a playable puzzle with a different claw pairing. Track whether a friend plays and replies after their first win.'],
+ 'Impact or loss of control':['play','What could go wrong on camera?','A press at the end of the belt gives failure a visible cause. It should be possible to predict the loss and avoid it.'],
+ 'Combat, adventure or conquest':['star','Which part of the fantasy transfers?','Bigger forces read quickly. An established world, story or character can also be doing the selling. A new team should test the action with its own art.']
+}
+const littleRoles=[['Bunny','Copies the aim','Two on top'],['Bear','Mirrors the lane','Two on top'],['Chick','Copies the aim','Two below'],['Cat','Mirrors the lane','Two below']]
+function pilotPanel(){
+ return `<section class="s40room">
+  <div class="s40steps">
+   <span class="overline">Try the upgrade</span>
+   <h2>One tap. Two claws.</h2>
+   <p>Pick a pilot, then a starting slot. The lit boxes show exactly which toys a single scoop will rescue.</p>
+   <div role="group" aria-label="Choose a pilot" class="s40pilot">${littleRoles.map(([n,r,b],i)=>`<button type="button" data-toy="${i}" aria-pressed="${!i}"><b>${n}</b><span>${r} · ${b.toLowerCase()}</span></button>`).join('')}</div>
+   <a class="small-link" href="#try/c40/team-1-1-2-0">${ic('game')} Try the six-toy challenge ${ic('next')}</a>
+  </div>
+  <div class="s40viewer">
+   <div id="littleBelt"></div>
+   <div class="s40aim" role="group" aria-label="Aim the claw">${[1,2,3,4].map((v,i)=>`<button type="button" aria-pressed="${!i}" data-grab="${i}">${v}</button>`).join('')}</div>
+   <p class="s40livelabel" id="aimResult" aria-live="polite"></p>
+  </div></section>`
+}
+function pilotDiagram(root){
+ let pilot=0,x=0
+ function paint(){
+  const twin=pilot>=2,mirror=pilot%2===1
+  const upper=twin?[x]:[x,x+1],lower=(twin?[x,x+1]:[x]).map(n=>mirror?4-n:n)
+  $('littleBelt').innerHTML=[upper,lower].map((a,n)=>`<div class="s40lane"><div><span>${n?'Lower belt':'Top belt'}</span><b>${n?'← Left':'Right →'}</b></div><div class="s40slots">
+   ${Array.from({length:5},(_,i)=>`<span class="${a.includes(i)?'armed':''}" data-mark="${n?'b':'a'}${i+1}">${i+1}</span>`).join('')}</div></div>`).join('')+'<div class="s40label">Aim at a top slot</div>'
+  const count=arr=>arr.map(i=>i+1).join(' and ')
+  $('aimResult').textContent=littleRoles[pilot][0]+' lifts '+count(upper)+' above and '+count(lower)+' below.'
+ }
+ root.querySelectorAll('[data-toy],[data-grab]').forEach(b=>b.onclick=()=>{
+  const role=b.hasAttribute('data-toy')
+  if(role)pilot=+b.dataset.toy
+  else x=+b.dataset.grab
+  b.parentElement.querySelectorAll('button').forEach(el=>el.setAttribute('aria-pressed',String(el===b)))
+  paint()
+ })
+ paint()
+}
+function screenPanel(){
+ let d=DATA.screen,cols=['#d9b6ff','#8cceff','#f9bf6e','#77e0c2','#ff9483','#e8eb78','#efb0df']
+ return `<section class="s40block" id="screenStudy">
+  <div class="s40heading"><div><div class="overline">Reading the Top Trending grid</div><h2>What does the picture promise?</h2></div>${official('https://www.roblox.com/charts/top-trending','Roblox chart')}</div>
+  <p>We gave each of 60 thumbnails one likely reason to click. Choose a row to see the design question it raised. These are editorial readings of one grid.</p>
+  <div class="s40reading">
+   <div class="s40cue">${d.groups.map(({label,count},i)=>`<button type="button" data-cue="${i}" style="--cue:${cols[i]};--fill:${100*count/13}%" aria-pressed="${i===0}"><span>${esc(label)}</span><b>${count}</b><i></i></button>`).join('')}</div>
+   <article class="s40slice" id="cueReading" aria-live="polite"></article>
+  </div>
+  <p class="s40fn">At 16:50 UTC on 28 Dec 2026, ${d.readings} of 60 titles also appeared by name in a global read of 99 unsponsored results. The original time and filters are unknown. The other 25 may reflect timing or personalisation. No growth rate follows from the image.</p>
+ </section>`
+}
+function attachScreen(root){
+ const bts=[...root.querySelectorAll('[data-cue]')]
+ function paint(i){
+  let slot=DATA.screen.groups[i],m=cuePlan[slot.label],v=bts[i]
+  bts.forEach(a=>a.setAttribute('aria-pressed',String(a===v)))
+  const box=$('cueReading')
+  box.style.setProperty('--cue',v.style.getPropertyValue('--cue'))
+  box.innerHTML=`<span class="s40cueicon">${ic(symbols[m[0]]?m[0]:'spark')}</span><div class="s40tiny">${slot.count} of 60 · ${esc(slot.label)}</div><h3>${esc(m[1])}</h3><p>${esc(m[2])}</p><div class="s40meta">${slot.samples.map(v=>`<span class="s40chip">${esc(v)}</span>`).join('')}</div>`
+ }
+ bts.forEach((a,i)=>a.onclick=()=>paint(i))
+ paint(0)
+}
+function privateJury(){
+ const checks=DATA.screen.jury
+ if(!priv||!checks)return ''
+ return `<section id="jury" class="s40block">
+  <div class="s40heading"><div><span class="overline">Private workshop</span><h2>All 25 initial pitches</h2></div></div>
+  <p>Each scout ranked five other ideas. First place earns four points, last place earns zero. Votes measure preference. The initial grade uses the median marks on each criterion and can differ from a review of the finished test.</p>
+  <div class="s40filters"><span class="s40meta">${[['all','All 25'],['kept','Tested 4'],['cut','Set aside 21']].map(([v,n])=>`<button type="button" data-jury-filter="${v}" aria-pressed="${v==='all'}">${n}</button>`).join('')}</span>
+  <label>Order <select id="jurySort"><option value="points">Preference</option><option value="score">Initial score</option><option value="spend">Paid value</option><option value="first">First votes</option></select></label></div>
+  <div id="juryBody"></div>
+ </section>`
+}
+function bindJury(){
+ if(!priv||!$('juryBody'))return
+ const data=DATA.screen.jury
+ let filter='all'
+ function paint(){
+  const sort=$('jurySort').value
+  $('juryBody').innerHTML=[...data].sort((a,b)=>b[sort]-a[sort]||b.points-a.points||a.n.localeCompare(b.n)).map(q=>`<details data-verdict="${q.n}"${(filter==='kept'&&!q.id||filter==='cut'&&q.id)?' hidden':''}>
+  <summary><span class="s40tiny">${q.n}</span><strong>${esc(q.title)}</strong>${!blind?grade(q):''}<span class="s40tiny">${!blind?q.points+' / 20 · '+q.first+' first':''}</span>${ic('next')}</summary>
+  <div class="s40file"><div class="s40meta"><span class="s40chip ${q.id?'mint':''}">${q.id?'Test built':'Set aside'}</span><span class="s40tiny">${esc(q.ref)}</span></div>
+  <h3>${esc(q.pitch)}</h3>
+  ${q.id?`<div class="group"><a class="btn lime" href="#try/${q.id}">${ic('play')}Play revision</a><a href="#idea/${q.id}" class="btn soft">Current decision ${!blind?grade(index.get(q.id)):''}</a></div>`:''}
+  <div class="s40split"><div><h4>What changes</h4><p>${esc(q.upgrade)}</p><h4>Offer</h4><p>${esc(q.offer)}</p></div><div><h4>Closest competition</h4><p>${esc(q.closest)}</p><h4>Stop if</h4><p>${esc(q.kill)}</p></div></div>
+  ${!blind?`<div class="s40meta"><b>Five outside reads</b><small>${q.fund} backed a test · Paid value ${q.spend}/4</small></div>
+  <ul>${q.reviews.map(x=>`<li data-review><span>#${x.rank}</span>${esc(x.risk)}</li>`).join('')}</ul>`:''}
+  <div class="s40refs">${q.source.map(s=>official(s.url,s.title)).join('')}</div></div></details>`).join('')
+ }
+ document.querySelectorAll('[data-jury-filter]').forEach(b=>b.onclick=()=>{
+  filter=b.dataset.juryFilter
+  document.querySelectorAll('[data-jury-filter]').forEach(v=>v.setAttribute('aria-pressed',String(v===b)));paint()
+ })
+ $('jurySort').onchange=paint;paint()
+}
+function researchLab(){
+ const s=DATA.screen,g=index.get('c40')
+ if(!s||!g)return showCharts()
+ const links=`<div class="group"><a href="#try/c40" class="btn lime">${ic('play')}Play a rescue</a><a class="btn soft" href="#idea/c40${blind?'':'/critics'}">${ic('info')}${blind?'View idea':'Read the critics'}</a></div>`
+ const trend=data=>data.map(([n,v])=>`<div><span>${esc(n)}</span><strong>${esc(v)}</strong></div>`).join('')
+ const back=priv?'<button class="small-link" data-tojury>See all pitches '+ic('next')+'</button>':''
+ $('page').innerHTML=`<div class="s40 s40lab" id="fieldStudy">
+  <div class="s40path"><a href="#charts" class="small-link">${ic('left')}Trends</a><span> / </span><span>Studio review · 28 Dec 2026</span>${back}</div>
+  <section class="s40hero">
+   <div class="s40panel"><div class="s40meta"><span class="s40chip mint">${ic('game')} Field test 40</span>${grade(g)}${blind?'':'<span class="s40tiny">Hold for player feedback</span>'}</div>
+    <h1>Would you send<br>a toy back?</h1>
+    <p>Rescue a toy and it takes over a claw. Send one to a friend and they can return a six-toy rescue that needs both of your pilots.</p>${links}</div>
+   <img alt="A pink toy rabbit operates its own crane while the larger scoop lifts two bears." width="790" height="444" src="${esc(g.upgradeArt)}">
+  </section>
+  <div class="s40signals">${trend([['Thumbnail reads','60'],['Pitches','25'],['Peer rankings','125'],['Playable tests','4'],['Finalist','1']])}</div>
+  ${pilotPanel()}
+  ${!blind?`<section class="s40split">
+   <article class="s40block"><div class="overline">Where it fell short</div><h2>One rescue is easy to sell.</h2>
+   <p>The original hook took ${s.votes} of 5 first votes. A two-grab puzzle has to earn more than a first click. One funding reviewer would test in Roblox. The other wants to see real friends reply first.</p>
+   <div class="s40scales">${[[g.before.score,'One pilot action'],[g.score,'Four specialist pilots'],[87,'S threshold']].map(([v,n])=>`<div><span>${n}</span><b>${v}</b><i style="--fill:${v}%"></i></div>`).join('')}</div>
+   <p class="s40fn">The two versions had different AI reviewers. The score change cannot tell us whether the redesign helped. Neither version has player or sales data.</p>
+   <a class="small-link" href="#idea/c40/build">Compare the moves ${ic('next')}</a></article>
+   <article class="s40block"><div class="overline">What we would pay to test</div><h2>Does a free pair do enough?</h2>
+    <p>Everyone can earn every pilot and return a suggested pairing. A proposed <b>149 Robux</b> pass lets the sender choose the partner and match their costumes. Every preview is free.</p>
+    <div class="s40offers"><a href="https://apis.roblox.com/game-passes/v1/game-passes/2034260328/product-info" target="_blank" rel="noopener">Twin Claw <b>849 Robux ${ic('ext')}</b></a><a href="https://apis.roblox.com/game-passes/v1/game-passes/1582148573/product-info" target="_blank" rel="noopener">Prize Creator <b>299 Robux ${ic('ext')}</b></a></div>
+    <p class="s40fn">Other games already offer another claw and customisation parts. The 28 Dec listings tell us what is for sale. They reveal no sales volume.</p>
+    <a class="small-link" href="#idea/c40/market">See the competitors ${ic('next')}</a>
+   </article></section>`:''}
+  ${screenPanel()}
+  <section class="s40block">
+   <div class="overline">Selection process</div><h2>Why only one made the public shelf</h2>
+   <p>All 25 scouts initially wanted to test their own idea. Each then ranked five others. Four tests covered rescue, timing, delivery and horror. The shortlist includes a low-ranked horror control. Only the toy rescue earned a second version.</p>
+   ${!blind?`<p>Initial screens gave ${s.graded.B} B grades, ${s.graded.C} C grades and ${s.graded.D} D grades. The release review uses two practical and commercial panels and keeps the lower score. No S grade was awarded.</p>`:''}
+   <p>This pass ran ${s.q} searches and returned ${fmt(s.found)} distinct experiences, including ${fmt(s.new)} new to this research. We checked ${s.stores} pass catalogues with ${fmt(s.passes)} priced listings. Results can miss games.</p>
+   <div class="s40links"><a href="#methods" class="small-link">Scoring method ${ic('next')}</a>${!priv?'<a href="#idea/claws" class="small-link">Compare Win More Claws! '+ic('next')+'</a>':''}<a href="#charts/checks" class="small-link">The separate 83-game study ${ic('next')}</a></div>
+  </section>
+  ${!blind?`<section class="s40test"><div><div class="overline">Next decision · 6 friend pairs</div><h2>Wait for the return trip.</h2><p>The browser records your collection locally. Nobody is being tracked across links. Observe willing pairs directly.</p></div>
+  <div><b>8 / 12</b><span>Clear a new two-grab belt unaided.</span></div><div><b>3 / 6</b><span>Send, clear and reply without a prompt.</span></div><div><b>Then</b><span>Watch the third exchange after both own every ability.</span></div></section>`:''}
+  ${privateJury()}
+ </div>`
+ const root=$('fieldStudy')
+ pilotDiagram(root);attachScreen(root);bindJury()
+ let jump=root.querySelector('[data-tojury]')
+ if(jump)jump.onclick=()=>$('jury').scrollIntoView({block:'start'})
+}
+
 function routeBanner(){
  if(!index.has('t39')||phrase||genre||filter||onlyGrade)return ''
  const taxi=index.get('t39')
@@ -666,7 +830,7 @@ function chartRows(){
 function showCharts(){
  const s=DATA.stats, feed=window.shelfLive?.current
  $('page').innerHTML=navHeader('Market research · 28 Dec 2026','Trends','Morning and midday player counts on 28 December, compared with the same time slots two days earlier. Open a game to check both readings.',(histories.length?'<a class="btn lime" href="#charts/weeks">'+ic('chart')+' Two weeks of play</a>':'')+official(chartURL+'up-and-coming','Roblox charts','btn soft')+official(srcURL,'RoCharts','btn soft'))+
- `<div id="trends"><div class="trendHero">${['137507173301352','84695591591923','94630599769845'].map(pairedSpot).join('')}</div>
+ `${fieldChart()}<div id="trends"><div class="trendHero">${['137507173301352','84695591591923','94630599769845'].map(pairedSpot).join('')}</div>
  <div class="pace-call"><p><b>${DATA.checks.counts.Both} of ${DATA.checks.eligible}</b> games grew faster than the group median twice. A fast weekend can flag a formula to investigate. It cannot tell us whether people return.</p>
  <a href="#charts/checks" class="btn lime">${ic('chart')} Compare both checks ${ic('next')}</a></div>
  <div class="line"><h2>Chart explorer</h2><span class="counter">${feed?feed.charts.length:DATA.charts.length} games · ${feed?feed.charts.filter(t=>t.was!==null).length:s.bridge} matched</span></div>
@@ -719,9 +883,9 @@ function methods(){
  let m=DATA.stats,cols=[['S+',95],['S',87],['A',77],['B',65],['C',50],['D',35],['F',0]]
  const rubric=[['First click',20],['Ambition',15],['Visible progress',25],['Social appeal',15],['Paid value',25]]
  $('page').innerHTML=navHeader('28 Dec 2026 · Study notes','How we choose a game','An illustrated design is a hypothesis. A working browser test is a reason to try it with people. Neither tells us that players will come back or buy anything.')+
- `<div class="statgrid">${[[m.fresh,'New pitches'],[m.revised,'Reworks'],[m.found,'Roblox matches'],[m.shops,'Pass catalogues'],[m.products,'Listed passes']].map(([n,t])=>`<div class="unit"><strong class="statnum">${fmt(n)}</strong><p>${t}</p></div>`).join('')}</div>
+ `${fieldChart()}<div class="statgrid">${[[m.fresh,'New pitches'],[m.revised,'Reworks'],[m.found,'Roblox matches'],[m.shops,'Pass catalogues'],[m.products,'Listed passes']].map(([n,t])=>`<div class="unit"><strong class="statnum">${fmt(n)}</strong><p>${t}</p></div>`).join('')}</div>
  <section class="duo notearea">
- <div><h2>All ${m.count} decisions</h2><p>Each new pitch and each revision is counted once, even if it stayed private. The four earlier versions were rescored as controls.</p>
+ <div><h2>All ${m.count} decisions</h2><p>Each new pitch and each revision is counted once, even if it stayed private. Four earlier controls were rescored. The toy rescue had a separate follow-up review after the controls changed.</p>
  ${cols.map(([letter,min])=>`<div class="dist"><b>${letter}</b><small>${min}+</small><div class="track"><i style="width:${(m.grades[letter]||0)*100/m.count}%"></i></div><strong>${m.grades[letter]||0}</strong></div>`).join('')}
  </div><div><h2>Commercial criteria</h2>
  ${rubric.map(([name,n])=>`<div class="axis"><span>${name}</span><span class="track"><i style="width:${n*4}%"></i></span><strong>${n}%</strong></div>`).join('')}
@@ -741,7 +905,7 @@ function methods(){
 }
 function reworks(){
  let variants=ideas.filter(q=>q.before)
- $('page').innerHTML=navHeader('Same idea, different choice','Reworks','A new version has to earn its place. The two panels scored the previous and revised pitches in shuffled order. Scores refer to proposals, not player results.')+
+ $('page').innerHTML=navHeader('Same idea, different choice','Reworks','A new version has to earn its place. The original comparisons used shuffled pitches. Save the Plushies! used different panels before and after the change. Scores refer to proposals, not player results.')+
  variants.map(g=>{
   const before=g.before,delta=g.score-before.score
   return `<article class="revision" data-revision="${g.id}"><div class="line"><h2>${esc(g.title)}</h2>${blind?'':`<span class="flag ${delta>0?'up':'down'}">${delta>0?'+':''}${delta} points</span>`}</div>
@@ -750,7 +914,7 @@ function reworks(){
   <details class="peer"><summary>Proposed purchase ${ic('more')}</summary><p>${esc(v.offer)}</p></details></div>`).join('')}</div>
   ${block('What changed',g.change,'tint')}
   ${g.id==='r162'?'<p class="copy">A one-point change is effectively a tie. The stronger test is whether players choose to switch on a fresh lawn once the tutorial is gone.</p>':''}
-  <div class="group">${g.control?'<button class="btn soft" data-control="'+g.id+'">'+ic('play')+'Auto crew</button>':''}${g.demo?'<button class="btn lime" data-play="'+g.id+'">'+ic('play')+'Switch seats</button>':''}<a class="btn soft" href="#idea/${g.id}">Full review ${ic('next')}</a></div></article>`
+  <div class="group">${g.control?'<button class="btn soft" data-control="'+g.id+'">'+ic('play')+'Auto crew</button>':''}${g.demo?'<button class="btn lime" data-play="'+g.id+'">'+ic('play')+(g.id==='c40'?'Play rescue':'Switch seats')+'</button>':''}<a class="btn soft" href="#idea/${g.id}">Full review ${ic('next')}</a></div></article>`
  }).join('')+
  (!priv?`<h2>Other decisions</h2><div class="decisionlist">
  ${[['claws','Win More Claws!','73 → 73','The control change tied. Keep the simpler version.'],['power','Pull Cars From Mud!','49 → 64','Improved, but below the prototype threshold. Keep the original tug test for comparison.'],['race3','Race for Parts!','64 → 60','The revised purchase did not strengthen the race. Keep the earlier driving test.']].map(([k,n,gradeText,t])=>`<a class="decision" href="Play/${k}.html"><div><b>${n}</b><p>${t}</p></div>${blind?'':'<strong>'+gradeText+'</strong>'}${ic('next')}</a>`).join('')}</div>`:'')
@@ -854,6 +1018,8 @@ function showTrial(g,control=false,extras=false,code=''){
  if(!g?.demo)return
  let src=extras?g.demo+'#extras':control&&g.control?g.control:g.demo
  if(g.id==='b081'&&/^[LRAB]{3}$/.test(code)&&new Set(code).size===3)src=g.demo+'#set-'+code
+ if(['c40','p40','h40','t40'].includes(g.id)&&/^job-[1-9]\d{0,2}-[01]$/.test(code))src=g.demo+'#'+code
+ if(g.id==='c40'&&/^(?:(?:team|parcel)-[1-9]\d{0,2}-[0-3]-[0-3](?:-[0-3])?|crew-[0-3]-[1-9]\d{0,2})$/.test(code))src=g.demo+'#'+code
  if(g.id==='t39'&&/^N?R?[0-3]{4}$/.test(code))src=g.demo+'#fleet-'+code
  const pilot=g.id==='t39'&&/^[ABC][12]$/.test(code)
  if(pilot)src=g.demo+'#pilot-'+code
@@ -908,7 +1074,7 @@ function refresh(){
  const board=['home','playable','saved','find','collection','list'].includes(route)
  $('library').hidden=!board
  if(board)listScreen()
- else if(route==='charts'){const [,mode,id]=routeStamp.split('/');if(mode==='weeks'&&histories.length)showWeeks(id);else if(mode==='checks')showChecks(id);else showCharts()}
+ else if(route==='charts'){const [,mode,id]=routeStamp.split('/');if(mode==='weeks'&&histories.length)showWeeks(id);else if(mode==='checks')showChecks(id);else if(mode==='lab')researchLab();else showCharts()}
  else if(route==='vs')comparison()
  else if(route==='revisions')reworks()
  else if(route==='methods')methods()
@@ -930,7 +1096,7 @@ function resolve(){
   if(!g||key==='try'&&!g.demo){history.replaceState(null,'','#home');resolve();notify('This game is missing from this edition.');return}
   if(!routeStamp){route='home';refresh();routeStamp='#home'}
   if(!sheet.open){modalOrigin=document.activeElement;returnPage=routeStamp}
-  if(key==='try')showTrial(g,variant==='auto'&&!!g.control,variant==='extras'&&!!g.preview,hash.match(/^#try\/b081\/set-([LRAB]{3})$/)?.[1]||hash.match(/^#try\/t39\/fleet-(N?R?[0-3]{4})$/)?.[1]||hash.match(/^#try\/t39\/pilot-([ABC][12])$/)?.[1])
+  if(key==='try')showTrial(g,variant==='auto'&&!!g.control,variant==='extras'&&!!g.preview,hash.match(/^#try\/b081\/set-([LRAB]{3})$/)?.[1]||hash.match(/^#try\/t39\/fleet-(N?R?[0-3]{4})$/)?.[1]||hash.match(/^#try\/t39\/pilot-([ABC][12])$/)?.[1]||(['c40','p40','h40','t40'].includes(g.id)?variant:''))
   else{activeTrial=null;detail(g,['market','business','critics','build'].includes(variant)?variant:'game')}
   document.title=g.title+' · Play Shelf';return
  }
