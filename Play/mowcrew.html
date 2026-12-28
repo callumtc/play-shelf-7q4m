@@ -1,0 +1,301 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#102d26"><link rel="icon" href="data:,">
+<title>Mow With Your Clones! · Play Shelf</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0e2a24;color:#fff9e2;font:650 15px/1.32 system-ui,sans-serif}
+main{max-width:675px;padding:12px 15px 24px;margin:auto}nav,.bar,.commands,.navrow,.hud{display:flex;align-items:center;gap:8px;justify-content:space-between}
+h1{font-weight:960;letter-spacing:-.047em;font-size:clamp(22px,6vw,37px);line-height:1.08;margin:3px 0 12px}
+h1 em{color:#d9fc64;font-style:normal}a{color:inherit;text-underline-offset:3px}button{font:inherit;font-weight:830;min-height:42px;cursor:pointer;padding:9px 12px;color:#fff9e2;border:1px solid #598774;border-radius:14px;background:#204d43;touch-action:manipulation}
+button:active{transform:translateY(2px)}button:disabled{opacity:.62;cursor:default}button:focus-visible,a:focus-visible{outline:3px solid white;outline-offset:3px}
+nav{font-size:14px}#reset{border:0;padding-right:0;background:none}
+[hidden]{display:none!important}.hud{font-size:14px;margin:6px 0 9px}.hud>*{border-radius:18px;padding:7px 13px;background:#1c483c}
+#bank{background:#ffd664;color:#35260e}.mat{position:relative;border:2px solid #7ea796;background:#2d693f;border-radius:21px;overflow:hidden}
+canvas{display:block;width:100%;touch-action:none;cursor:crosshair;aspect-ratio:21/19}
+meter{display:block;width:100%;height:10px;margin:9px 0 7px;accent-color:#b7f347}meter::-webkit-meter-bar{background:#395e49;border:none}meter::-webkit-meter-optimum-value{background:#c9f856}
+#hint{font-size:clamp(15px,2.5vw,18px);font-weight:805;min-height:46px;margin:7px 0}
+.commands{align-items:stretch}.commands button{flex:1;font-size:clamp(14px,2.5vw,17px)}
+.hot,button[aria-pressed=true]{background:#ddff76;color:#153a24;border-color:#d3ef62}
+.bar{border-top:1px solid #336052;padding-top:11px;margin-top:15px}.bar span{font-size:13px;max-width:65%}
+.note{font-weight:530;color:#b1d3c0;font-size:13px}p.note{margin:10px 0}.navrow{justify-content:flex-start;flex-wrap:wrap}
+.navrow button{border-radius:25px;font-size:14px}.navrow span{font-size:13px;padding:0 3px}
+@media (max-height:700px) and (min-width:600px){main{max-width:500px}}
+@media (min-width:600px){main{width:min(78vh,680px)}}
+@media (max-width:500px){main{padding:2px 11px 14px}nav{font-size:13px}.hud{font-size:12px;gap:4px}.hud>*{padding:6px 9px}.bar{margin-top:9px}.navrow button{padding:6px 10px;font-size:13px}#hint{min-height:40px}.commands button{padding:6px 8px}h1{margin-top:3px}.mat{border-radius:13px}}
+@media (max-width:344px){.hud>*{font-size:11px;padding:6px 8px}nav button{min-height:35px}h1{margin-bottom:9px}.navrow{gap:5px}}
+</style>
+<meta name="robots" content="noindex,nofollow"></head>
+<body>
+<main>
+<nav><a href="studio.html#mowcrew">← Play Shelf</a><button id="reset">↻ Restart</button></nav>
+<h1>Mow With <em>Your Clones!</em></h1>
+<div class="hud"><span id="name"></span><span id="units"></span><span id="bank"></span></div>
+<div class="mat"><canvas width="1008" height="912" id="lawn" aria-label="Two lawns and a gate. Tap a destination on the grass, drag to steer or use the arrow keys."></canvas></div>
+<meter id="progress" min="0" max="168" value="0" aria-label="Patches cut"></meter>
+<p id="hint" role="status"></p>
+<div class="commands">
+<button class="hot" id="upgrade" hidden>Buy ride-on · 20 coins</button>
+<button class="hot" id="fold" hidden></button>
+<button id="trial" aria-pressed="false" hidden></button>
+<button class="hot" id="next" hidden></button>
+<button id="compare" hidden></button>
+</div>
+<p class="note" id="controls">Tap anywhere on the lawn or drag to steer. Arrow keys work too.</p>
+<div class="navrow" aria-label="Restart with the same cutting width"><span>Play as</span><button id="crew">Clones</button><button id="deck">One mower</button></div>
+<div class="bar"><span class="note">Same field, speed and cutting width. Switching versions restarts the test.</span><a href="studio.html#mowcrew">See reviews</a></div>
+<p class="note">Free browser test · No purchases, tracking or saved progress.</p>
+</main>
+<script>
+'use strict';
+const q=id=>document.getElementById(id),root=document.querySelector('main'),board=q('lawn'),c=board.getContext('2d'),reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const W=19,H=17,M=48,goal=168,ink='#0e372d',tint=['#e54839','#ffbb20','#e8661c','#24a5dd','#c348a9'],trim=['#ff9481','#ffec83','#ffa558','#78e9ff','#fa9ddd'];
+let state,aim=null,touch=null,particles=[],last=0,beat=0,t=0,staticField=document.createElement('canvas'),sheet=document.createElement('canvas');
+for(let layer of [staticField,sheet]){layer.width=board.width;layer.height=board.height}
+const cell=(x,y)=>y*W+x,clamp=(v,l,h)=>Math.max(l,Math.min(h,v)),coord=v=>(v+1.5)*M;
+function start(mode,site=1){
+ const plus=site===2;
+ state={mode,site,x:3,y:14,dir:0,cut:0,coins:0,phase:'mow',shape:'row',rigs:plus?4:1,trial:false,passed:false,bump:'',seen:new Set(),trail:[],frames:[],flash:0,stamp:0};
+ aim=touch=null;particles=[];beat=0;drawPark();sync();
+}
+function lanes(){return state.rigs+(state.trial?1:0)}
+function machines(){
+ let a=state,n=lanes(),spots=[],x0=clamp(a.x-Math.floor((n-1)/2),0,W-n);
+ if(a.shape==='file'){
+  spots.push({x:a.x,y:a.y});for(let j=1;j<n;j++)spots.push(a.trail[j-1]||spots[spots.length-1]);
+ }else{
+  spots.push({x:a.x,y:a.y});
+  for(let j=0;j<n;j++)if(x0+j!==a.x)spots.push({x:x0+j,y:a.y})
+ }
+ return spots
+}
+function command(){
+ let a=state,clones=a.mode==='crew',gate=a.y>8;
+ if(a.phase==='won')return (a.site===1?'Tiger':'Frog')+' stadium cleared! Try the other version on the same pitch.';
+ if(a.phase==='buy')return clones?'Upgrade now. Your double takes the old mower.':'Upgrade now. Your cutting deck doubles in width.';
+ if(a.bump)return a.bump;
+ if(a.rigs===1)return 'Cut five patches to earn your first ride-on. '+a.cut+'/5';
+ if(a.rigs===2)return 'Tap the orange tractor to put your old mower to work.';
+ if(gate)return a.shape==='row'?'Tuck into single file to cross the centre gate.':'Tap above the gate. Slip through in single file.';
+ if(a.y===8)return 'Keep going through the gate to the blue machine.';
+ if(a.rigs===3)return 'Collect the blue harvester near the top of the pitch.';
+ if(a.shape==='file')return 'Spread out again on the far lawn for a much wider cut.';
+ return 'Cut '+Math.max(0,goal-a.cut)+' more patches to power the giant mower.'
+}
+function sync(){
+ let a=state,win=a.phase==='won',clones=a.mode==='crew',n=lanes();
+ Object.assign(root.dataset,{swept:a.cut,mode:a.mode,site:a.site,x:a.x,y:a.y,rigs:a.rigs,width:n,coins:a.coins,cut:a.cut,phase:a.phase,shape:a.shape});
+ q('name').textContent=(a.site===1?'Tiger':'Frog')+' · '+Math.min(goal,a.cut)+'/'+goal;
+ q('bank').textContent=a.coins+' coins';q('units').textContent=clones?(n-1)+' clone'+(n===2?'':'s'):n+' wide';
+ q('progress').value=Math.min(goal,a.cut);let txt=command();if(txt!==q('hint').textContent)q('hint').textContent=txt;
+ q('upgrade').hidden=a.phase!=='buy';q('fold').hidden=a.rigs<2||win;q('trial').hidden=a.rigs<4||win;
+ q('fold').textContent=a.shape==='file'?(clones?'Spread out':'Unfold deck'):(clones?'Single file':'Fold deck');
+ q('trial').textContent=a.trial?'Extra on · Remove':(clones?'Try +1 clone free':'Try +1 blade free');q('trial').setAttribute('aria-pressed',String(a.trial));
+ q('next').hidden=q('compare').hidden=!win;q('next').textContent=a.site===1?'Next pitch →':'Play again';q('compare').textContent=clones?'Try one mower':'Try clones';
+ for(let v of ['crew','deck'])q(v).setAttribute('aria-pressed',String(v===a.mode));
+ q('controls').textContent=win?'The next pitch keeps all four free machines. The other version starts from the first patch.':a.rigs>=4?'The stadium mower finishes the job at 168 patches. Try the extra seat free.':'Tap anywhere on the lawn or drag to steer. Arrow keys work too.';
+}
+function burst(x,y,col,num){
+ if(reduce)return;
+ for(let j=0;j<num;j++)particles.push({x:coord(x),y:coord(y),u:(Math.random()-.5)*210,v:-64-Math.random()*130,col:j%2?col:'#def953',life:.28+Math.random()*.22})
+}
+function earn(){
+ let a=state;
+ for(let p of machines()){
+  let id=cell(p.x,p.y);if(a.seen.has(id)||p.y===8)continue;
+  a.seen.add(id);a.cut++;if(a.rigs===1)a.coins+=4;else if(a.cut%5===0)a.coins++;
+  let ctx=sheet.getContext('2d');ctx.clearRect((p.x+1)*M,(p.y+1)*M,M,M);burst(p.x,p.y,'#7ed846',4);
+ }
+ if(a.rigs===1&&a.coins===20){a.phase='buy';aim=null;burst(a.x,a.y,'#ffcf40',24)}
+ if((a.rigs===2&&a.x===14&&a.y===14)||(a.rigs===3&&a.x===9&&a.y===3)){
+  a.rigs++;a.flash=t;burst(a.x,a.y,'#fffbb0',38)
+ }
+ if(a.rigs>=4&&a.passed&&a.cut>=goal){a.phase='won';a.since=t;burst(a.x,a.y,'#ffc236',52);aim=null}
+}
+function step(dx,dy){
+ let a=state;if(a.phase!=='mow')return false;
+ let x=clamp(a.x+dx,0,W-1),y=clamp(a.y+dy,0,H-1);
+ if(x===a.x&&y===a.y)return false;
+ a.bump='';
+ if(y===8&&(x!==9||a.shape==='row'||a.rigs<3)){
+  a.bump=a.rigs<3?'Collect the two upgrades on this lawn first.':a.shape==='row'?'Fold into single file to fit between the posts.':'Aim for the opening in the middle of the fence.';sync();return false
+ }
+ a.trail.unshift({x:a.x,y:a.y});a.trail.length=Math.min(a.trail.length,6);a.x=x;a.y=y;
+ if(y<8)a.passed=true;a.dir=dx===1?0:dx===-1?2:dy===1?1:3;
+ a.stamp=t;earn();sync();return true;
+}
+function advance(){
+ let a=state;if(!aim||a.phase!=='mow')return;
+ let gx=aim.x,gy=aim.y;
+ if(a.y!==8&&(a.y-8)*(gy-8)<=0){gx=9;if(a.x!==9)gy=a.y}
+ if(a.y===8){gx=9;if(gy===8){aim=null;return}}
+ let xd=gx-a.x,yd=gy-a.y;if(!xd&&!yd){aim=null;return}
+ let okay=Math.abs(xd)>Math.abs(yd)?step(Math.sign(xd),0):step(0,Math.sign(yd));if(!okay)aim=null;
+}
+function switchRow(){
+ let a=state;if(a.phase!=='mow'||a.rigs<2)return;
+ if(a.y===8){a.bump='Drive clear of the posts before unfolding.';sync();return}
+ a.shape=a.shape==='file'?'row':'file';a.bump='';a.flash=t;aim=null;sync()
+}
+q('fold').onclick=switchRow;
+q('trial').onclick=()=>{if(state.rigs===4){state.trial=!state.trial;state.flash=t;state.bump='';sync()}};
+q('upgrade').onclick=()=>{if(state.phase==='buy'){Object.assign(state,{rigs:2,coins:0,phase:'mow',flash:t});sync()}};
+q('reset').onclick=()=>start(state.mode);q('crew').onclick=()=>start('crew');q('deck').onclick=()=>start('deck');
+q('next').onclick=()=>start(state.mode,state.site===1?2:1);q('compare').onclick=()=>start(state.mode==='crew'?'deck':'crew');
+function aimAt(ev){
+ if(state.phase!=='mow')return;
+ let b=board.getBoundingClientRect();aim={x:clamp(Math.floor((ev.clientX-b.left)*21/b.width)-1,0,W-1),y:clamp(Math.floor((ev.clientY-b.top)*19/b.height)-1,0,H-1)};
+ const target=state.rigs===2?[14,14]:state.rigs===3?[9,3]:null;
+ if(target&&Math.abs(aim.x-target[0])<=1&&aim.y>=target[1]-2&&aim.y<=target[1]){aim.x=target[0];aim.y=target[1]}
+ if(aim.y===8){aim.y=state.y>=8?7:9;aim.x=9}
+ if(t>=beat){advance();beat=t+90}
+}
+board.onpointerdown=ev=>{if(!ev.isPrimary||ev.button!==0)return;ev.preventDefault();touch=ev.pointerId;board.setPointerCapture(touch);aimAt(ev)};
+board.onpointermove=ev=>{if(touch===ev.pointerId)aimAt(ev)};board.onlostpointercapture=()=>touch=null;
+document.addEventListener('keydown',ev=>{
+ const dir={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0],a:[-1,0],s:[0,1],w:[0,-1],d:[1,0]}[ev.key];
+ if(dir){ev.preventDefault();aim=null;step(...dir)}
+ if(ev.key==='f'&&!ev.repeat)switchRow()
+});
+let ctx=c;function rect(x,y,w,h,color,r=0,line=0){
+ ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fillStyle=color;ctx.fill();if(line){ctx.strokeStyle=ink;ctx.lineWidth=line;ctx.stroke()}
+}
+function dot(x,y,r,color){ctx.beginPath();ctx.arc(x,y,r,0,6.29);ctx.fillStyle=color;ctx.fill()}
+function text(s,x,y,size,color=ink){ctx.font='950 '+size+'px system-ui';ctx.textAlign='center';ctx.fillStyle=color;ctx.fillText(s,x,y)}
+function stroke(x,y,p,q,color,width){ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(p,q);ctx.strokeStyle=color;ctx.lineWidth=width;ctx.stroke()}
+function drawPark(){
+ const a=state;ctx=staticField.getContext('2d');ctx.clearRect(0,0,1008,912);rect(0,0,1008,912,'#235147');
+ let seed=42,random=()=>{seed=seed*16807%2147483647;return seed/2147483647};
+ for(let i=0;i<23;i++)for(let j=0;j<21;j++){
+  if(i>0&&i<22&&j>0&&j<20)continue;
+  let x=i*44+15,y=j*44+13;
+  for(let r=0;r<2;r++)for(let l=0;l<2;l++){
+   let h=x+l*20,k=y+r*20;dot(h,k+6,9,'#162d30');dot(h,k,8,['#fff1be','#c4304b','#f19445','#267795','#aae2dc','#dadf7a'][Math.floor(random()*6)]);
+   dot(h,k-3,4,'#ffd9a8')
+  }
+ }
+ rect(41,41,926,830,'#f8eeac',7,4);
+ for(let x=0;x<W;x++)for(let y=0;y<H;y++){
+  let px=(x+1)*M,py=(y+1)*M;
+  rect(px,py,M,M,['#8aca3b','#98d448','#81c23e','#8ecc42'][x%4]);
+  for(let j=0;j<12;j++)rect(px+random()*44,py+random()*43,4,2,'#568f454b');
+ }
+ let white='#f5ffb8';
+ for(let row of [1,10]){
+  ctx.strokeStyle=white;ctx.lineWidth=5;ctx.strokeRect(62,48*row+15,884,355);
+  ctx.beginPath();ctx.arc(504,(row+4)*M,118,0,6.29);ctx.stroke();stroke(504,row*M+16,504,(row+8)*M-16,white,5)
+ }
+ let icon=a.site===1?['120000021','212222212','112212211','212222212','222121222','213222312','223555322','025535520','002555200']:['000000000','022000220','252222252','253222352','222222222','225555522','253333352','025555520','002222200'];
+ for(let j=0;j<9;j++)for(let i=0;i<9;i++){
+  let px=icon[j][i];if(px==='0')continue;rect(360+i*32,98+j*32,32,32,['',ink,a.site===1?'#ff9436':'#33c08b',ink,'','#fff5c5'][+px])
+ }
+ text(a.site===1?'T I G E R S':'F R O G S',504,744,80,'#f4ffd991');
+ ctx=sheet.getContext('2d');ctx.clearRect(0,0,1008,912);
+ for(let x=0;x<W;x++)for(let y=0;y<H;y++){
+  if(y===8)continue;
+  let a=(x+1)*48,b=(y+1)*48;rect(a,b,48,48,x%4<2?'#308742':'#359244');
+  for(let j=0;j<16;j++){
+   let m=a+4+random()*39,n=b+12+random()*35;stroke(m,n,m-4,n-7,'#143f3345',4);stroke(m,n-2,m+3,n-10,j%2?'#69be46':'#529d37',3)
+  }
+  if((x*19+y*7)%16===0){dot(a+29,b+12,6,'#ece9bf');dot(a+29,b+12,3,'#ffb222')}
+ }
+ ctx=c;
+}
+function posts(){
+ for(let h of [48,528]){
+  rect(h,439,432,51,'#14312450');rect(h,432,432,40,'#fceec1',6,4);
+  for(let j=0;j<9;j++){
+   let x=h+48*j;rect(x+4,436,40,31,j%2===0?'#c74638':'#f5ecc9',4);
+   rect(x+4,458,40,7,'#66382634',2)
+  }
+ }
+ for(let x of [462,546]){dot(x,459,19,ink);dot(x,452,14,'#ffbd32');dot(x,448,7,'#fff6bd')}
+ for(let y of [439,460]){stroke(490,y+12,504,y,'#ffffbb',6);stroke(504,y,518,y+12,'#ffffbb',6)}
+}
+function cutter(x,y,id,person,dim=false){
+ ctx.save();ctx.translate(x,y);
+ let color=tint[id],high=trim[id];
+ if(dim){dot(0,0,31,'#ffdc3e');dot(0,0,26,'#fff6c7')}
+ rect(-22,-12,44,38,'#102b3473',12);rect(-21,-21,42,40,ink,10);rect(-21,-24,42,19,color,6,3);
+ for(let i of [-17,10]){rect(i,-16,8,30,'#19313a',4);rect(i+1,-9,6,4,'#456369',2);rect(i+1,3,6,4,'#456369',2)}
+ rect(-14,-20,28,37,color,6,2);rect(-12,-18,24,10,high,4);
+ rect(-10,-22,7,5,'#fff8bf',2);rect(3,-22,7,5,'#fff8bf',2);
+ if(id>0){rect(-8,-13,16,6,ink,2);rect(-4,-11,8,1,'#aac2b0')}
+ if(person){
+  rect(-12,1,24,16,'#2074d6',4,3);rect(-15,-4,30,13,'#ffcb66',5,3);rect(-11,-9,22,20,'#ffce73',6,2);
+  dot(-5,2,1.9,ink);dot(5,2,1.9,ink);
+  stroke(-3,6,2,6,ink,1.8);rect(-11,-14,22,13,'#ffb72c',6,2);
+  rect(-14,-8,28,7,'#ffdc46',3,2);rect(-3,-13,6,7,'#ffed85',2)
+ }else{
+  rect(-11,-2,22,14,ink,3);rect(-9,0,18,4,high,1)
+ }
+ if(id===3)rect(-19,13,38,7,high,3,2);
+ ctx.restore()
+}
+function drawTeam(){
+ const a=state,ps=machines(),wide=a.mode==='deck',row=a.shape==='row';
+ let i=a.rigs-1;
+ if(wide&&row){
+  let begin=Math.min(...ps.map(p=>p.x)),y=coord(a.y),x=coord(begin);
+  rect(x-22,y-17,ps.length*48-4,38,ink,10);
+  rect(x-21,y-20,ps.length*48-6,35,tint[i],9,2);
+  rect(x-14,y-17,ps.length*48-20,7,trim[i],3);
+  for(let p of ps){let m=coord(p.x);dot(m,y+1,12,ink);dot(m,y+1,8,'#98b5a8');dot(m,y+1,3,'#fffba8')}
+ }
+ if(!wide)for(let j=ps.length-1;j>0;j--){
+  let p=ps[j];if(j===a.rigs&&a.trial)cutter(coord(p.x),coord(p.y),4,true);
+  else cutter(coord(p.x),coord(p.y),a.rigs-1-j,true)
+ }
+ cutter(coord(a.x),coord(a.y),i,true);
+ if(a.flash&&t-a.flash<550&&!reduce){ctx.save();ctx.globalAlpha=1-(t-a.flash)/550;ctx.lineWidth=5;ctx.strokeStyle='#ffe764';ctx.beginPath();ctx.arc(coord(a.x),coord(a.y),28+(t-a.flash)*.12,0,6.29);ctx.stroke();ctx.restore()}
+}
+function flag(x,y,n){
+ let px=coord(x),py=coord(y);cutter(px,py,n,false,true);
+ let bob=reduce?0:4*Math.sin(t/200);rect(px-57,py-86+bob,114,37,'#fff8cb',15,4);text('GET IN',px,py-59+bob,23);
+ stroke(px,py-49+bob,px,py-35,'#fff8cb',6)
+}
+function frame(now){
+ let dt=Math.min(.04,(now-last)/1000);last=t=now;
+ if(aim&&now>=beat){advance();beat=now+90}
+ const a=state;ctx=c;c.lineJoin='round';c.lineCap='round';
+ c.drawImage(staticField,0,0);
+ let finishing=a.phase==='won',finish=finishing?(reduce?1:clamp((t-a.since)/1480,0,1)):0;
+ let edge=Math.round(864-816*finish);
+ if(!finishing)c.drawImage(sheet,0,0);
+ else if(finish<1)c.drawImage(sheet,0,0,1008,edge,0,0,1008,edge);
+ else if(root.dataset.swept!=='304')root.dataset.swept='304';
+ if(!finishing)posts();
+ if(a.rigs===2)flag(14,14,2);
+ if(a.rigs===3)flag(9,3,3);
+ if(a.rigs===1&&a.phase!=='buy'){
+  let j=reduce?0:6*Math.sin(t/190);let px=coord(a.x),py=coord(a.y);
+  let dir=a.x<13?1:-1;
+  for(let i=1;i<=3;i++){let x=px+dir*(i*42+10+j);stroke(x-dir*9,py-13,x+dir*3,py,'#fff695',8);stroke(x-dir*9,py+13,x+dir*3,py,'#fff695',8)}
+ }
+ if(aim&&!reduce){let x=coord(aim.x),y=coord(aim.y);dot(x,y,18,'#ffffbb91');dot(x,y,7,'#fffed8')}
+ for(let p of particles){p.x+=p.u*dt;p.y+=p.v*dt;p.v+=450*dt;p.life-=dt;rect(p.x,p.y,5,9,p.col,2)}
+ particles=particles.filter(p=>p.life>0);
+ if(!finishing)drawTeam();
+ else if(finish<1){
+  rect(48,edge-12,912,57,ink,11);
+  for(let i=0;i<19;i++){
+   let m=coord(i);dot(m,edge,22,'#164536');dot(m,edge,17,'#ddf299');dot(m,edge,11,'#486771');
+   let z=Math.cos(t/48)*19,v=Math.sin(t/48)*19;stroke(m-z,edge-v,m+z,edge+v,'#ecf6ea',5);
+   rect(m-22,edge+18,44,21,'#febd25',3);
+   stroke(m-15,edge+38,m,edge+20,ink,7)
+  }
+  c.save();c.translate(504,edge-4);c.scale(2.3,2.3);cutter(0,0,3,true);c.restore()
+ }
+ if(a.phase==='buy'){
+  let py=coord(a.y)+(a.y>4?-90:56),xx=clamp(coord(a.x),157,851);rect(xx-126,py,252,51,'#ffdc64',17,4);text('20 COINS!',xx,py+36,31);
+ }
+ if(finishing&&finish===1){
+  rect(90,433,828,192,ink,38);text(a.site===1?'TIGER STADIUM':'FROG STADIUM',504,504,48,'#fffdcc');
+  text('JOB COMPLETE!',504,585,69,'#cefa63')
+ }
+ requestAnimationFrame(frame)
+}
+start(location.hash==='#deck'?'deck':'crew');requestAnimationFrame(frame);
+</script>
+</body></html>
