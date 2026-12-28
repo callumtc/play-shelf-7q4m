@@ -1,0 +1,388 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Win More Claws! · Play Shelf</title><meta name="referrer" content="no-referrer">
+<style>
+*{box-sizing:border-box}
+:root{font-family:ui-rounded,'Arial Rounded MT Bold',system-ui,sans-serif;color:#242039;background:#fff2d8;color-scheme:light;--ink:#251d46;--red:#df3c31;--cream:#fffaf1}
+body{margin:0;min-height:100svh;background:radial-gradient(#deb46c50 1.1px,transparent 1.1px) 0 0/19px 19px,radial-gradient(ellipse at center 38%,#fffaee 0%,#ffefce 80%)}
+button,input{font:inherit}
+main{width:min(96vw,620px,77svh);min-width:min(96vw,360px);margin:auto;padding:8px 4px 40px}
+nav,header,.row,.play,.bottom,.flex{display:flex;align-items:center;gap:8px;justify-content:space-between}
+nav{font-size:13px;margin-bottom:10px}
+nav a{color:var(--ink);font-weight:820;text-decoration:none;padding:10px 0}
+nav span{font-weight:630;font-size:11px;color:#63556a}
+button{border:2px solid var(--ink);background:#fffcf6;border-radius:13px;color:var(--ink);font-weight:830;cursor:pointer;box-shadow:0 3px var(--ink);padding:10px 13px;line-height:1.15;touch-action:manipulation}
+button:active:not([disabled]){transform:translateY(2px);box-shadow:0 1px var(--ink)}
+button:focus-visible,a:focus-visible,input:focus-visible,canvas:focus-visible{outline:3px solid #199e9c;outline-offset:3px}
+button:disabled{cursor:default}
+#reset{background:transparent;border:0;padding:10px 0;box-shadow:none;display:flex;gap:5px;align-items:center}
+header{padding:0 2px;margin:4px 0 11px}
+h1{letter-spacing:-.057em;font-size:clamp(25px,6.65vw,39px);line-height:1.02;margin:0;font-weight:930;color:#221d3f}h1 span{color:#b52e23}
+#tally{background:#282047;color:white;border-radius:24px;font-size:clamp(11px,3.4vw,16px);padding:7px 12px;font-variant-numeric:tabular-nums;font-weight:850;white-space:nowrap}
+.cab{background:#fa684e;border:3px solid var(--ink);border-radius:25px;box-shadow:0 6px var(--ink),inset 0 4px #ff9880,inset 0 -7px #b82d33;position:relative;padding:9px 9px 14px}
+.marquee{display:flex;align-items:center;justify-content:space-between;padding:3px 6px 9px;color:#311f40;font-weight:880;font-size:clamp(12px,3vw,15px);letter-spacing:.025em;font-variant-numeric:tabular-nums}
+.marquee div{display:flex;align-items:center;gap:7px}
+.light{height:11px;width:11px;border-radius:50%;background:#fff7af;box-shadow:0 0 8px #fff87c;border:1px solid #772e37}
+#glass{display:block;width:100%;height:auto;touch-action:none;cursor:crosshair;border-radius:15px;outline:3px solid #332047;outline-offset:-1px;background:#4a258c}
+#glass:focus-visible{outline:3px solid white}
+.instructions{padding:12px 5px 7px;margin:6px 0 3px;text-align:center}
+#cue{margin:1px 0 3px;font-size:clamp(17px,4.5vw,23px);font-weight:890;letter-spacing:-.045em;line-height:1.1;text-wrap:balance}
+#hint{margin:5px 0 0;font-size:clamp(13px,3.5vw,16px);font-weight:570;line-height:1.3;color:#534764;text-wrap:balance}
+.play{gap:9px;margin:5px 0 15px}
+#drop,.cta{background:linear-gradient(#ffdd6e,#ffc541);font-weight:910;font-size:clamp(20px,5.8vw,27px);padding:12px 10px;flex:1;box-shadow:0 4px var(--ink),inset 0 -5px #eb9227,inset 0 3px #fff4b1;border-radius:16px;border:3px solid var(--ink);min-height:55px}
+#drop:disabled{opacity:.87}
+.step{width:17%;font-weight:880;font-size:22px;min-height:54px}
+#widths{gap:6px;justify-content:center;margin-bottom:12px}
+#widths button{flex:1;font-size:clamp(12px,3.2vw,15px);min-height:43px;white-space:nowrap}
+#widths button[aria-pressed=true]{background:#2b2450;color:white}
+.bottom{font-size:13px;padding:8px 0 0;flex-wrap:wrap}#machine{font-weight:800;color:#594873}
+.bottom button{padding:9px 12px}
+.card{background:var(--cream);border:2px solid #34274a;border-radius:20px;padding:14px;margin:17px 0 8px}
+.card strong{font-size:16px;letter-spacing:-.025em}
+.card p,p.sm{font-size:14px;line-height:1.42;color:#514160;margin:7px 0}
+.flex{gap:9px;flex-wrap:wrap;justify-content:flex-start}
+.flex button{font-size:14px;flex:auto}
+#challengeLink{width:100%;margin:12px 0 5px;border:1px solid #827590;color:#3b2b54;background:#fff;border-radius:9px;font-size:16px;padding:11px}
+#scoreline{font-size:21px}#opponent{font-weight:810;color:#46275d;text-align:center;font-size:14px;margin-bottom:9px}#opponent:empty{display:none}
+#quick{color:#413754;font-size:14px;font-weight:770;padding:8px 0;border:0;box-shadow:none;text-decoration:underline;background:none}
+#rush{font-size:18px;width:100%}
+details{font-size:14px;color:#574868;padding:14px 3px}summary{font-weight:740;cursor:pointer}
+#summary{font-size:13px;margin:9px 0;line-height:1.4}
+footer{font-size:12px;color:#665875;line-height:1.5;padding:0 4px}footer a{color:inherit}
+[hidden]{display:none!important}
+@media(max-height:730px){main{padding-top:4px}nav{margin:0}header{margin:0 0 9px}.cab{padding:5px 7px 10px}.marquee{padding:4px 5px 7px}.instructions{padding:8px 0 4px}#hint{font-size:13px}.step,#drop{padding:9px;min-height:45px}#widths{margin-bottom:8px}.play{margin-bottom:9px}.bottom{padding-top:4px}}
+@media(max-width:370px){nav span{display:none}#tally{padding:6px 8px}.cab{border-width:2px}#widths button{padding:9px 4px}#cue{font-size:17px}.marquee{font-size:11px}}
+</style><meta name="robots" content="noindex,nofollow"></head>
+<body><main>
+<nav><a href="studio.html#claws">← Play Shelf</a><span>Claw arcade · Solo</span><button type="button" id="reset"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11a8 8 0 1 1 2.4 6M4 5v6h6"/></svg>Restart</button></nav>
+<header><h1>Win More <span>Claws!</span></h1><div id="tally">1 claw</div></header>
+<div id="opponent"></div>
+<div class="cab"><div class="marquee"><div><i class="light"></i><span id="stage">01 / 04</span></div><span id="target">PICK UP A CLAW</span><div><span id="stat">0 wins</span><i class="light"></i></div></div><canvas id="glass" width="1440" height="1016" aria-label="Prize machine. Tap to aim or use your arrow keys. Aim each claw at a gold loop." tabindex="0">Use the left or right buttons and choose Drop to play.</canvas></div>
+<div class="instructions" aria-live="polite"><p id="cue"></p><p id="hint"></p></div>
+<div class="row" id="widths" aria-label="Claw spacing" role="group" hidden><button data-space="1">Tight</button><button data-space="2">Medium</button><button data-space="3">Wide</button></div>
+<div class="play" id="pad"><button type="button" class="step" id="left" aria-label="Aim left">◀</button><button type="button" id="drop">DROP</button><button type="button" class="step" id="right" aria-label="Aim right">▶</button></div>
+<button type="button" class="cta" id="rush" hidden>Play the 3-drop challenge →</button>
+<section class="card" id="results" hidden><strong id="scoreline"></strong><p id="analysis"></p><div class="flex"><button id="repeat">Try again</button><button id="other">New tray</button><button id="shareRound">Challenge a friend</button></div>
+<div hidden id="shared"><input readonly id="challengeLink" aria-label="Challenge link"><p id="linkinfo" role="status"></p></div></section>
+<div class="bottom"><span id="machine"></span><button id="quick">Skip to challenge →</button></div>
+<div id="saveRig" class="card" hidden><strong>Try a preset for free</strong><p>Save your aim and spacing for an instant repeat. This preview lasts until you leave the page.</p>
+<div class="flex"><button id="remember">Save this setup</button><button id="recall" disabled>Recall</button></div><div id="summary" aria-live="polite"></div></div>
+<details><summary>Controls &amp; rules</summary><p>Tap or drag on the glass, then tap Drop. You can also use ← and →, number keys 1 to 3 for spacing and Space to drop. The red claw prize gives you another working claw. Catch every loop on a long toy at once. Misses in the first four trays are free.</p>
+<p>In the challenge each claw takes the top prize in its column. Numbers show ticket values. You have three drops. Share just the board number and score. Challenge scores are self-reported and can be edited.</p></details>
+<footer>Original browser test · No purchases or login. Progress lasts for this page only. <a href="studio.html#claws">See the concept</a></footer>
+</main>
+<script>
+'use strict';
+const $=id=>document.getElementById(id),cn=$('glass'),c=cn.getContext('2d'),reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+c.scale(2,2);c.lineCap='round';c.lineJoin='round';
+const ink='#211943',tau=2*Math.PI,clamp=(a,x,b)=>Math.min(b,Math.max(a,x)),mix=(a,b,t)=>a+(b-a)*t;
+function grad(x,y,X,Y,...stops){const g=c.createLinearGradient(x,y,X,Y);stops.forEach((k,i)=>g.addColorStop(i/(stops.length-1),k));return g}
+function shape(fill,stroke=ink,w=4){if(fill){c.fillStyle=fill;c.fill()}if(stroke&&w>0){c.strokeStyle=stroke;c.lineWidth=w;c.stroke()}}
+function rect(x,y,w,h,r,color,edge=ink,sw=4){c.beginPath();c.roundRect(x,y,w,h,r);shape(color,edge,sw)}
+function oval(x,y,w,h,fill,edge=ink,sw=4,a=0){c.beginPath();c.ellipse(x,y,w,h,a,0,tau);shape(fill,edge,sw)}
+function stroke(color,w,...v){c.beginPath();c.moveTo(v[0],v[1]);for(let j=2;j<v.length;j+=2)c.lineTo(v[j],v[j+1]);shape('',color,w)}
+function poly(fill,edge,...v){c.beginPath();c.moveTo(v[0],v[1]);for(let j=2;j<v.length;j+=2)c.lineTo(v[j],v[j+1]);c.closePath();shape(fill,edge)}
+function txt(t,x,y,z,color='#fff',align='center',wt=870){c.fillStyle=color;c.font=wt+' '+z+'px system-ui';c.textAlign=align;c.textBaseline='middle';c.fillText(t,x,y)}
+function place(x,y,k,a,fn){c.save();c.translate(x,y);c.rotate(a);c.scale(k,k);fn();c.restore()}
+function flash(x,y,r,col){poly(col,'',x,y-r,x+r*.27,y-r*.24,x+r,y,x+r*.27,y+r*.24,x,y+r,x-r*.27,y+r*.24,x-r,y,x-r*.27,y-r*.24)}
+function eyes(x,y,s=1,gap=19){
+ for(let i of [-1,1]){let v=x+gap*i*s;oval(v,y,6*s,9*s,ink,'');oval(v+1.5*s,y-3*s,2.1*s,2.6*s,'white','');oval(v+8*i*s,y+11*s,8*s,4*s,'#fb7887bb','')}
+ c.beginPath();c.arc(x,y+6*s,6*s,.12,Math.PI-.12);shape(null,ink,s*3)
+}
+const gold=['#fff9bb','#ffd648','#ec892c'],sky=['#b6fff0','#27dbbf','#069b90'];
+function toy(type,x,y,k=1,a=0){place(x,y,k,a,()=>{
+ let blue=type==='frog',cat=type==='cat',duck=type==='duck';
+ let ink1=cat?['#fff0f9','#ff98c4','#c64e93']:duck?gold:blue?['#ecffad','#99e450','#3fb766']:['#d4f8ff','#83b2ff','#5d6be1'];
+ let skin=grad(0,-50,0,54,...ink1)
+ if(cat){
+  for(let i of [-1,1]){
+   poly('#ff9ac8',ink,i*18,-27,i*42,-62,i*51,-15)
+   poly('#f36f9e','',i*27,-27,i*40,-48,i*45,-19)
+  }
+ }else if(blue){for(let i of [-1,1])oval(30*i,-35,22,23,'#adf961')}
+ else if(duck){oval(0,-34,12,23,'#ffca4d',ink,4,.4)}
+ else {for(let i of [-1,1]){oval(36*i,-35,22,22,'#7dbeff');oval(36*i,-35,11,11,'#e7e1fc','')}}
+ oval(0,4,55,48,skin);oval(-15,-30,19,6,'#FFFFFF69','',0,-.2);
+ for(let i of [-1,1])oval(23*i,42,19,12,duck?'#fd9642':ink1[1],ink,3,i*.14);
+ if(duck){eyes(0,0,1.15,22);oval(0,13,20,10,'#ff883d','#8f4938',3);stroke('#ad4c31',2,-13,14,14,14)}
+ else if(blue){eyes(0,-17,1.3,23);oval(0,24,32,13,'#f3ffb5','')}
+ else{oval(0,12,27,19,'#fff1dd','');eyes(0,0,1.12,20);
+ if(cat)for(let i of[-1,1]){stroke('#61334d',2,i*40,7,i*58,3);stroke('#61334d',2,i*39,14,i*59,19)}}
+})}
+function dog(x,y,k=1,a=0){place(x,y,k,a,()=>{
+ const coat=grad(0,-33,0,56,'#ffe9ad','#ffa75d','#d76b39')
+ c.beginPath();c.moveTo(100,-3);c.quadraticCurveTo(173,-23,149,-54);shape(null,ink,22);shape(null,'#ffad69',14)
+ rect(-97,-32,230,80,36,coat)
+ for(let px of [-61,30,81,112])rect(px-13,24,27,39,12,'#db7c48')
+ oval(-93,-11,65,59,coat);oval(-38,-21,22,48,'#a24e3a',ink,4,-.14)
+ oval(-124,12,45,24,'#fff0cf');oval(-151,2,15,10,ink,'');eyes(-107,-14,1.03,20)
+ rect(-47,-33,17,79,9,'#e63551');oval(-36,46,12,12,'#ffd544');
+ c.setLineDash([5,6]);stroke('#af6830',2,-17,0,108,0);c.setLineDash([]);oval(39,-15,43,8,'#fff2b08c','')
+})}
+function gator(x,y,k=1,a=0){place(x,y,k,a,()=>{
+ let skin=grad(0,-80,0,70,...sky);
+ c.beginPath();c.moveTo(-156,-39);c.bezierCurveTo(135,-106,205,52,316,-64);c.bezierCurveTo(279,90,135,83,-154,56);c.closePath();shape(skin)
+ for(let j=0;j<8;j++){let x=-93+j*41,y=-50+Math.max(0,j-1)*6;poly('#0ba698',ink,x-18,y,x+1,y-23,x+19,y+3)}
+ oval(37,37,183,30,'#fce78b','')
+ for(let t of [-106,123]){rect(t,-16,58,94,29,'#13b19a');oval(t+15,65,40,21,'#37debd');for(let j=0;j<3;j++)stroke('#128777',3,t-7+j*14,64,t-13+j*14,74)}
+ oval(-181,-6,96,72,skin);oval(-229,7,93,49,skin)
+ c.beginPath();c.moveTo(-305,6);c.quadraticCurveTo(-237,27,-158,3);c.bezierCurveTo(-170,71,-269,61,-305,6);shape('#782753',ink,4)
+ for(let j=0;j<5;j++){let px=-290+j*26,py=12+6*Math.sin(j*.8);poly('#fff9ec','',px,py,px+10,py+15,px+20,py)}
+ oval(-285,-13,6,4,ink,'');oval(-260,-13,6,4,ink,'')
+ for(let j of [-211,-154]){oval(j,-55,28,32,'#e0fff4');oval(j-5,-54,13,20,ink,'');oval(j-8,-61,5,6,'#fff','')}
+ oval(-132,6,15,8,'#ff9b91','')
+ c.setLineDash([6,8]);stroke('#039f87',3,-36,-4,43,-1,107,5);c.setLineDash([])
+ for(let i=0;i<5;i++)oval(-44+i*39,-29+i*5,9,5,'#e6ffbb87','')
+})}
+function grip(x,y,k=1,close=0){
+ place(x,y,k,0,()=>{
+ const steel=grad(-20,0,22,10,'#53628a','#bddae4','#faffff','#8395c2','#404e75')
+ for(let s of [-1,1]){let elbow=s*(42-8*close),tip=s*(33-23*close);
+ let v=[s*13,11,elbow,39,tip,72];stroke(ink,18,...v);stroke(steel,10,...v);oval(elbow,39,9.5,9.5,'#95adc7',ink,3);oval(elbow-1,37,3,3,'white','')}
+ rect(-18,-37,36,28,6,steel);rect(-42,-24,84,47,17,grad(0,-24,0,24,'#ffb478','#ff4e39','#be1834'))
+ rect(-25,12,50,13,5,steel,ink,3);oval(-19,-13,13,5,'#fff5c9ad','')
+ oval(0,-2,11,11,'#ffe878',ink,3);oval(-2,-5,4,4,'#fffbe2','')
+ })}
+function loop(x,y,ok=false){
+ let light=ok?'#88ffce':'#ffe44d';
+ oval(x,y,18,20,null,ink,14);oval(x,y,18,20,null,light,7);stroke('#fff9bf',3,x-12,y-12,x-4,y-17)
+}
+function backdrop(){
+ const g=grad(0,0,0,508,'#190d3d','#472088','#592ca9','#863cb2','#42248c');rect(0,0,720,508,12,g,'');
+ for(let i=0;i<7;i++){let x=90+i*90;rect(x-38,48,76,409,22,i%2?'#c4aff00c':'#ba74fb16','')}
+ for(let i=0;i<28;i++){let x=50+(i*137%630),y=94+(i*47%290);flash(x,y,3+i%6,i%3===0?'#e6a1ef59':'#f6e2ffa3')}
+ for(let side of[9,692]){rect(side,24,18,433,9,'#24164c','');c.shadowBlur=19;c.shadowColor='#42d9ff';rect(side+5,36,7,406,4,'#7ffeff','');c.shadowBlur=0}
+ rect(19,416,682,77,17,grad(0,416,0,488,'#c482f1','#6f35ae','#452275'),'#231549');
+ stroke('#ffc9f2',5,34,418,685,418);
+ rect(0,463,720,48,8,'#231941',null)
+ rect(0,462,720,6,3,'#ee67cf',null)
+ for(let i=28;i<718;i+=35)oval(i,486,7,7,i%2?'#b550a2':'#ffdea1','')
+ rect(6,4,708,53,8,grad(0,5,0,59,'#fff095','#eda22b','#fabe43'))
+ for(let j=5;j<704;j+=52)poly('#75432d','',j+2,14,j+24,14,j+45,46,j+23,46)
+ stroke('#fff3a7',4,8,9,712,9);rect(13,52,694,14,6,grad(0,52,0,66,'#a0c4e8','#e2ffef','#788bb2'),ink,3)
+}
+function crane(x,y,closed){
+ rect(x-32,13,64,55,11,grad(0,15,0,68,'#ffaf78','#ea3833','#9c1630'))
+ rect(x-16,35,32,15,6,'#fdaa69',ink,3)
+ for(let j of[-21,21])oval(x+j,24,4,4,'#fff3b8',ink,2)
+ stroke('#141032',13,x,68,x,y-13)
+ c.setLineDash([5,6]);stroke('#adc4d9',6,x,68,x,y-17);c.setLineDash([])
+ grip(x,y,.91,closed)
+}
+
+const toyList=['duck','cat','bear','frog'];
+const intro=[
+ {title:'GET A CLAW',name:'claw',count:1,span:1,center:548,loops:[548],toys:[[144,'duck'],[285,'cat']],cue:'Grab the little red claw.',hint:'Tap it to aim. Press Drop to lift it onto your rail.'},
+ {title:'WIN A LONG DOG',name:'dog',count:2,span:2,center:270,loops:[180,360],toys:[[592,'bear']],cue:'Line up both loops on the long dog.',hint:'Change spacing below. Aim at the middle of the two loops.'},
+ {title:'ADD A THIRD CLAW',name:'claw',count:2,span:2,center:270,loops:[180,360],toys:[[532,'cat'],[639,'frog']],cue:'Grab a duck and your third claw.',hint:'Catch both at once. Time for a wider prize next.'},
+ {title:'WIN THE GIANT CROC',name:'croc',count:3,span:3,center:360,loops:[90,360,630],toys:[],cue:'Can you lift the giant croc?',hint:'Each claw needs one loop. Try a different spacing.'}
+];
+let step=0,phase='learn',aim=360,space=1,count=1,tries=0,round=0,total=0,score=0,draws=0,hiscore=0,match=null,layout=[],initial=[],last=null,preset=null;
+let lift=null,raf=0,sparkles=[],display=360,tick=0,announceTime=0,miss=0,savedCount=0;
+const game=()=>phase==='learn'||phase==='rush',busy=()=>!!lift;
+function centerBounds(){let m=phase==='rush'?90*(space+1):(count-1)*45*space+53;return [m,720-m]}
+function pos(x=aim,n=count,w=space){return Array.from({length:n},(_,i)=>x+90*w*(i-(n-1)/2))}
+function shift(x){
+ const [a,b]=centerBounds();if(phase==='rush')x=Math.round(x/90)*90;aim=clamp(a,x,b);if(reduce)display=aim;wake()
+}
+function say(title,hint){$('cue').textContent=title;$('hint').textContent=hint}
+function state(){
+ const atEnd=phase==='result'||phase==='shelf',practice=phase==='learn';
+ $('pad').hidden=atEnd;$('widths').hidden=count===1||atEnd;
+ $('results').hidden=phase!=='result';$('rush').hidden=phase!=='shelf';
+ $('quick').hidden=phase!=='learn';$('saveRig').hidden=phase!=='rush';
+ $('tally').textContent=count+' claw'+(count>1?'s':'');
+ $('stat').textContent=practice||phase==='shelf'?step+' / 4 won':score+' tickets';
+ $('stage').textContent=practice?'TRAY '+(step+1)+' / 4':phase==='shelf'?'COLLECTION':'TRAY '+(round+1);
+ $('target').textContent=practice?intro[step].title:phase==='shelf'?'GIANT PRIZE':(3-draws)+' DROPS LEFT';
+ $('machine').textContent=practice?'Free retries · '+tries+' drop'+(tries===1?'':'s'):phase==='shelf'?tries+' drops · Full set':'Best here · '+hiscore+' tickets';
+ $('opponent').textContent=match!==null&&['rush','result'].includes(phase)?'Target to beat · '+match+' tickets':'';
+ for(const b of document.querySelectorAll('[data-space]')){b.setAttribute('aria-pressed',String(Number(b.dataset.space)===space));b.disabled=busy()}
+ for(const key of ['left','right','remember','quick','drop'])$(key).disabled=busy()
+ $('recall').disabled=busy()||!preset;
+ $('drop').textContent=busy()?'Lifting…':'DROP';
+}
+function reset(){
+ lift=null;sparkles=[];match=null;phase='learn';step=0;tries=0;count=1;space=1;display=aim=342;miss=0;score=0;draws=0;
+ $('shared').hidden=true;if(location.hash)history.replaceState(null,'',location.href.split('#')[0]);say(intro[0].cue,intro[0].hint);state();wake()
+}
+function distance(x,y){return Math.abs(x-y)}
+const fits=(points)=>intro[step].loops.every((v,i)=>distance(points[i],v)<=36)
+function seedBoard(id){
+ const boards=[927,1050,2478,1284,928,1276,602,332,2163,2301,1407,1745,96,1867,2413,1632,1012,1617,2122,1903,1396,361,739,677,2443,2445,2077,571,2608,1949,2401,2247,2960,2174,2997,2639,51,1471,1075,367,78,1783,2230,2013,93,2620,2107,622,597,2864,2614,2133,1972,2873,1320,168,2299,699,2369,171,606,1898,2102,591];
+ let z=(boards[id]+1)*941+27;
+ const rnd=()=>{z=(Math.imul(1664525,z)+1013904223)>>>0;return z>>>16}
+ return Array.from({length:7},(_,col)=>Array.from({length:3},(_,j)=>{let roll=rnd()%11;return {v:roll<4?1:roll<7?2:roll<9?3:roll===9?4:5,type:toyList[(rnd()+j+col)%4]}}))
+}
+function begin(id=0,goal=null){
+ round=id;phase='rush';count=3;draws=0;score=0;space=1;lift=null;aim=display=360;layout=seedBoard(round);initial=layout.map(a=>a.slice());match=goal;sparkles=[];
+ $('shared').hidden=true;$('summary').textContent=preset?'Saved setup is ready.':'';
+ say('Win the most tickets in three drops.','Each claw takes the top toy. See what’s underneath before you choose.');state();wake()
+}
+function pattern(){
+ const columns=pos().map(x=>Math.round(x/90)-1);
+ return columns.map(col=>({col,...layout[col][0]}))
+}
+function applyWidth(n){
+ if(busy()||!game()||count===1)return;space=n;shift(aim);state();
+}
+function drop(){
+ if(busy()||!game())return;
+ let hands=pos(),good=phase==='rush'||fits(hands)
+ lift={at:performance.now(),good,hands,picks:phase==='rush'?pattern():[],from:display};
+ if(phase==='learn')tries++;
+ state();wake()
+}
+function finish(){
+ const prev=lift;lift=null;
+ if(phase==='learn'){
+  if(prev.good){
+   step++;miss=0;celebrate();
+   if(step===4){
+    phase='shelf';say('You won the giant croc!','Your three claws are ready. Choose which toys to grab in the ticket challenge.')
+   }else{
+    let r=intro[step];count=r.count;shift(step===1?395:step===2?430:360);say(r.cue,r.hint)
+   }
+  }else{
+   miss++;let g=intro[step];let wide=count>1&&g.span!==space;let label=['','Tight','Medium','Wide'][g.span]
+   say(step===0?'Aim for the red claw on the right.':wide?(space<g.span?'Your claws are too close.':'Your claws are too far apart.'):g.cue,
+     step===0?'Touch its gold loop, then Drop.':wide?'Choose '+label+' and aim between the gold loops.':(aim<g.center?'Move right':'Move left')+' until all the loops line up.')
+  }
+ }else{
+  let got=0;
+  for(const p of prev.picks){layout[p.col].shift();got+=p.v}
+  draws++;score+=got;celebrate();
+  if(draws===3){
+   phase='result';hiscore=Math.max(hiscore,score);
+   let best=ceiling(initial)
+   $('scoreline').textContent=(match==null?'Three drops':score>match?'You beat the target!':score===match?'You tied!':'Target missed')+' · '+score+' tickets'
+   $('analysis').textContent='Best possible on this tray is '+best+' tickets. '+(best===score?'Perfect run. Try a new layout.':'Try a new spacing to reach different rows.')
+   say('You cleared nine toys!','Send this exact tray and your score to a friend.')
+  }else say('+'+got+' tickets. '+(3-draws)+' drop'+(draws===2?'':'s')+' left.','Now the next toys are exposed. Stay put or change your spread.')
+ }
+ state()
+}
+// All legal 3-claw configurations, in grid order.
+function ceiling(board){
+ let moves=[];for(let w=1;w<=3;w++)for(let a=w;a<7-w;a++)moves.push([a-w,a,a+w]);
+ const dp=Array(7).fill(0);
+ function visit(n){if(n===0)return 0;let best=0;for(let m of moves){let pts=0;for(const i of m)pts+=board[i][dp[i]++].v;best=Math.max(best,pts+visit(n-1));for(const i of m)dp[i]--}return best}
+ return visit(3)
+}
+function celebrate(){
+ if(reduce)return;
+ const colors=['#78f4de','#ffdc4d','#f191d8','#fe784c','#fff'];
+ sparkles=Array.from({length:44},(_,i)=>({x:360+(Math.random()-.5)*220,y:230,vx:(Math.random()-.5)*13,vy:-Math.random()*12,life:34+Math.random()*30,col:colors[i%5]}))
+}
+function onBoard(t){
+ if(!game()||busy())return
+ const box=cn.getBoundingClientRect();shift((t.clientX-box.left)*720/box.width)
+}
+let held=null;
+cn.onpointerdown=e=>{if(!game()||busy())return;held=e.pointerId;cn.setPointerCapture(held);onBoard(e)};
+cn.onpointermove=e=>{if(e.pointerId===held)onBoard(e)};
+cn.onpointercancel=cn.onpointerup=()=>{held=null};
+$('drop').onclick=drop;$('left').onclick=()=>shift(aim-(phase==='rush'?90:32));$('right').onclick=()=>shift(aim+(phase==='rush'?90:32));
+for(let b of document.querySelectorAll('[data-space]'))b.onclick=()=>applyWidth(Number(b.dataset.space))
+$('quick').onclick=$('rush').onclick=()=>begin();
+$('reset').onclick=reset;
+$('other').onclick=()=>{history.replaceState(null,'',location.href.split('#')[0]);begin((round+1)%64)}
+$('repeat').onclick=()=>begin(round,match)
+$('remember').onclick=()=>{preset={space,aim};savedCount++;$('summary').textContent='Saved '+['','tight','medium','wide'][space]+' spacing, centered on column '+(aim/90)+'.';$('recall').disabled=false}
+$('recall').onclick=()=>{if(!preset||busy())return;applyWidth(preset.space);shift(preset.aim);$('summary').textContent='Saved setup restored.'}
+$('shareRound').onclick=async()=>{
+ let out=$('challengeLink'),link=location.href.split(/[?#]/)[0]+'#tray='+round+'.'+score;
+ $('shared').hidden=false;out.value=link;out.select();$('linkinfo').textContent='Copy the selected link. Your score is included.'
+ try{await navigator.clipboard.writeText(link);$('linkinfo').textContent='Link copied. Your friend starts on the same fresh tray.'}catch(e){}
+}
+$('challengeLink').onclick=e=>e.target.select()
+window.addEventListener('keydown',e=>{
+ if(e.target.tagName==='INPUT'||e.altKey||e.ctrlKey||e.metaKey||busy()||!game())return;
+ if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();$(e.key==='ArrowLeft'?'left':'right').click();cn.focus({preventScroll:true})}
+ else if(/^[123]$/.test(e.key))applyWidth(+e.key);
+ else if(e.code==='Space'&&(!e.target.matches('button,summary,a')||e.target===$('drop'))){e.preventDefault();drop()}
+})
+function readChallenge(){
+ let z=/^#tray=(\d{1,2})\.(\d{1,2})$/.exec(location.hash);
+ if(z&&Number(z[1])<64&&Number(z[2])>=9&&Number(z[2])<=ceiling(seedBoard(Number(z[1]))))begin(+z[1],+z[2]);
+ else reset()
+}
+window.addEventListener('hashchange',readChallenge);
+
+function artwork(t){
+ c.clearRect(0,0,720,508);backdrop()
+ const turn=phase==='rush'||phase==='result';
+ const p=lift?Math.min(1,(t-lift.at)/(reduce?135:1130)):0;
+ let down=p<.44?Math.min(1,p/.44):p<.59?1:Math.max(0,1-(p-.59)/.36);
+ down=down*down*(3-2*down)
+ const catchAt=turn?254:292;
+ const gy=mix(109,catchAt-62,down),closed=clamp(0,(p-.38)*10,1);
+ const reach=lift?lift.hands:pos(display),can=phase==='learn'&&fits(pos());
+ const up=lift&&p>.52&&lift.good?-((catchAt-62)-gy):0;
+ const jiggle=lift&&!lift.good&&p>.5?Math.sin(p*34)*9:0;
+ if(phase==='shelf'){
+   rect(63,109,594,302,44,'#2b1852a6','#aa72ed',3)
+   for(let x=100;x<=620;x+=75)flash(x,161+25*Math.sin(x),12,x%2?'#75ffd0':'#ffe87d')
+   gator(362,282,.92,-.09);txt('GIANT CROC',360,390,30,'#fff0ad')
+   for(let a of [115,605])flash(a,299,16,'#fff995')
+ }else{
+   if(phase==='learn'){
+    const g=intro[step],S=up;
+    for(let [x,kind]of g.toys){oval(x,438,56,11,'#27154469','');toy(kind,x,387,.85)}
+    oval(g.center,437,step===3?277:step===1?166:98,14,'#27154459','');
+    if(step===1)dog(270+jiggle,364+S,1.04,S*.0002)
+    if(step===3)gator(360+jiggle,365+S,1.012,S*.00015)
+    if(step===2)toy('duck',180+jiggle,365+S,1.22)
+    if(step===0||step===2){
+      let x=step===0?548:360;let y=347+S;
+      place(x+jiggle,y,1,0,()=>{rect(-69,-42,138,127,26,'#ffa39533','#ffe357ad',3);grip(0,-2,1.07,.18);rect(-27,44,54,39,14,'#ffea70',ink,3);txt('+1',0,63,26,ink)})
+    }
+    for(let i=0;i<g.loops.length;i++){let x=g.loops[i];if(step===3){stroke('#5d2837',12,x,307+S,x,355+S);stroke('#ffd33b',6,x,307+S,x,355+S)}
+      loop(x+jiggle,catchAt+S,Math.abs(reach[i]-x)<=36)}
+    if(!lift&&step===0){let y=227+(reduce?0:6*Math.cos(t*.004));txt('GRAB ME',548,y-6,25,'#fff993');poly('#ffeb63',null,535,y+13,561,y+13,548,y+28)}
+   }else{
+    for(let i=0;i<7;i++){
+     let x=(i+1)*90;
+     const take=lift&&lift.picks.some(item=>item.col===i);
+     rect(x-40,272,80,176,19,'#150e318a','#9c81f0',2);
+     let stack=layout[i]
+     for(let j=stack.length-1;j>=0;j--){
+      const o=stack[j],y=314+59*j+(j===0&&take?up:0),k=j===0?.66:.41;
+      if(j===0)toy(o.type,x,y,k);
+      if(j===0)loop(x,y-57,reach.some(v=>Math.abs(v-x)<36));
+      let a=j===0?x+23:x,b=j===0?y+18:y;
+      oval(a,b,j?19:21,j?19:21,o.v>=4?'#ffe46c':j===0?'#fff8d8':'#efe7fe',ink,3);
+      txt(String(o.v),a,b,24,ink)
+     }
+    }
+    if(phase==='result'){rect(142,116,436,94,24,'#ffdb5e',ink,5);txt(score+' TICKETS',360,163,44,ink)}
+   }
+   if(phase!=='result'){
+    if(!lift)for(let i=0;i<reach.length;i++){
+     let x=reach[i],guided=phase==='rush'||distance(x,intro[step].loops[i])<=36;
+     c.setLineDash([6,10]);stroke(guided?'#60ffbc':'#fff9c3ad',4,x,175,x,catchAt-22);c.setLineDash([]);
+    }
+    for(const x of reach)crane(x,gy,closed);
+    if(!lift&&can&&step>0){rect(282,195,156,44,22,'#74efb1',ink,3);txt('READY',360,217,24,ink)}
+   }
+ }
+ for(let s of sparkles){c.globalAlpha=Math.min(1,s.life/13);place(s.x,s.y,1,s.life*.12,()=>rect(-6,-3,12,8,2,s.col,''));c.globalAlpha=1}
+}
+function wake(){if(!raf)raf=requestAnimationFrame(draw)}
+function draw(t){
+ raf=0;
+ if(lift)display=aim;
+ else if(Math.abs(aim-display)>.2)display=mix(display,aim,.32);
+ else display=aim;
+ if(lift&&t-lift.at>=(reduce?135:1130))finish();
+ for(let s of sparkles){s.x+=s.vx;s.vy+=.26;s.y+=s.vy;s.life--}
+ sparkles=sparkles.filter(p=>p.life>0);
+ artwork(t)
+ if(lift||display!==aim||sparkles.length||!reduce&&step===0&&phase==='learn')wake()
+}
+readChallenge();
+</script>
+</body></html>

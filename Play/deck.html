@@ -1,0 +1,726 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#202820">
+  <title>Fix My Skateboard</title>
+  <style>
+    :root{--ink:#202820;--paper:#f5eedb;--line:#d5c9ae;--lime:#d6f190;--red:#ed673f;--muted:#5c5c49;--panel:#fff8e8;color-scheme:light}
+    *,*::before,*::after{box-sizing:border-box}
+    body{margin:0;background:var(--paper);color:var(--ink);font:500 16px/1.45 system-ui,sans-serif}
+    button,a{-webkit-tap-highlight-color:transparent}
+    button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
+    button:disabled{cursor:default}
+    :focus-visible{outline:3px solid #315390;outline-offset:3px}
+    [hidden]{display:none!important}
+    .wrap{width:min(1180px,100% - 48px);margin-inline:auto}
+    .top{background:var(--ink);color:var(--paper)}
+    .top .wrap{display:flex;justify-content:space-between;align-items:center;min-height:54px;gap:10px}
+    .shelf-link{display:flex;align-items:center;min-height:44px;color:inherit;font-weight:750;text-decoration:none}
+    .shelf-link:hover{text-decoration:underline}
+    .sound{min-width:84px;min-height:36px;padding:4px 9px;border:1px solid #a9ac8a;background:transparent;color:inherit;font:750 12px/1.2 system-ui,sans-serif;border-radius:4px}
+    .sound:hover{background:#3c4838}
+    .intro{padding:24px 0 22px;display:flex;align-items:end;justify-content:space-between;gap:24px}
+    h1,h2,h3,p{margin:0}
+    h1{font:900 clamp(40px,7.15vw,99px)/.88 Impact,'Arial Black',system-ui,sans-serif;letter-spacing:-.025em;text-transform:uppercase;text-wrap:balance}
+    .intro p{max-width:250px;color:var(--muted);font-size:15px}
+    .grid{display:grid;grid-template-columns:minmax(0,1fr) 265px;gap:20px;align-items:start;margin-bottom:24px}
+    .workshop{min-width:0;border:2px solid var(--ink);border-radius:11px;background:var(--panel);box-shadow:4px 5px 0 #2d3324;overflow:hidden}
+    .steps{margin:0;padding:0;list-style:none;display:grid;grid-template-columns:repeat(5,1fr);background:var(--ink);color:#d6d6bf}
+    .steps li{display:grid;place-items:center;min-height:42px;border-right:1px solid #5a5e48;font:850 12px/1 system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase}
+    .steps li:last-child{border-right:0}
+    .steps [aria-current]{background:var(--lime);color:var(--ink)}
+    .steps [data-done]{color:var(--lime)}
+    .scene{position:relative;background:#d4a874;overflow:hidden}
+    canvas{display:block;width:100%;height:auto}
+    #bench-art,#park-art{aspect-ratio:1000/432}
+    .strip-controls{display:grid;grid-template-columns:repeat(6,1fr);position:absolute;inset:26.39% 6.5% 28.24%;touch-action:none;user-select:none}
+    .strip{display:block;min-width:0;border:0;border-radius:2px;background:transparent;position:relative;outline-offset:-4px;padding:0}
+    .strip:not([disabled]):hover{box-shadow:inset 0 0 0 2px #fff9e9b0}
+    .strip:focus-visible{outline:3px solid #fff9e9;box-shadow:inset 0 0 0 5px #263b38}
+    .strip span{position:absolute;left:50%;bottom:-23px;translate:-50%;width:20px;height:18px;text-align:center;border:1px solid #20282099;border-radius:2px;background:#f3d49e;color:var(--ink);font:800 11px/16px system-ui,sans-serif}
+    .strip[aria-pressed=true] span{background:var(--lime);border-color:var(--ink)}
+    .strip:disabled{pointer-events:none}.strip:disabled span{opacity:.75}
+    .particle{position:absolute;z-index:1;pointer-events:none;transform-origin:center;border-radius:50%;background:#fff6d5}
+    .particle.sand{background:#b57036;border-radius:1px}
+    .particle.ribbon{border-radius:3px;background:#fae2a1;box-shadow:1px 4px 8px #211b2340}
+    .strip-controls[data-mode=wash]{cursor:crosshair}
+    .strip-controls[data-mode=sand] .strip:not(:disabled){cursor:ew-resize}
+    .control-panel{display:flex;justify-content:space-between;align-items:center;gap:15px;min-height:112px;padding:17px 20px;border-top:2px solid var(--ink)}
+    .control-panel h2{font-weight:900;font-size:clamp(18px,2.5vw,27px);line-height:1.07;letter-spacing:-.036em}
+    .control-panel p{color:var(--muted);margin-top:5px;font-size:13px}
+    .actions{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;flex-shrink:0;max-width:49%}
+    .action{min-height:44px;padding:9px 15px;border:2px solid var(--ink);border-radius:5px;background:var(--lime);box-shadow:2px 2px 0 var(--ink);font-size:14px;font-weight:900;white-space:nowrap}
+    .action:hover:not(:disabled){background:#b8dd64}
+    .action:active:not(:disabled){transform:translate(1px,1px);box-shadow:1px 1px 0 var(--ink)}
+    .action:disabled{background:#e2dcc8;color:#5d604e;border-color:#888675;box-shadow:none}
+    .action.secondary{background:var(--panel)}
+    .action.secondary:hover{background:#e7debf}
+    .orders,.collection{border:1px solid var(--line);border-radius:7px;background:#f9f1de;padding:12px}
+    .sidebar{display:grid;gap:12px;min-width:0}
+    .sidebar h2{font:900 19px/1 Impact,'Arial Black',system-ui,sans-serif;letter-spacing:.02em;text-transform:uppercase;margin:2px 0 10px}
+    .order-list{display:grid;gap:6px}
+    .order,.rack-item{width:100%;display:grid;grid-template-columns:78px 1fr;gap:8px;align-items:center;text-align:left;border:1px solid var(--line);min-height:52px;padding:5px;background:var(--panel);border-radius:4px;font-weight:850;line-height:1.05;font-size:13px}
+    .order:hover{border-color:var(--ink)}
+    .order[aria-pressed=true]{background:#f7c28f;border-color:var(--ink);box-shadow:2px 2px 0 var(--ink)}
+    .order canvas,.rack-item canvas{aspect-ratio:2.9;pointer-events:none}
+    .rack-item small{display:block;margin-top:4px;color:var(--muted);font-size:10px;font-weight:650}
+    .order-description{margin-top:10px;font-size:13px;color:var(--muted);min-height:57px}
+    .order-description strong{color:var(--ink)}
+    #rack{display:grid;gap:6px}
+    #rack p{font-size:13px;color:var(--muted)}
+    .fine-print{margin:0 0 18px;color:var(--muted);font-size:12px}
+    .sr-only{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden;white-space:nowrap}
+    @media(max-width:800px){.grid{grid-template-columns:minmax(0,1fr) 198px;gap:13px}.order,.rack-item{grid-template-columns:57px 1fr}.intro p{max-width:175px;font-size:13px}.control-panel{align-items:start;flex-direction:column;min-height:127px}.actions{max-width:none;justify-content:flex-start}}
+    @media(max-width:630px){.wrap{width:calc(100% - 28px)}.intro{display:block;padding:20px 0 13px}.intro p{max-width:none;margin-top:7px}.grid{grid-template-columns:minmax(0,1fr);gap:13px}.steps li{font-size:10px;min-height:36px}.control-panel{padding:12px;gap:9px;min-height:101px}.actions:empty{display:none}.sidebar{gap:8px}.orders,.collection{padding:9px}.sidebar h2{font-size:16px;margin:2px 0 7px}.order-list{grid-template-columns:repeat(3,minmax(0,1fr))}.order{display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:3px;padding:5px;font-size:11px}.order canvas{width:min(100%,76px)}.order-description{min-height:0;margin-top:8px;font-size:12px}.strip span{bottom:-17px;height:15px;font-size:9px;line-height:13px}.top .wrap{min-height:45px}.shelf-link{font-size:14px}.sound{font-size:11px;min-height:32px}}
+    @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
+  </style>
+<meta name="robots" content="noindex,nofollow"></head>
+<body>
+  <header class="top"><div class="wrap"><a class="shelf-link" href="studio.html#deck">← Play Shelf</a><button class="sound" type="button" aria-pressed="false">Sound off</button></div></header>
+  <main class="wrap">
+    <div class="intro"><h1>Fix My Skateboard</h1><p>Save the old art you love. Strip the rest. Then show it off over a curb.</p></div>
+    <div class="grid">
+      <section class="workshop" aria-label="Skateboard workshop">
+        <ol class="steps" aria-label="Restoration steps"><li>Wash</li><li>Tape</li><li>Sand</li><li>Finish</li><li>Skate</li></ol>
+        <div id="bench" class="scene">
+          <canvas id="bench-art" width="1300" height="562" role="img" aria-label="Deck on the workbench"></canvas>
+          <div class="strip-controls" role="group" aria-label="Sections of the skateboard"></div>
+        </div>
+        <div id="park" class="scene" hidden><canvas id="park-art" width="1300" height="562" role="img" aria-label="Skateboard and rider at the curb"></canvas></div>
+        <div class="control-panel"><div role="status" aria-live="polite" aria-atomic="true"><h2 id="instruction"></h2><p id="detail"></p></div><div class="actions"></div></div>
+      </section>
+      <aside class="sidebar" aria-label="Orders and saved decks">
+        <section class="orders"><h2>Work orders</h2><div class="order-list"></div><p class="order-description"></p></section>
+        <section class="collection"><h2>Your rack</h2><div id="rack"></div></section>
+      </aside>
+    </div>
+    <p class="fine-print">Play with a mouse, touch, or Tab and Enter. Your rack lasts for this session.</p>
+  </main>
+  <script>
+    'use strict';
+    const models = [
+      { name:'Flashpoint', client:'Juno', wish:'Keep one or two strips of lightning. Let the blue wood show through.', accepts:(tape)=>tape.size<=2, base:'#ffd44e', fresh:'#63baba', dark:'#2c2922', accent:'#ff604d', paint:'gold with red lightning', wood:'blue-green' },
+      { name:'Sun Chaser', client:'Mina', wish:'Save the entire sun by taping sections 4 and 5.', accepts:(tape)=>tape.has(3)&&tape.has(4), base:'#bb3d28', fresh:'#c6ade9', dark:'#492729', accent:'#ffe173', paint:'rust red with a yellow sun', wood:'lilac' },
+      { name:'Night Shift', client:'Ike', wish:'Keep two strips of checkerboard with bare wood between them.', accepts:(tape)=>tape.size===2&&Math.max(...tape)-Math.min(...tape)>1, base:'#243254', fresh:'#ed947b', dark:'#282442', accent:'#cbe97e', paint:'navy with lime checks', wood:'coral' }
+    ];
+    const count = 6;
+    const size = { x:65, y:114, w:870, h:196 };
+    const motion = matchMedia('(prefers-reduced-motion: reduce)');
+    const select = (selector) => document.querySelector(selector);
+    const makeCanvas = (width, height) => Object.assign(document.createElement('canvas'), { width, height });
+    const currentStage = { wash:0, mask:1, sand:2, peel:3, reveal:3, ready:4, rolling:4, poised:4, jump:4, landed:4 };
+    const makeDraft = () => ({ phase:'wash', clean:new Set(), tape:new Set(), bare:new Set() });
+    const drafts = models.map(makeDraft);
+    const rack = new Map();
+    const bench = select('#bench-art');
+    const park = select('#park-art');
+    const strips = select('.strip-controls');
+    const actions = select('.actions');
+    let chosen = 0;
+    let animation = 0;
+    let armed = null;
+    let lastIndex = null;
+    let sound = false;
+    let audioContext;
+
+    function onPress(button, activate) {
+      let touchStart;
+      button.addEventListener('pointerdown',(event)=>{
+        if(event.pointerType==='touch') touchStart=event;
+      });
+      button.addEventListener('pointercancel',()=>{touchStart=null});
+      button.addEventListener('pointerup',(event)=>{
+        if(touchStart?.pointerId!==event.pointerId)return;
+        const moved=Math.hypot(event.clientX-touchStart.clientX,event.clientY-touchStart.clientY);
+        touchStart=null;
+        if(moved<12 && !button.disabled)activate(event);
+      });
+      button.addEventListener('click',(event)=>{
+        if(event.pointerType!=='touch' || event.detail===0)activate(event);
+      });
+    }
+
+    const shape = new Path2D('M 91 10 C 154 -1 259 17 324 18 L 546 18 C 608 18 722 -1 786 10 C 891 27 891 169 786 186 C 722 198 608 178 546 178 L 324 178 C 259 178 154 198 91 186 C -18 167 -18 27 91 10 Z');
+    function paint(ctx, path, color) {
+      ctx.fillStyle = color;
+      ctx.fill(path);
+    }
+    function poly(ctx, points, color) {
+      const path = new Path2D();
+      path.moveTo(...points[0]);
+      for (const point of points.slice(1)) path.lineTo(...point);
+      path.closePath();
+      paint(ctx, path, color);
+    }
+    function line(ctx, points, color, width=1) {
+      ctx.beginPath();
+      ctx.moveTo(...points[0]);
+      for (const point of points.slice(1)) ctx.lineTo(...point);
+      ctx.strokeStyle = color;
+      ctx.lineWidth = width;
+      ctx.lineJoin = 'round';
+      ctx.lineCap = 'round';
+      ctx.stroke();
+    }
+    function ellipse(ctx, x, y, rx, ry, color) {
+      ctx.beginPath();
+      ctx.ellipse(x,y,rx,ry,0,0,Math.PI*2);
+      ctx.fillStyle = color;
+      ctx.fill();
+    }
+    function label(ctx, text, x, y, color, font, align='left') {
+      ctx.fillStyle = color;
+      ctx.font = font;
+      ctx.textAlign = align;
+      ctx.fillText(text,x,y);
+    }
+    function grain(ctx, seed, width, height, dots, color) {
+      ctx.fillStyle=color;
+      for(let i=0;i<dots;i++) {
+        const x=(i*683+seed*53)%width;
+        const y=(i*i*13+i*23+seed*17)%height;
+        ctx.fillRect(x,y,1+i%4,1);
+      }
+    }
+    function drawOld(model, index) {
+      const canvas = makeCanvas(size.w,size.h);
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle=model.base;
+      ctx.fillRect(0,0,size.w,size.h);
+      if (index===0) {
+        for(let band=0;band<8;band++) {
+          const x=band*126-70;
+          poly(ctx,[[x,-6],[x+20,-6],[x-22,210],[x-42,210]],'#efb034');
+        }
+        const bolt=new Path2D('M 38 121 L 292 25 L 257 78 L 489 18 L 456 83 L 819 30 L 651 143 L 674 96 L 373 173 L 424 109 L 183 173 L 216 122 L 38 150 Z');
+        ctx.save();ctx.translate(0,9);paint(ctx,bolt,model.dark);ctx.restore();
+        paint(ctx,bolt,model.accent);
+        ctx.strokeStyle=model.dark;ctx.lineWidth=5;ctx.stroke(bolt);
+        line(ctx,[[350,58],[399,45],[383,61],[427,50]],'#fff1b7',4);
+        line(ctx,[[536,78],[578,68],[554,87],[596,79]],'#fff1b7',4);
+        label(ctx,'FLASH',44,77,model.dark,'900 43px Impact, sans-serif');
+        label(ctx,'POINT',823,158,model.dark,'900 46px Impact, sans-serif','right');
+      } else if (index===1) {
+        ellipse(ctx,530,93,130,130,'#85392b');
+        ellipse(ctx,530,93,96,96,model.accent);
+        ctx.save();ctx.translate(530,93);
+        for(let ray=0;ray<17;ray++) {
+          ctx.rotate(Math.PI*2/17);
+          poly(ctx,[[107,-5],[150,0],[107,5]],'#f1a650');
+        }
+        ctx.restore();
+        for(let i=0;i<5;i++){
+          const y=88+i*21;
+          poly(ctx,[[0,y-30],[275,y-9],[458,y+5],[618,y+1],[870,y-55],[870,y-39],[618,y+12],[458,y+17],[275,y+5],[0,y-20]],i%2?'#ffc05b':'#ffda79');
+        }
+        label(ctx,'SUN CHASER',49,72,'#fff2bf','900 48px Impact, sans-serif');
+        label(ctx,'AFTER HOURS',796,157,'#fff2bf','bold 14px monospace','right');
+      } else {
+        for(let row=0;row<5;row++) for(let tile=0;tile<19;tile++){
+          if((row+tile)%2===0){
+            const y=row*37+5;const x=tile*55-60;const lean=(row-2)*22;
+            poly(ctx,[[x+lean,y],[x+lean+54,y+8],[x+lean+81,y+43],[x+lean+27,y+35]],tile%3===1?'#eedab0':model.accent);
+          }
+        }
+        const waves=new Path2D('M -1 112 C 140 70 303 160 465 113 S 707 54 875 80 L 875 128 C 697 101 615 143 465 176 S 159 108 -1 172 Z');
+        paint(ctx,waves,'#262244');
+        label(ctx,'NIGHT SHIFT',230,144,'#f6f2c4','900 46px Impact, sans-serif');
+        line(ctx,[[635,108],[661,103],[681,107],[696,98]],'#b3a4e7',5);
+      }
+      grain(ctx,index+5,size.w,size.h,870,'#211b301e');
+      grain(ctx,index+9,size.w,size.h,560,'#fff9d740');
+      return canvas;
+    }
+    function drawNew(model, index) {
+      const canvas=makeCanvas(size.w,size.h);
+      const ctx=canvas.getContext('2d');
+      ctx.fillStyle=model.fresh;ctx.fillRect(0,0,size.w,size.h);
+      for(let row=0;row<40;row++) {
+        const y=4+row*5;
+        ctx.beginPath(); ctx.moveTo(-10,y);
+        ctx.bezierCurveTo(154,y+Math.sin(row)*18,460,y-16,888,y+row%9-4);
+        ctx.strokeStyle= row%7===0 ? '#193c3635' : '#fff8e238';
+        ctx.lineWidth=row%7===0?2:1;ctx.stroke();
+      }
+      for(const x of [72, 371+index*6, 718]) {
+        ctx.save();ctx.translate(x,91);ctx.rotate(.08);
+        ctx.strokeStyle='#15272924';ctx.lineWidth=1.5;
+        for(let ring=0;ring<5;ring++){ctx.beginPath();ctx.ellipse(0,0,16+ring*13,3+ring*2,0,0,Math.PI*2);ctx.stroke()}
+        ctx.restore();
+      }
+      grain(ctx,index+15,size.w,size.h,620,'#29393725');
+      return canvas;
+    }
+    const original = models.map(drawOld);
+    const fresh = models.map(drawNew);
+
+    function deck(ctx, index, x, y, scale, state, withMounts=true) {
+      ctx.save();ctx.translate(x,y);ctx.scale(scale,scale);
+      ctx.save();ctx.translate(0,7);
+      paint(ctx,shape,'#95633e');
+      ctx.strokeStyle='#342c24';ctx.lineWidth=4;ctx.stroke(shape);ctx.restore();
+      ctx.save();ctx.translate(0,3);ctx.strokeStyle='#e2a86a';ctx.lineWidth=6;ctx.stroke(shape);ctx.restore();
+      ctx.save();ctx.clip(shape);
+      ctx.drawImage(original[index],0,0);
+      for(const segment of state?.bare ?? []) {
+        const slice=size.w/count;
+        ctx.drawImage(fresh[index],segment*slice,0,slice,size.h,segment*slice,0,slice,size.h);
+      }
+      const grainShadow=ctx.createLinearGradient(0,6,0,189);
+      grainShadow.addColorStop(0,'#29190c46');grainShadow.addColorStop(.26,'#fffded09');grainShadow.addColorStop(.8,'#fff7bc0a');grainShadow.addColorStop(1,'#1f1b233e');
+      ctx.fillStyle=grainShadow;ctx.fillRect(0,0,size.w,size.h);
+      if(withMounts) {
+        for(const xx of [156,177,693,714]){
+          for(const yy of [77,116]){
+            ellipse(ctx,xx,yy,4,4,'#352b2c');
+            ellipse(ctx,xx,yy+1.3,2.6,1,'#fff7c273');
+          }
+        }
+      }
+      if(state?.phase==='wash') for(let i=0;i<count;i++) if(!state.clean.has(i)) foam(ctx,i);
+      ctx.restore();
+      ctx.strokeStyle='#372c26';ctx.lineWidth=3;ctx.stroke(shape);
+      if(state && ['mask','sand','peel'].includes(state.phase)) for(const segment of state.tape) tape(ctx, segment);
+      ctx.restore();
+    }
+    function foam(ctx, index) {
+      const x=index*145;
+      ctx.fillStyle='#58524538';ctx.fillRect(x,0,145,196);
+      for(let i=0;i<24;i++) {
+        const px=x+(i*57+i*i*3)%147;
+        const py=26+(i*89+i*i*5)%145;
+        const r=6+(i*11)%24;
+        ellipse(ctx,px,py,r,r*.72,'#dbecdbba');
+        ellipse(ctx,px-2,py-2,r*.77,r*.49,'#fff9ddc8');
+        if(i%4===0) ellipse(ctx,px+1,py-2,r*.27,r*.21,'#fffbe9');
+      }
+    }
+    function tape(ctx,index) {
+      const x=index*145;
+      const mark=[[x+5,0],[x+32,4],[x+58,-4],[x+80,1],[x+104,-5],[x+141,2],[x+141,192],[x+118,197],[x+88,192],[x+66,201],[x+46,195],[x+20,198],[x+5,192]];
+      poly(ctx,mark.map(([px,py])=>[px+3,py+5]),'#38381856');
+      poly(ctx,mark,'#fae2a1');
+      for(let s=0;s<23;s++) line(ctx,[[x+7,13+s*8],[x+137,10+s*8]],s%3===0?'#836a3d35':'#ffffff37',1);
+      label(ctx,'KEEP',x+73,103,'#695839','bold 26px monospace','center');
+      poly(ctx,[[x+126,191],[x+142,173],[x+142,194]],'#fff8d6');
+    }
+    function textureBench() {
+      const canvas=makeCanvas(1000,432);
+      const ctx=canvas.getContext('2d');
+      const light=ctx.createRadialGradient(500,134,50,500,164,552);
+      light.addColorStop(0,'#e8bf86');light.addColorStop(1,'#ac774e');
+      ctx.fillStyle=light;ctx.fillRect(0,0,1000,432);
+      grain(ctx,14,1000,432,2800,'#52291e27');
+      for(let i=0;i<52;i++) {
+        const y=(i*32+i*i*7)%432;
+        ctx.beginPath();ctx.moveTo(0,y);ctx.bezierCurveTo(287,y-20,654,y+20,1000,y+5);
+        ctx.strokeStyle=i%6===0?'#63322027':'#ffe3a537';ctx.lineWidth=i%6===0?2:1;ctx.stroke();
+      }
+      for(const y of [55,332]){
+        line(ctx,[[0,y],[1000,y+3]],'#492d264d',2);
+        line(ctx,[[0,y+3],[1000,y+5]],'#f0bf7e91',1);
+      }
+      label(ctx,'FINISH BENCH',36,40,'#4c342d','900 20px monospace');
+      ctx.save();ctx.translate(28,386);
+      const ruler=new Path2D('M0 0 H793 V28 H0 Z');
+      paint(ctx,ruler,'#e1c07a');ctx.strokeStyle='#54412b';ctx.lineWidth=2;ctx.stroke(ruler);
+      for(let i=0;i<79;i++){
+        const height=i%10===0?14:i%5===0?10:6;
+        line(ctx,[[5+i*10,0],[5+i*10,height]],'#645336',1);
+        if(i%10===0) label(ctx,String(i),7+i*10,23,'#645336','bold 10px monospace');
+      }
+      ctx.restore();
+      ctx.save();ctx.translate(876,43);ctx.rotate(.14);
+      const rag=new Path2D('M-23 -16 L87 -18 L91 38 L-28 42 Z');
+      paint(ctx,rag,'#3b5e54');ctx.strokeStyle='#223f3b';ctx.lineWidth=3;ctx.stroke(rag);
+      for(let i=0;i<9;i++) line(ctx,[[-17,-11+i*5],[80,-14+i*5]],i%3===0?'#93a56c':'#758c61',1);
+      line(ctx,[[-20,-10],[-21,35],[83,31]],'#b5bb86',1.6);
+      ctx.restore();
+      ellipse(ctx,926,387,42,12,'#482d234b');
+      ellipse(ctx,929,380,40,31,'#4f6359');
+      ellipse(ctx,929,376,39,29,'#e0ad5e');
+      ellipse(ctx,928,375,33,24,'#ece2a0');
+      ellipse(ctx,928,375,17,11,'#4c623f');
+      label(ctx,'WAX',923,379,'#f6e6a4','900 8px monospace','center');
+      return canvas;
+    }
+    const wood = textureBench();
+    function base(canvas) {
+      const ctx=canvas.getContext('2d');
+      ctx.setTransform(canvas.width/1000,0,0,canvas.height/432,0,0);
+      ctx.clearRect(0,0,1000,432);
+      return ctx;
+    }
+    function drawBench() {
+      const ctx=base(bench);
+      ctx.drawImage(wood,0,0);
+      const state=drafts[chosen];
+      const model=models[chosen];
+      label(ctx,model.name,964,102,'#4f3528','bold 21px monospace','right');
+      ctx.save();ctx.shadowColor='#4b2b20a6';ctx.shadowBlur=20;ctx.shadowOffsetY=17;ctx.translate(size.x,size.y);
+      paint(ctx,shape,'#493023');ctx.restore();
+      deck(ctx,chosen,size.x,size.y,1,state);
+      if (state.phase==='reveal') {
+        shine(ctx,160,310,14,'#fff4c4');
+        shine(ctx,874,130,21,'#fff4c4');
+      }
+    }
+    function shine(ctx,x,y,r,color) {
+      poly(ctx,[[x-r,y],[x-3,y-3],[x,y-r],[x+3,y-3],[x+r,y],[x+3,y+3],[x,y+r],[x-3,y+3]],color);
+    }
+    function soundFx(type) {
+      if(!sound) return;
+      const Audio=window.AudioContext || window.webkitAudioContext;
+      if(!Audio) return;
+      audioContext ??= new Audio();
+      if (audioContext.state==='suspended') audioContext.resume().catch(()=>{});
+      const now=audioContext.currentTime;
+      const duration={wash:.106,sand:.135,tape:.033,peel:.23,seal:.16,push:.13,flip:.18,land:.14}[type];
+      const gain=audioContext.createGain();
+      const filter=audioContext.createBiquadFilter();
+      const noise=audioContext.createBuffer(1,Math.floor(audioContext.sampleRate*duration),audioContext.sampleRate);
+      const samples=noise.getChannelData(0);
+      for(let i=0;i<samples.length;i++) samples[i]=(Math.random()*2-1)*(type==='peel' ? .65+.35*Math.sin(i*.078):1);
+      const source=audioContext.createBufferSource();source.buffer=noise;
+      filter.type='lowpass';filter.frequency.setValueAtTime({wash:880,sand:2200,tape:1450,peel:4100,seal:420,push:300,flip:1250,land:260}[type],now);
+      gain.gain.setValueAtTime(.001,now);gain.gain.exponentialRampToValueAtTime(.19,now+.013);gain.gain.exponentialRampToValueAtTime(.001,now+duration);
+      source.connect(filter).connect(gain).connect(audioContext.destination);source.start();
+    }
+
+    function parkBackground() {
+      const canvas=makeCanvas(1000,432);
+      const ctx=canvas.getContext('2d');
+      ctx.fillStyle='#d5d7a6';ctx.fillRect(0,0,1000,432);
+      ellipse(ctx,690,94,87,87,'#f9c66e');
+      poly(ctx,[[0,147],[74,127],[74,180],[125,180],[125,136],[147,136],[147,96],[219,96],[219,162],[283,162],[283,124],[359,124],[359,213],[461,213],[461,150],[505,150],[505,187],[569,187],[569,133],[663,133],[663,172],[747,172],[747,145],[826,145],[826,111],[896,111],[896,153],[957,153],[957,123],[1000,123],[1000,326],[0,326]],'#a39f73');
+      for(let i=0;i<20;i++){
+        const x=i*53, y=215+i%3*8;
+        ellipse(ctx,x,y,35,21,'#6b7756');
+      }
+      poly(ctx,[[0,242],[1000,242],[1000,365],[0,365]],'#6f866a');
+      const fence='#3a594c';
+      line(ctx,[[0,272],[1000,272]],fence,4);line(ctx,[[0,232],[1000,232]],fence,4);
+      for(let i=0;i<25;i++) line(ctx,[[i*43,229],[i*43,273]],fence,2);
+      poly(ctx,[[0,278],[1000,278],[1000,432],[0,432]],'#c5aa85');
+      poly(ctx,[[0,331],[1000,331],[1000,432],[0,432]],'#74766b');
+      line(ctx,[[0,332],[1000,332]],'#e6cf9f',6);
+      for(let i=0;i<10;i++){
+        const x=i*103;
+        poly(ctx,[[x,397],[x+39,397],[x+34,402],[x-5,402]],'#edc94f');
+      }
+      line(ctx,[[0,381],[1000,381]],'#454c45',3);grain(ctx,37,1000,432,2800,'#352f2423');
+      ellipse(ctx,600,353,117,13,'#43452e45');
+      poly(ctx,[[494,315],[644,315],[681,328],[532,328]],'#eecb83');
+      poly(ctx,[[532,328],[681,328],[681,347],[532,347]],'#e88153');
+      poly(ctx,[[494,315],[532,328],[532,347],[494,334]],'#9f5d49');
+      line(ctx,[[494,315],[644,315],[681,328],[681,347],[532,347],[494,334],[494,315],[532,328],[532,347]],'#352f2b',3);
+      line(ctx,[[532,328],[681,328]],'#352f2b',3);
+      label(ctx,'CURB LOT',34,43,'#283c33','900 24px monospace');
+      return canvas;
+    }
+    const lot=parkBackground();
+    function skater(ctx,x,y,jumping) {
+      ctx.save();ctx.translate(x,y);ctx.lineJoin='round';
+      const pants='#2e4351', outlines='#242b29', sole='#ebdbac', jacket='#ed6438', skin='#a86c4f';
+      const rear= jumping ? [[1,-67],[-45,-58],[-51,-36]] : [[1,-68],[-36,-38],[-48,-7]];
+      const front= jumping ? [[12,-67],[48,-54],[28,-27]] : [[12,-69],[42,-39],[46,-8]];
+      for(const [points,color] of [[rear,'#364d57'],[front,pants]]) {
+        line(ctx,points,outlines,24);line(ctx,points,color,19);
+        const [footX,footY]=points.at(-1);
+        const shoe = new Path2D();shoe.roundRect(footX-11,footY-5,34,13,5);
+        paint(ctx,shoe,'#283124');ctx.strokeStyle='#242b21';ctx.lineWidth=3;ctx.stroke(shoe);
+        line(ctx,[[footX-9,footY+6],[footX+20,footY+6]],sole,3);
+      }
+      const armA= jumping ? [[25,-106],[60,-120],[77,-101]] : [[25,-107],[50,-87],[51,-72]];
+      const armB= jumping ? [[-6,-101],[-37,-126],[-58,-112]] : [[-5,-99],[-33,-80],[-30,-63]];
+      for(const points of [armB,armA]){
+        line(ctx,points,outlines,18);line(ctx,points,jacket,13);
+        ellipse(ctx,...points.at(-1),8,9,skin);
+      }
+      const body=new Path2D('M -18 -113 Q -9 -128 15 -125 Q 40 -119 38 -94 L 28 -66 Q 7 -53 -19 -66 L -27 -93 Z');
+      paint(ctx,body,jacket);ctx.strokeStyle=outlines;ctx.lineWidth=3;ctx.stroke(body);
+      line(ctx,[[14,-120],[10,-100],[11,-72]],'#a63f29',2);
+      line(ctx,[[-20,-77],[4,-72],[29,-77]],'#ffc16d',3);
+      ellipse(ctx,13,-132,10,12,skin);
+      ellipse(ctx,18,-150,20,23,outlines);ellipse(ctx,18,-149,17,20,skin);
+      ellipse(ctx,30,-146,3,2,outlines);
+      poly(ctx,[[30,-150],[41,-139],[31,-137]],skin);
+      ellipse(ctx,14,-163,22,15,'#39493c');
+      poly(ctx,[[-9,-164],[24,-170],[46,-161],[45,-156],[-10,-154]],'#d0e876');
+      ellipse(ctx,3,-148,4,6,'#8a5340');
+      ctx.restore();
+    }
+    function skateDeck(ctx,index,state,x,y,rotation,flip) {
+      const face=Math.cos(flip);
+      ctx.save();ctx.translate(x,y);ctx.rotate(rotation);ctx.scale(1,Math.max(.11,Math.abs(face)));
+      if(face<0){
+        ctx.scale(1,.95);deck(ctx,index,-96,-22,.218,state);
+      }else{
+        const grip=new Path2D('M-84 -6 L-57 0 L59 0 L85 -8 Q95 -9 94 -5 L83 3 L58 8 L-63 8 L-85 1 Z');
+        paint(ctx,grip,'#252d29');ctx.strokeStyle='#211e1a';ctx.lineWidth=2;ctx.stroke(grip);
+        line(ctx,[[-81,2],[-62,7],[63,7],[86,-2]],'#bc874e',4);
+        for(const wheel of [-57,60]) {
+          ellipse(ctx,wheel,13,9,10,'#252827');
+          ellipse(ctx,wheel,13,6,7,'#edda9d');
+          ellipse(ctx,wheel,13,2,2,'#654f43');
+        }
+      }
+      ctx.restore();
+    }
+    function deckCam(ctx,state) {
+      const windowFrame=new Path2D();windowFrame.roundRect(34,61,410,138,8);
+      paint(ctx,windowFrame,'#263b34');
+      label(ctx,'DECK CAM',54,86,'#d9eca8','900 17px monospace');
+      label(ctx,models[chosen].name,422,86,'#f3e7c3','bold 16px monospace','right');
+      deck(ctx,chosen,59,102,.407,state);
+      shine(ctx,408,165,10,'#fff1ba');
+    }
+    function drawPark(progress=1) {
+      const ctx=base(park);ctx.drawImage(lot,0,0);
+      const state=drafts[chosen];
+      const phase=state.phase;
+      const jump=phase==='jump';
+      const x=jump ? 390+423*progress : { ready:160,rolling:160+230*progress,poised:390,landed:813 }[phase];
+      const air=jump?122*Math.sin(progress*Math.PI):0;
+      const contact=352-air;
+      const flip=jump?Math.PI*2*Math.max(0,Math.min(1,(progress-.09)/.8)):0;
+      if (jump || phase==='landed') deckCam(ctx,state);
+      ellipse(ctx,x,372,82-air/3,10-air/28,'#2e392c65');
+      skater(ctx,x,contact,jump);
+      skateDeck(ctx,chosen,state,x,contact,jump?Math.sin(progress*Math.PI)*(-.6+progress*1.2):0,flip);
+      if(Math.cos(flip)<-.5) shine(ctx,x+109,contact-20,15,'#fff4be');
+      if (phase==='poised') {
+        line(ctx,[[449,347],[469,347],[461,340]],'#f6eab7',4);
+        line(ctx,[[469,347],[461,354]],'#f6eab7',4);
+      }
+    }
+
+    const phaseText={
+      wash:['Wash off the grime.', 'Swipe across the foam, or tap each section.'],
+      mask:['Choose where the old art stays.', 'Tap sections to tape them. Leave at least one section bare.'],
+      sand:['Sand the exposed wood.', 'Swipe across the deck. The tape protects the art underneath.'],
+      peel:['Ready to peel.', 'Lift the tape to see the old graphic against fresh wood.'],
+      reveal:['Your finish is revealed.', 'Seal the deck to put it on your rack and take it out to the curb.'],
+      ready:['Take it outside.', 'Your deck is sealed and on the rack. Push off toward the curb.'],
+      rolling:['Rolling to the curb.', 'Get ready to flip the deck.'],
+      poised:['The curb is yours.', 'Kickflip to see your artwork flash underneath.'],
+      jump:['Board in the air!', 'Your artwork is on the deck cam.'],
+      landed:['Kickflip landed.', 'Take another run or try a different tape pattern.']
+    };
+    const actionHandlers=[];
+    const actionButtons=['primary','secondary'].map((kind,position)=>{
+      const button=document.createElement('button');button.className=`action ${kind}`;button.type='button';button.hidden=true;
+      onPress(button,()=>actionHandlers[position]?.());actions.append(button);return button;
+    });
+    function action(position, text, handler, disabled=false) {
+      const button=actionButtons[position];
+      button.hidden=!text;button.textContent=text || '';button.disabled=disabled;actionHandlers[position]=handler;
+    }
+    function updateActions(phase) {
+      const state=drafts[chosen];
+      action(1,null);
+      switch(phase) {
+        case 'mask':action(0,'Start sanding',()=>setPhase('sand'),state.tape.size===0);break;
+        case 'sand':action(0,null);action(1,'Retape',()=>{state.bare.clear();setPhase('mask')});break;
+        case 'peel':action(0,'Peel tape',()=>{soundFx('peel');setPhase('reveal');for(const strip of state.tape) benchEffect(strip,'peel')});action(1,'Retape',()=>{state.bare.clear();setPhase('mask')});break;
+        case 'reveal':action(0,'Seal deck',seal);action(1,'Retape',()=>{state.bare.clear();setPhase('mask')});break;
+        case 'ready':action(0,'Push off',push);action(1,'Refinish deck',resetDeck);break;
+        case 'poised':action(0,'Kickflip',kickflip);break;
+        case 'landed':action(0,'Kickflip again',push);action(1,'Refinish deck',resetDeck);break;
+        default:action(0,null);
+      }
+    }
+    function updateControls() {
+      const state=drafts[chosen];
+      const phase=state.phase;
+      const activeControls=['wash','mask','sand'].includes(phase);
+      strips.hidden=!activeControls;
+      strips.dataset.mode=phase;
+      const updateLabel={ wash:'Wash',mask:'Tape',sand:'Sand' }[phase];
+      for (const [index,button] of stripButtons.entries()) {
+        const keep=state.tape.has(index);
+        button.disabled=phase==='wash' && state.clean.has(index) || phase==='sand' && (keep || state.bare.has(index));
+        button.setAttribute('aria-label',`${updateLabel || 'Deck'} section ${index+1}${phase==='sand' && keep?', art protected':''}`);
+        if(phase==='mask') button.setAttribute('aria-pressed',String(keep));
+        else button.removeAttribute('aria-pressed');
+      }
+      updateActions(phase);
+    }
+    function updateBenchLabel() {
+      const model=models[chosen],state=drafts[chosen];
+      const description= state.bare.size
+        ? `${model.name}. Sections ${[...state.tape].sort().map((index)=>index+1).join(', ')} keep the original ${model.paint}. Other sections show fresh ${model.wood} wood.`
+        : `${model.name}, original ${model.paint} artwork${state.phase==='wash'?' under foam':''}.`;
+      bench.setAttribute('aria-label',description);
+      park.setAttribute('aria-label',`Curb lot. ${description}`);
+    }
+    function renderScene() {
+      const state=drafts[chosen];
+      const phase=state.phase;
+      const skate=currentStage[phase]===4;
+      select('#bench').hidden=skate;
+      select('#park').hidden=!skate;
+      select('#instruction').textContent=phaseText[phase][0];
+      select('#detail').textContent=phase==='reveal' && models[chosen].accepts(state.tape)
+        ? `${models[chosen].client}’s request is matched. Seal the deck to skate it.` : phaseText[phase][1];
+      for (const [index,step] of Array.from(document.querySelectorAll('.steps li')).entries()) {
+        if(index===currentStage[phase]) step.setAttribute('aria-current','step');
+        else step.removeAttribute('aria-current');
+        step.toggleAttribute('data-done',index<currentStage[phase]);
+      }
+      updateControls();updateBenchLabel();
+      if(skate) drawPark(phase==='rolling'||phase==='jump'?0:1);
+      else drawBench();
+    }
+    function setPhase(phase) {
+      const previous=document.activeElement;
+      const focusInControls=actions.contains(previous) || strips.contains(previous);
+      drafts[chosen].phase=phase;renderScene();
+      if(focusInControls && (previous.hidden || previous.disabled || previous.closest('[hidden]'))) {
+        const next=stripButtons.find((button)=>!strips.hidden&&!button.disabled) || actionButtons.find((button)=>!button.hidden&&!button.disabled);
+        next?.focus({preventScroll:true});
+      }
+    }
+    function thumb(index,state) {
+      const canvas=makeCanvas(240,85);
+      deck(canvas.getContext('2d'),index,4,15,.266,state,false);
+      canvas.setAttribute('aria-hidden','true');return canvas;
+    }
+    function showOrders() {
+      for(const [index,button] of orderButtons.entries()) button.setAttribute('aria-pressed',String(index===chosen));
+      const model=models[chosen];
+      const client=document.createElement('strong');client.textContent=`${model.client} asks: `;
+      select('.order-description').replaceChildren(client,model.wish);
+    }
+    function showRack() {
+      const container=select('#rack');container.replaceChildren();
+      if(!rack.size){const hint=document.createElement('p');hint.textContent='Seal a deck to save it here.';container.append(hint);return;}
+      for(const [index,state] of rack) {
+        const item=document.createElement('div');item.className='rack-item';
+        const text=document.createElement('span');text.textContent=models[index].name;
+        const match=document.createElement('small');
+        match.textContent=models[index].accepts(state.tape)?'Order matched':'Custom finish';text.append(match);
+        item.append(thumb(index,state),text);container.append(item);
+      }
+    }
+    function seal() {
+      const state=drafts[chosen];
+      rack.set(chosen,{ bare:new Set(state.bare),tape:new Set(state.tape) });
+      soundFx('seal');showRack();setPhase('ready');
+    }
+    function resetDeck() {
+      cancelAnimationFrame(animation);drafts[chosen]=makeDraft();setPhase('wash');
+    }
+    function animateRide(phase,next,duration) {
+      const restoreFocus=actions.contains(document.activeElement);
+      if(motion.matches){setPhase(next);if(restoreFocus) actionButtons[0].focus({preventScroll:true});return;}
+      setPhase(phase);
+      const started=performance.now();
+      function frame(now) {
+        const progress=Math.min(1,(now-started)/duration);
+        drawPark(progress);
+        if(progress<1) animation=requestAnimationFrame(frame);
+        else {if(next==='landed') soundFx('land');setPhase(next);if(restoreFocus) actionButtons[0].focus({preventScroll:true});}
+      }
+      animation=requestAnimationFrame(frame);
+    }
+    function push() { soundFx('push');animateRide('rolling','poised',670); }
+    function kickflip() { soundFx('flip');animateRide('jump','landed',1180); }
+
+    function finishStroke() {
+      const state=drafts[chosen];
+      if(state.phase==='wash' && state.clean.size===count) setPhase('mask');
+      else if(state.phase==='sand' && state.bare.size+state.tape.size===count) setPhase('peel');
+    }
+    function benchEffect(index,type) {
+      if(motion.matches)return;
+      const ribbon=type==='peel';
+      const amount=ribbon?1:7;
+      const container=select('#bench');
+      for(let piece=0;piece<amount;piece++) {
+        const particle=document.createElement('i');
+        particle.className=`particle ${ribbon?'ribbon':type}`;
+        const fraction=(index+(ribbon?.12:.15+piece*.115))/count;
+        const width=ribbon?'11%':`${4+piece%3*2}px`;
+        const height=ribbon?'36%':`${3+piece%4}px`;
+        Object.assign(particle.style,{left:`${6.5+fraction*87}%`,top:`${ribbon?28:43+(piece*7)%21}%`,width,height});
+        container.append(particle);
+        const lift=ribbon?-35:-8-piece*3;
+        const drift=ribbon?21:piece*11-28;
+        const animation=particle.animate([{opacity:.93,transform:'translate(0,0)'},{opacity:0,transform:`translate(${drift}px,${lift}px) rotate(${ribbon?21:70}deg) scaleX(${ribbon?.62:.25})`}],{duration:ribbon?420:220+piece*15,easing:'ease-out'});
+        animation.onfinish=()=>particle.remove();
+      }
+    }
+    function useStrip(index) {
+      const state=drafts[chosen];
+      if(state.phase==='wash' && !state.clean.has(index)) {
+        state.clean.add(index);soundFx('wash');benchEffect(index,'wash');
+      }else if(state.phase==='sand' && !state.tape.has(index) && !state.bare.has(index)) {
+        state.bare.add(index);soundFx('sand');benchEffect(index,'sand');
+      }else if(state.phase==='mask') {
+        if(state.tape.has(index)) state.tape.delete(index);
+        else if(state.tape.size<count-1) state.tape.add(index);
+        else {select('#detail').textContent='All but one section are taped. Untape a section to move your tape.';return;}
+        select('#detail').textContent=`${state.tape.size} of ${count} sections will keep the old artwork.`;
+        soundFx('tape');
+      }else return;
+      updateControls();drawBench();
+    }
+    const stripButtons=Array.from({length:count},(_,index)=>{
+      const button=document.createElement('button');button.type='button';button.className='strip';
+      const crumb=document.createElement('span');crumb.textContent=String(index+1);crumb.setAttribute('aria-hidden','true');button.append(crumb);
+      onPress(button,(event)=>{
+        const keyboard=event.type==='click' && event.detail===0;
+        const phase=drafts[chosen].phase;
+        if(phase==='mask' || keyboard){useStrip(index);finishStroke();}
+        if(keyboard && phase!=='mask'){
+          const nextPhase=drafts[chosen].phase;
+          const next= nextPhase==='mask' ? stripButtons[0]
+            : nextPhase==='peel' ? actionButtons[0]
+            : stripButtons.slice(index+1).find((strip)=>!strip.disabled) || stripButtons.find((strip)=>!strip.disabled);
+          next?.focus({preventScroll:true});
+        }
+      });
+      strips.append(button);return button;
+    });
+    function strokeAt(event) {
+      const box=strips.getBoundingClientRect();
+      const x=event.clientX-box.left;
+      const y=event.clientY-box.top;
+      if(x<0||x>box.width||y<0||y>box.height){lastIndex=null;return;}
+      const index=Math.min(count-1,Math.floor(x/box.width*count));
+      if(lastIndex===null) useStrip(index);
+      else for(let item=Math.min(index,lastIndex);item<=Math.max(index,lastIndex);item++) useStrip(item);
+      lastIndex=index;
+    }
+    strips.addEventListener('pointerdown',(event)=>{
+      if(!['wash','sand'].includes(drafts[chosen].phase) || event.button!==0 || armed!==null)return;
+      armed=event.pointerId;lastIndex=null;strips.setPointerCapture(armed);strokeAt(event);
+    });
+    strips.addEventListener('pointermove',(event)=>{if(event.pointerId===armed)strokeAt(event)});
+    function endStroke(event){if(event.pointerId===armed){armed=null;lastIndex=null;finishStroke()}}
+    strips.addEventListener('pointerup',endStroke);
+    strips.addEventListener('pointercancel',endStroke);
+    strips.addEventListener('lostpointercapture',endStroke);
+
+    const orderButtons=models.map((model,index)=>{
+      const button=document.createElement('button');button.type='button';button.className='order';
+      const text=document.createElement('span');text.textContent=model.name;button.append(thumb(index),text);
+      onPress(button,()=>{
+        if(index===chosen) return;
+        cancelAnimationFrame(animation);
+        if (['rolling','jump'].includes(drafts[chosen].phase)) drafts[chosen].phase='ready';
+        chosen=index;showOrders();renderScene();
+      });
+      select('.order-list').append(button);return button;
+    });
+    onPress(select('.sound'),(event)=>{
+      sound=!sound;event.currentTarget.setAttribute('aria-pressed',String(sound));event.currentTarget.textContent=sound?'Sound on':'Sound off';
+      if(sound) soundFx('tape');
+    });
+    showOrders();showRack();renderScene();
+  </script>
+</body>
+</html>

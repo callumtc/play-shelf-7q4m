@@ -1,0 +1,859 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f5edff">
+<title>Sponge Flop!</title>
+<style>
+:root { color-scheme: light; --ink:#26173d; --muted:#624d7d; --paper:#fbf8ff; --line:#dfd0f1; --lime:#ebff76; font-family:system-ui,-apple-system,"Segoe UI",sans-serif; }
+* { box-sizing:border-box; }
+[hidden] { display:none !important; }
+body { margin:0; min-height:100svh; color:var(--ink); background:radial-gradient(ellipse at 80% 3%,#fce8fc 0%,transparent 43%),#f3ecfd; }
+button, a, input { -webkit-tap-highlight-color:transparent; }
+button { font:inherit; color:inherit; cursor:pointer; }
+button:focus-visible,a:focus-visible,input:focus-visible { outline:3px solid #ab41e1; outline-offset:3px; }
+button:disabled { cursor:default; }
+.shell { width:min(100% - 36px,1030px); margin:0 auto; padding:20px 0 24px; }
+header { display:flex; align-items:center; justify-content:space-between; gap:14px; }
+header a { color:var(--ink); font-weight:800; text-decoration:none; font-size:.86rem; }
+header a:hover { text-decoration:underline; }
+.clock { display:flex; align-items:center; gap:8px; background:#e6d8f5; border-radius:999px; padding:5px 10px; font-size:.78rem; font-weight:850; font-variant-numeric:tabular-nums; }
+.clock::before { content:""; display:block; width:8px; height:8px; border-radius:50%; background:#7953ad; }
+.clock[data-live=true]::before { background:#5d891e; }
+.clock[data-urgent=true] { background:#f9b7cf; }
+.hero { margin:14px 0 14px; display:flex; align-items:flex-end; justify-content:space-between; gap:12px; }
+h1 { font-size:clamp(2.45rem,7.4vw,5rem); line-height:.89; letter-spacing:-.085em; margin:0; font-weight:1000; }
+.hero p { font-weight:670; color:var(--muted); margin:8px 0 0; font-size:clamp(.79rem,1.6vw,1.02rem); }
+.layout { display:grid; grid-template-columns:minmax(0,1fr) 255px; gap:14px; align-items:start; }
+.playfield { min-width:0; }
+.scores { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; margin-bottom:7px; }
+.score { display:flex; align-items:center; min-width:0; gap:6px; padding:6px 9px; border-radius:12px 12px 5px 5px; background:var(--paper); border:1px solid var(--line); }
+.score.me { background:#f3ffbd; border-color:#d4df9b; }
+.swatch { width:12px; height:12px; flex:0 0 auto; border-radius:4px; border:1px solid #26173d70; background:var(--swatch); }
+.score-name { font-size:.8rem; font-weight:800; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.score strong { margin-left:auto; font-size:1rem; font-variant-numeric:tabular-nums; }
+.arena-wrap { position:relative; overflow:hidden; border-radius:19px; border:2px solid #21153a; background:#2b1d45; box-shadow:0 5px 0 #21153a; }
+canvas { width:100%; height:auto; display:block; touch-action:none; }
+.court-message { position:absolute; pointer-events:none; left:50%; top:10px; transform:translateX(-50%); max-width:calc(100% - 16px); border-radius:99px; background:#291943ed; color:#fff2fc; padding:5px 11px 6px; font-size:clamp(.62rem,1.8vw,.82rem); font-weight:850; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.court-message[data-good=true] { background:var(--lime); color:var(--ink); }
+.court-message[data-danger=true] { background:#ffc1d9; color:#421437; }
+.side { background:var(--paper); border:1px solid var(--line); border-radius:18px; padding:14px; display:flex; flex-direction:column; gap:13px; }
+.charge-head { display:flex; justify-content:space-between; gap:4px; font-size:.8rem; font-weight:850; }
+.charge-head strong { text-align:right; }
+.gauges { display:grid; grid-template-columns:repeat(3,1fr); gap:4px; margin-top:5px; }
+.gauges i { height:7px; border-radius:8px; background:#e8ddf4; }
+.gauges i.on { background:#7b4acf; }
+.gauges[data-danger=true] i.on { background:#cf3582; }
+.pad-row { display:grid; grid-template-columns:70px 1fr; gap:10px; align-items:center; }
+#stick { width:66px; height:66px; border:2px solid #c5aedf; border-radius:50%; background:radial-gradient(circle,#e8dcf8 0 40%,#d7c6ec 41% 46%,#e8dcf8 47% 67%,#f3ecfc 68% 100%); position:relative; touch-action:none; cursor:grab; }
+#stick::before { content:""; position:absolute; inset:10px; background:radial-gradient(circle at 50% 0,#8663a7 2px,transparent 3px),radial-gradient(circle at 50% 100%,#8663a7 2px,transparent 3px),radial-gradient(circle at 0 50%,#8663a7 2px,transparent 3px),radial-gradient(circle at 100% 50%,#8663a7 2px,transparent 3px); }
+#knob { position:absolute; left:50%; top:50%; width:26px; height:26px; border:2px solid #4b316b; border-radius:50%; background:#ac88dc; box-shadow:inset 0 3px #cbb0f2,0 2px #4b316b; transform:translate(calc(-50% + var(--jx,0px)),calc(-50% + var(--jy,0px))); pointer-events:none; }
+#flop { position:relative; border:2px solid var(--ink); overflow:hidden; isolation:isolate; min-height:61px; border-radius:13px; display:grid; align-content:center; padding:4px; background:var(--lime); box-shadow:0 4px 0 var(--ink); font-weight:950; font-size:1.3rem; line-height:1; letter-spacing:-.03em; }
+#flop::before { content:""; position:absolute; z-index:-1; left:0; bottom:0; width:var(--cool,0%); height:100%; background:#d0c8e1; }
+#flop:disabled { background:#eee6f7; }
+#flop:active:not(:disabled) { transform:translateY(2px); box-shadow:0 2px 0 var(--ink); }
+#flop small { margin-top:4px; font-size:.59rem; letter-spacing:.07em; font-weight:800; text-transform:uppercase; }
+.instructions { margin:0; color:var(--muted); line-height:1.38; font-size:.78rem; }
+.instructions strong { color:var(--ink); }
+.side-tools { display:flex; gap:6px; flex-wrap:wrap; }
+.quiet { padding:4px 8px; background:#f4edf9; border:1px solid var(--line); border-radius:8px; font-size:.7rem; font-weight:800; }
+.quiet:hover { background:#eaddf5; }
+.unlock { margin:0; padding:7px 8px; border-radius:8px; background:#fff0ba; font-size:.72rem; font-weight:760; }
+.result-shade { position:absolute; inset:0; display:grid; place-items:center; background:#241432b5; overflow:auto; padding:8px; }
+.result-card { width:min(100%,335px); padding:13px 16px 15px; border-radius:16px; border:2px solid var(--ink); box-shadow:0 5px 0 var(--ink); background:#fff5ff; text-align:center; }
+.result-card h2 { margin:0; font-size:clamp(1.65rem,5vw,2.4rem); letter-spacing:-.075em; line-height:1; }
+.result-card p { margin:5px 0 8px; font-weight:730; font-size:.83rem; }
+.result-card label { display:inline-flex; align-items:center; gap:4px; font-size:.75rem; font-weight:750; }
+.result-card label input { accent-color:#7546b6; width:17px; height:17px; }
+.result-card button { display:block; width:100%; margin-top:8px; border-radius:9px; min-height:42px; background:var(--lime); border:2px solid var(--ink); font-weight:900; }
+@media(min-width:761px) { .mobile-hint { display:none; } }
+@media(max-width:760px) {
+  .shell { width:min(100% - 20px,510px); padding:9px 0 max(13px,env(safe-area-inset-bottom)); }
+  .hero { margin:11px 0 8px; }
+  .hero p { margin-top:6px; }
+  .layout { display:block; }
+  .side { margin-top:8px; padding:7px 9px; gap:5px; display:grid; grid-template-columns:minmax(0,.77fr) minmax(0,1fr); align-items:center; }
+  .pad-row { grid-column:2; grid-row:1 / span 2; grid-template-columns:54px 1fr; gap:6px; }
+  #stick { width:52px; height:52px; }
+  #knob { width:22px; height:22px; }
+  #flop { min-height:49px; font-size:1.09rem; box-shadow:0 2px var(--ink); }
+  #flop small { margin-top:3px; font-size:.52rem; }
+  .score { padding:4px 7px; }
+  .court-message { top:6px; }
+  .charge-head { font-size:.67rem; }
+  .gauges { margin-top:3px; }
+  .gauges i { height:5px; }
+  .instructions { grid-column:1/-1; font-size:.68rem; line-height:1.22; }
+  .side-tools { grid-column:1; grid-row:2; }
+  .quiet { padding:2px 5px; font-size:.6rem; }
+  .unlock { grid-column:1/-1; }
+  .desktop-hint { display:none; }
+}
+@media(max-width:340px) { .score-name { font-size:.73rem; } .score { gap:4px; } .swatch { width:10px; height:10px; } }
+</style>
+<meta name="robots" content="noindex,nofollow"></head>
+<body>
+<main class="shell">
+  <header>
+    <a href="studio.html#sponge">← Play Shelf</a>
+    <div class="clock" id="clock"><span id="round">0:42</span><span id="clock-label">Ready</span></div>
+  </header>
+  <div class="hero">
+    <div><h1>Sponge Flop!</h1><p>Get soaked. Belly slide. Make a mess.</p></div>
+  </div>
+  <div class="layout">
+    <section class="playfield" aria-label="Paint gym">
+      <div class="scores" aria-label="Bursts scored">
+        <div class="score me"><i class="swatch" style="--swatch:#d9f26c" aria-hidden="true"></i><span class="score-name">You</span><strong id="score-0">0</strong></div>
+        <div class="score"><i class="swatch" style="--swatch:#ffa75b" aria-hidden="true"></i><span class="score-name">Peach</span><strong id="score-1">0</strong></div>
+        <div class="score"><i class="swatch" style="--swatch:#78dbe8" aria-hidden="true"></i><span class="score-name">Bubble</span><strong id="score-2">0</strong></div>
+      </div>
+      <div class="arena-wrap">
+        <canvas id="arena" width="680" height="528" aria-label="Paint court with two trays and two sponge opponents"></canvas>
+        <div class="court-message" id="message" role="status">Step into a paint tray to soak up a coat</div>
+        <div class="result-shade" id="results" hidden>
+          <div class="result-card" role="dialog" aria-modal="true" aria-labelledby="result-title">
+            <h2 id="result-title">Time!</h2>
+            <p id="result-copy"></p>
+            <label><input id="rule" type="checkbox" checked> Two coats boost splash radius</label>
+            <button id="again" type="button">Play again</button>
+          </div>
+        </div>
+      </div>
+    </section>
+    <section class="side" aria-label="Controls and charge">
+      <div class="charge" id="charge" aria-label="0 of 3 coats">
+        <div class="charge-head"><span>Soak</span><strong id="charge-copy">Dry</strong></div>
+        <div class="gauges" id="gauges" aria-hidden="true"><i></i><i></i><i></i></div>
+      </div>
+      <div class="pad-row">
+        <div id="stick" aria-label="Move stick"><span id="knob"></span></div>
+        <button id="flop" type="button" aria-keyshortcuts="Space">FLOP <small id="flop-copy">Belly slide</small></button>
+      </div>
+      <p class="instructions"><span class="desktop-hint"><strong>WASD / arrows</strong> to move · <strong>Space</strong> to flop.<br></span><span class="mobile-hint"><strong>Drag the stick</strong> to move. <strong>Tap the court</strong> to aim. </span>Hits and trays add coats. <strong>Three coats burst you.</strong></p>
+      <div class="side-tools">
+        <button class="quiet" id="sound" type="button" aria-pressed="false">Sound off</button>
+        <button class="quiet" id="reset" type="button">Restart</button>
+      </div>
+      <p class="unlock" id="unlock" hidden>Waffle sponge unlocked for this session!</p>
+    </section>
+  </div>
+</main>
+<script>
+'use strict';
+
+const byId = (id) => document.getElementById(id);
+const canvas = byId('arena');
+const ctx = canvas.getContext('2d');
+const W = 680, H = 528, COURT_W = 600, COURT_H = 460, ROUND_SECONDS = 42;
+const TRAYS = [{ x:78, y:335, wide:76, long:52 }, { x:523, y:138, wide:77, long:52 }];
+const SPONGES = [
+  { name:'You', top:'#effd7c', face:'#bfd857', side:'#859a35', hole:'#9cb348', splat:'#e8ff74' },
+  { name:'Peach', top:'#ffbb70', face:'#ff9861', side:'#be5a43', hole:'#d47848', splat:'#ffab68' },
+  { name:'Bubble', top:'#b7f8fa', face:'#73d8e5', side:'#559ab9', hole:'#5fbdcb', splat:'#87ebf0' },
+];
+const SPAWNS = [{x:170,y:335}, {x:324,y:262}, {x:438,y:201}, {x:584,y:365}, {x:298,y:389}, {x:145,y:119}];
+const state = { actors:[], left:ROUND_SECONDS, clock:0, live:false, over:false, boost:true,
+  particles:[], rings:[], stains:[], words:[], shake:0, message:'', messageLeft:0,
+  positive:false, warning:false, waffle:false, audio:false, round:0 };
+const input = { keys:new Set(), stickId:null, canvasId:null, x:0, y:0, originX:0, originY:0, dragged:false };
+const moveKeys = { a:[-1,0], arrowleft:[-1,0], d:[1,0], arrowright:[1,0], w:[0,-1], arrowup:[0,-1], s:[0,1], arrowdown:[0,1] };
+const clamp = (value, low, high) => Math.min(high, Math.max(low, value));
+const length = Math.hypot;
+const ease = (value) => 1 - (1 - value) ** 3;
+const lerp = (a,b,t) => a + (b-a)*t;
+const dist = (a,b) => length(a.x-b.x,a.y-b.y);
+const at = (x,y) => {
+  const depth = y / COURT_H;
+  return { x:W/2+(x-COURT_W/2)*(.835+depth*.225), y:59+y*.93 };
+};
+const boardX = (px,y) => COURT_W/2+(px-W/2)/(.835+y/COURT_H*.225);
+const face = (actor,x,y) => {
+  const distance = length(x,y);
+  if (distance < .001) return;
+  actor.fx = x/distance;
+  actor.fy = y/distance;
+};
+
+function makeActor(index) {
+  return { ...SPAWNS[index], index, fx:index===0 ? 1 : -1, fy:0, wet:index===1 ? 1 : 0,
+    pad:-1, vx:0, vy:0, points:0, dive:null, cooldown:index===2 ? .98 : .72,
+    shield:0, flash:0, respawns:0, gait:index*2, appearance:1 };
+}
+
+function welcome(text, duration=2.2, style='') {
+  state.message = text;
+  state.messageLeft = duration;
+  state.positive = style === 'good';
+  state.warning = style === 'danger';
+}
+
+function newRound() {
+  Object.assign(state, { actors:SPONGES.map((_,index) => makeActor(index)), left:ROUND_SECONDS,
+    clock:0, live:false, over:false, boost:byId('rule').checked, particles:[], rings:[], stains:[], words:[], shake:0 });
+  state.round++;
+  input.keys.clear();
+  releaseStick();
+  input.canvasId = null;
+  byId('results').hidden = true;
+  welcome(state.boost ? 'Step into a paint tray to soak up a coat' : 'Flat radius round · three coats still burst you', Infinity);
+  updateHUD();
+}
+
+function startRound() {
+  if (state.over || state.live) return;
+  state.live = true;
+  state.messageLeft = Math.min(state.messageLeft, 1.6);
+}
+
+function radiusFor(wet) {
+  const radius = [53,83,129];
+  return radius[wet === 2 && !state.boost ? 1 : wet];
+}
+
+function plannedDive(actor,dx=actor.fx,dy=actor.fy) {
+  const length = actor.wet === 2 ? 110 : 118;
+  return { x:clamp(actor.x+dx*length,24,COURT_W-24), y:clamp(actor.y+dy*length,25,COURT_H-25), radius:radiusFor(actor.wet) };
+}
+
+function tryFlop(actor) {
+  if (state.over || actor.dive || actor.cooldown > 0 || actor.shield > .48) return;
+  const plan = plannedDive(actor);
+  actor.dive = { fromX:actor.x, fromY:actor.y, ...plan, stage:'windup', time:0, wet:actor.wet };
+  actor.vx = actor.vy = 0;
+  chirp('windup', actor.index===0 ? .8 : .35);
+}
+
+function coat(actor,source) {
+  actor.wet++;
+  actor.flash = .34;
+  if (actor.wet === 3) {
+    burst(actor, source);
+  } else if (actor.index === 0) {
+    if (actor.wet === 2) welcome(state.boost ? 'One hit left · huge splash ready!' : 'One hit left · flop to squeeze dry!', 1.9, 'danger');
+    else if (source) welcome('Coated! Turn that hit into a splash.');
+    else welcome('Paint loaded · line up a belly flop', 1.6, 'good');
+  }
+  return actor.wet === 0;
+}
+
+function burst(actor,source) {
+  const color = SPONGES[actor.index].splat;
+  addSpray(actor.x,actor.y,color,37,1.45);
+  state.rings.push({x:actor.x,y:actor.y,color,radius:61,time:0,life:.47});
+  floatWord(actor.x,actor.y,'BURST!',color);
+  if (source) source.points++;
+  actor.respawns++;
+  const choices = SPAWNS.filter((spot) => !TRAYS.some((tray) => inTray(spot,tray)));
+  const safe = (spot) => Math.min(...state.actors.filter((other) => other !== actor).map((other) => dist(spot,other)));
+  const spawn = choices.reduce((best,spot) => safe(spot)>safe(best) ? spot : best);
+  Object.assign(actor,{x:spawn.x,y:spawn.y,wet:0,pad:-1,vx:0,vy:0,dive:null,cooldown:.6,shield:1.05,appearance:0});
+  if (actor.index === 0) {
+    welcome(source ? `${SPONGES[source.index].name} burst you · back in!` : 'Paint overflow · back in!', 2, 'danger');
+    state.shake = .25;
+  }
+  chirp('burst',.7);
+}
+
+function inTray(actor,tray) {
+  return ((actor.x-tray.x)/tray.wide)**2 + ((actor.y-tray.y)/tray.long)**2 < .78;
+}
+
+function checkTrays(actor) {
+  const pad = TRAYS.findIndex((tray) => inTray(actor,tray));
+  if (pad !== actor.pad && pad >= 0 && actor.shield <= 0 && actor.wet < 2) {
+    addSpray(actor.x,actor.y,'#dfadff',9,.53);
+    floatWord(actor.x,actor.y,'+1 COAT','#efcbff');
+    coat(actor,null);
+    chirp('soak',actor.index===0 ? .65 : .25);
+  }
+  actor.pad = pad;
+}
+
+function impact(actor,dive) {
+  const color = SPONGES[actor.index].splat;
+  actor.wet = 0;
+  state.rings.push({x:actor.x,y:actor.y,color,radius:dive.radius,time:0,life:.49});
+  state.stains.push({x:actor.x,y:actor.y, color, radius:dive.radius, salt:Math.random()*6, life:5.4});
+  addSpray(actor.x,actor.y,color,16+dive.wet*13, .78+dive.wet*.27);
+  if (actor.index === 0) state.shake = .16+dive.wet*.07;
+  chirp('splat',actor.index===0 ? 1 : .52);
+
+  let hits=0, bursts=0;
+  for (const victim of state.actors) {
+    if (victim === actor || victim.shield > 0 || dist(victim,actor)>dive.radius) continue;
+    hits++;
+    if (coat(victim,actor)) bursts++;
+    else addSpray(victim.x,victim.y,color,7,.7);
+  }
+  if (actor.index !== 0) return;
+  if (bursts >= 2) {
+    state.waffle = true;
+    welcome('DOUBLE BURST · Waffle sponge unlocked!', 3, 'good');
+  } else if (bursts) {
+    welcome('Bursted a rival! +1', 1.8, 'good');
+  } else if (hits) {
+    welcome(`Tagged ${hits === 1 ? 'a rival' : 'both rivals'}!`, 1.4, 'good');
+  } else if (dive.wet) {
+    welcome('Squeezed dry · soak up another coat', 1.3);
+  }
+}
+
+function addSpray(x,y,color,count,power) {
+  for (let i=0; i<count; i++) {
+    const angle = Math.random()*Math.PI*2;
+    const speed = (40+Math.random()*116)*power;
+    const life = .29+Math.random()*.53;
+    state.particles.push({x,y,z:6,vx:Math.cos(angle)*speed,vy:Math.sin(angle)*speed,
+      vz:74+Math.random()*123,life,maxLife:life,size:2+Math.random()*6,color});
+  }
+}
+
+function floatWord(x,y,text,color) {
+  state.words.push({x,y,text,color,time:.7});
+}
+
+function advanceDive(actor,dt) {
+  const dive = actor.dive;
+  dive.time += dt;
+  if (dive.stage === 'windup' && dive.time >= .145) {
+    dive.stage = 'air';
+    dive.time -= .145;
+  }
+  if (dive.stage === 'air') {
+    const progress = clamp(dive.time/.205,0,1);
+    actor.x = lerp(dive.fromX,dive.x,ease(progress));
+    actor.y = lerp(dive.fromY,dive.y,ease(progress));
+    if (progress >= 1) {
+      dive.stage = 'recover';
+      dive.time = 0;
+      impact(actor,dive);
+    }
+  }
+  if (dive.stage === 'recover' && dive.time >= .27) {
+    actor.dive = null;
+    actor.cooldown = actor.index === 0 ? .23 : .45+(actor.index-1)*.18;
+  }
+}
+
+function move(actor,dx,dy,dt) {
+  const speed = (actor.index === 0 ? 166 : 111 + actor.index*5) * (1 - actor.wet*.052);
+  const blend = Math.min(1,dt*17);
+  const strength = Math.min(1,length(dx,dy));
+  if (strength > .02) face(actor,dx,dy);
+  actor.vx = lerp(actor.vx, strength>.02 ? actor.fx*speed*strength : 0, blend);
+  actor.vy = lerp(actor.vy, strength>.02 ? actor.fy*speed*strength : 0, blend);
+  actor.x = clamp(actor.x + actor.vx*dt,24,COURT_W-24);
+  actor.y = clamp(actor.y + actor.vy*dt,25,COURT_H-25);
+  actor.gait += length(actor.vx,actor.vy)*dt*.059;
+}
+
+function playerInput() {
+  let dx=input.x, dy=input.y;
+  for (const key of input.keys) {
+    dx += moveKeys[key][0];
+    dy += moveKeys[key][1];
+  }
+  return [dx,dy];
+}
+
+function botStep(actor,dt) {
+  const others = state.actors.filter((candidate) => candidate !== actor);
+  const player = state.actors[0];
+  const preferPlayer = dist(actor,player)<275 || state.clock<4;
+  const target = preferPlayer ? player : others.reduce((best,other)=>dist(actor,other)<dist(actor,best)?other:best);
+  const distance = dist(actor,target);
+  const leadX = target.x + target.vx*.18;
+  const leadY = target.y + target.vy*.18;
+  const goalX = leadX-actor.x, goalY = leadY-actor.y;
+  const norm = length(goalX,goalY) || 1;
+  const landing = plannedDive(actor, goalX/norm, goalY/norm);
+  const edge = length(landing.x-leadX,landing.y-leadY);
+  if (state.clock>.7 && actor.cooldown<=0 && target.shield<.26 && distance<245 && edge<landing.radius*.86) {
+    face(actor,goalX,goalY);
+    tryFlop(actor);
+    return;
+  }
+  if (distance < 66) {
+    const turn = actor.index===1 ? 1 : -1;
+    move(actor, -.72*goalX/norm-turn*.51*goalY/norm, -.72*goalY/norm+turn*.51*goalX/norm,dt);
+    return;
+  }
+  const lane = actor.index===1 ? -1 : 1;
+  move(actor, goalX/norm+lane*.13*goalY/norm, goalY/norm-lane*.13*goalX/norm,dt);
+}
+
+function finishRound() {
+  state.over = true;
+  const best = Math.max(...state.actors.map((actor)=>actor.points));
+  const leaders = state.actors.filter((actor)=>actor.points===best);
+  const won = best>0 && leaders.length===1 && leaders[0].index===0;
+  byId('result-title').textContent = won ? 'You made the mess!' : leaders.length>1 ? 'It’s a tie!' : `${SPONGES[leaders[0].index].name} wins!`;
+  const points=state.actors[0].points;
+  byId('result-copy').textContent = points===1 ? 'You burst 1 sponge.' : `You burst ${points} sponges.`;
+  byId('results').hidden = false;
+  byId('again').focus({preventScroll:true});
+}
+
+function step(dt) {
+  if (state.live && !state.over) {
+    state.clock += dt;
+    state.left = Math.max(0,ROUND_SECONDS-state.clock);
+    if (state.left === 0) finishRound();
+    else for (const actor of state.actors) {
+      actor.cooldown = Math.max(0,actor.cooldown-dt);
+      actor.shield = Math.max(0,actor.shield-dt);
+      actor.flash = Math.max(0,actor.flash-dt);
+      actor.appearance = Math.min(1, actor.appearance+dt*6);
+      if (actor.dive) advanceDive(actor,dt);
+      else {
+        if (actor.index===0) move(actor,...playerInput(),dt);
+        else botStep(actor,dt);
+        if (!actor.dive) checkTrays(actor);
+      }
+    }
+  }
+  if (!state.live) {
+    const player = state.actors[0];
+    player.cooldown = 0;
+  }
+  state.messageLeft = Math.max(0,state.messageLeft-dt);
+  state.shake = Math.max(0,state.shake-dt);
+  for (const ring of state.rings) ring.time += dt;
+  state.rings = state.rings.filter((ring)=>ring.time<ring.life);
+  for (const stain of state.stains) stain.life -= dt;
+  state.stains = state.stains.filter((stain)=>stain.life>0);
+  for (const word of state.words) word.time -= dt;
+  state.words = state.words.filter((word)=>word.time>0);
+  for (const drop of state.particles) {
+    drop.x += drop.vx*dt;
+    drop.y += drop.vy*dt;
+    drop.z = Math.max(0,drop.z+drop.vz*dt);
+    drop.vz -= 730*dt;
+    drop.life -= dt;
+  }
+  state.particles = state.particles.filter((drop)=>drop.life>0);
+}
+
+function updateHUD() {
+  const player = state.actors[0];
+  const left = Math.ceil(state.left);
+  byId('round').textContent = `0:${String(left).padStart(2,'0')}`;
+  byId('clock-label').textContent = state.over ? 'Time' : state.live ? 'Live' : 'Ready';
+  byId('clock').dataset.live = state.live && !state.over;
+  byId('clock').dataset.urgent = state.live && !state.over && left<=8;
+  for (const actor of state.actors) byId(`score-${actor.index}`).textContent = actor.points;
+  byId('charge').setAttribute('aria-label', `${player.wet} of 3 coats`);
+  byId('charge-copy').textContent = ['Dry', '1 coat', '2 · Danger'][player.wet];
+  byId('gauges').dataset.danger = player.wet===2;
+  Array.from(byId('gauges').children).forEach((bar,index)=>bar.classList.toggle('on',index<player.wet));
+  const message = byId('message');
+  message.hidden = state.over || state.messageLeft<=0;
+  if (message.textContent !== state.message) message.textContent=state.message;
+  message.dataset.good = state.positive;
+  message.dataset.danger = state.warning;
+  const flop = byId('flop');
+  flop.disabled = Boolean(player.dive || player.cooldown>0 || player.shield>.48 || state.over);
+  flop.style.setProperty('--cool', `${player.dive?100:clamp(player.cooldown/.23,0,1)*100}%`);
+  byId('flop-copy').textContent = player.dive ? 'Squeezing…' : ['Belly slide','Wide splash',state.boost?'Huge splash':'Wide splash'][player.wet];
+  byId('unlock').hidden = !state.waffle;
+}
+
+function poly(points,fill,stroke,width=2) {
+  ctx.beginPath();
+  ctx.moveTo(points[0].x,points[0].y);
+  for (let index=1; index<points.length; index++) ctx.lineTo(points[index].x,points[index].y);
+  ctx.closePath();
+  if (fill) { ctx.fillStyle=fill; ctx.fill(); }
+  if (stroke) { ctx.lineWidth=width; ctx.strokeStyle=stroke; ctx.stroke(); }
+}
+
+function line(points,stroke,width=2) {
+  ctx.beginPath();
+  ctx.moveTo(points[0].x,points[0].y);
+  for (let index=1; index<points.length; index++) ctx.lineTo(points[index].x,points[index].y);
+  ctx.lineWidth=width;
+  ctx.strokeStyle=stroke;
+  ctx.stroke();
+}
+
+function pill(x,y,w,h,r,fill,stroke,width=1.5) {
+  ctx.beginPath();
+  ctx.roundRect(x,y,w,h,r);
+  if (fill) { ctx.fillStyle=fill; ctx.fill(); }
+  if (stroke) { ctx.lineWidth=width; ctx.strokeStyle=stroke; ctx.stroke(); }
+}
+
+function ellipse(x,y,wide,long,fill,stroke,width=2,rotation=0) {
+  ctx.beginPath();
+  ctx.ellipse(x,y,Math.max(.1,wide),Math.max(.1,long),rotation,0,2*Math.PI);
+  if (fill) { ctx.fillStyle=fill; ctx.fill(); }
+  if (stroke) { ctx.lineWidth=width; ctx.strokeStyle=stroke; ctx.stroke(); }
+}
+
+function text(value,x,y,size,color,weight=900,stroke=null) {
+  ctx.font = `${weight} ${size}px system-ui,sans-serif`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  if (stroke) { ctx.strokeStyle=stroke; ctx.lineWidth=3; ctx.strokeText(value,x,y); }
+  ctx.fillStyle = color;
+  ctx.fillText(value,x,y);
+}
+
+function floorShape(x,y,w,h,fill,stroke,width=2) {
+  poly([at(x,y),at(x+w,y),at(x+w,y+h),at(x,y+h)],fill,stroke,width);
+}
+
+function paintFloor() {
+  const wash=ctx.createLinearGradient(0,0,0,H);
+  wash.addColorStop(0,'#3a265c');
+  wash.addColorStop(1,'#241733');
+  ctx.fillStyle=wash;
+  ctx.fillRect(-30,-30,W+60,H+60);
+  for (let tile=-18; tile<660; tile+=32) {
+    const p0=at(tile,0), p1=at(tile+25,0);
+    poly([{x:p0.x,y:17},{x:p1.x,y:17},p1,p0],tile%64===14?'#513877':'#483367','#2b1d47',3);
+    pill(p0.x+4,28,Math.max(1,p1.x-p0.x-8),3,1.5,'#79589a');
+  }
+  floorShape(1,1,598,458,'#3a2b51','#251733',6);
+  const rows=10,cols=12;
+  for (let y=0;y<rows;y++) for (let x=0;x<cols;x++) {
+    floorShape(50*x,46*y,50,46,(x+y)%2===0?'#5b427e':'#604687','#73539470',.7);
+  }
+  floorShape(12,12,576,436,null,'#b892e4',2);
+  floorShape(18,18,564,424,null,'#aa82d370',1);
+  line([at(300,18),at(300,442)],'#ba92de9c',2);
+  ctx.setLineDash([6,6]);
+  ellipse(...Object.values(at(300,230)),88,64,null,'#c49bea95',2);
+  ctx.setLineDash([]);
+  const mid=at(300,230);
+  ellipse(mid.x,mid.y,26,19,'#7e57a6');
+  ellipse(mid.x-7,mid.y,7,5,'#9d79c4');
+  ellipse(mid.x+7,mid.y,7,5,'#9d79c4');
+  text('PAINT GYM',W/2,45,11,'#d7bbef',850);
+  for (const x of [32,110,188,412,490,568]) {
+    const p=at(x,460);
+    pill(p.x-20,p.y+11,40,7,3,'#51366c');
+    pill(p.x-19,p.y+11,38,2,1,'#6d5190');
+  }
+  for (const tray of TRAYS) drawTray(tray);
+}
+
+function drawTray(tray) {
+  const center=at(tray.x,tray.y);
+  const rx=tray.wide*(.835+tray.y/COURT_H*.225), ry=tray.long*.93;
+  ellipse(center.x,center.y+9,rx+5,ry+4,'#251734');
+  ellipse(center.x,center.y,rx+5,ry+4,'#e2b4ff','#251734',4);
+  ellipse(center.x,center.y,rx-3,ry-4,'#9360c4','#684290',2);
+  ellipse(center.x,center.y,rx-9,ry-9,'#b982e7');
+  ctx.save();
+  ctx.beginPath();
+  ctx.ellipse(center.x,center.y,rx-8,ry-8,0,0,Math.PI*2);
+  ctx.clip();
+  for (let i=0;i<5;i++) {
+    const yy=center.y-22+i*12;
+    const shift=Math.sin(state.clock*3+i)*8;
+    line([{x:center.x-rx+shift,y:yy},{x:center.x-12+shift,y:yy+4},{x:center.x+rx+shift,y:yy-1}],i%2?'#ca9bf3':'#a16ad5',4);
+  }
+  ctx.restore();
+  pill(center.x-25,center.y-9,50,19,6,'#74449f');
+  text('+ PAINT',center.x,center.y+1,10,'#fbe5ff');
+}
+
+function drawStain(stain) {
+  const p=at(stain.x,stain.y);
+  const points=[];
+  for (let i=0;i<28;i++) {
+    const phase=i/28*Math.PI*2;
+    const radius=(.36+.16*Math.sin(i*7+stain.salt)+.07*Math.cos(i*3))*stain.radius;
+    points.push({x:p.x+Math.cos(phase)*radius,y:p.y+Math.sin(phase)*radius*.82});
+  }
+  ctx.globalAlpha=Math.min(.22,stain.life*.18);
+  poly(points,stain.color);
+  ctx.globalAlpha=1;
+}
+
+function drawAim(actor) {
+  if (actor.dive?.stage === 'recover' || actor.shield>.6 || state.over) return;
+  const dive=actor.dive;
+  const planned=dive || plannedDive(actor);
+  const from=at(dive?.fromX ?? actor.x,dive?.fromY ?? actor.y);
+  const dest=at(planned.x,planned.y);
+  const color=SPONGES[actor.index].splat;
+  if (actor.index!==0 && !dive) return;
+  ctx.globalAlpha=dive?.stage==='windup' ? .87 : actor.wet===2 ? .61 : .37;
+  ctx.setLineDash(dive ? [7,5] : [4,6]);
+  ellipse(dest.x,dest.y,planned.radius*.94,planned.radius*.9,dive ? `${color}23` : null,color,dive ? 2.8 : 1.6);
+  line([from,dest],color,1.8);
+  ctx.setLineDash([]);
+  ellipse(dest.x,dest.y,5.5,5.5,null,color,2);
+  ctx.globalAlpha=1;
+}
+
+function drawRing(ring) {
+  const progress=ring.time/ring.life;
+  const growth=.18+.93*ease(progress);
+  const p=at(ring.x,ring.y);
+  const width=ring.radius*growth;
+  ctx.globalAlpha=(1-progress)*.85;
+  ellipse(p.x,p.y,width,width*.87,null,ring.color,2+7*(1-progress));
+  ellipse(p.x,p.y,width*.82,width*.71,null,'#fff4fb',1.5);
+  ctx.globalAlpha=(1-progress)*.17;
+  ellipse(p.x,p.y,width,width*.87,ring.color);
+  ctx.globalAlpha=1;
+}
+
+function drawSponge(actor,visualTime) {
+  const p=at(actor.x,actor.y);
+  const skin=SPONGES[actor.index];
+  const d=actor.dive;
+  const flight=d?.stage==='air' ? clamp(d.time/.205,0,1) : 0;
+  const wind=d?.stage==='windup' ? clamp(d.time/.145,0,1) : 0;
+  const recover=d?.stage==='recover' ? 1-clamp(d.time/.27,0,1) : 0;
+  const air=Math.sin(flight*Math.PI)*32;
+  const squash=1-.23*wind-.49*recover;
+  const depth=.81+actor.y/COURT_H*.26;
+  const scale=(1+actor.wet*.19)*depth*(.75+actor.appearance*.25);
+  const bob=length(actor.vx,actor.vy)>10 ? 2.5+Math.sin(actor.gait)*2.5 : Math.sin(visualTime*3+actor.index)*1.4;
+  const bodyColor=state.waffle && actor.index===0 ? '#f4bc68' : skin.top;
+  const outline='#2d2040';
+  ctx.globalAlpha=actor.appearance<1 ? .43+actor.appearance*.57 : 1;
+  ellipse(p.x,p.y,30*scale+8*recover,12*scale,'#2416339c');
+  if (actor.shield>0) {
+    ctx.globalAlpha=.5+Math.sin(visualTime*13)*.23;
+    ellipse(p.x,p.y,34*scale,17*scale,null,'#fff0fd',2);
+    ctx.globalAlpha=1;
+  }
+  ctx.save();
+  ctx.translate(p.x,p.y-air-bob);
+  ctx.rotate(-actor.fx*wind*.2 + actor.fx*Math.sin(flight*Math.PI)*.29 + actor.fx*recover*.095);
+  ctx.scale(scale*(1+.18*wind+.37*recover),scale*squash);
+  const stride=Math.sin(actor.gait)*3;
+  pill(-23,-9+stride,17,14,5,skin.side,outline,2);
+  pill(7,-9-stride,17,14,5,skin.side,outline,2);
+  pill(-39,-32,15,14,5,skin.face,outline,2);
+  pill(24,-32,15,14,5,skin.face,outline,2);
+  poly([{x:23,y:-58},{x:35,y:-67},{x:35,y:-23},{x:23,y:-12}],skin.side,outline,2.2);
+  pill(-29,-57,53,46,8,skin.face,outline,2.2);
+  poly([{x:-27,y:-56},{x:-16,y:-69},{x:28,y:-69},{x:35,y:-64},{x:23,y:-55}],bodyColor,outline,2.1);
+  ctx.save();
+  ctx.globalAlpha=.53;
+  if (state.waffle && actor.index===0) {
+    for (let y=-51;y<-18;y+=7) line([{x:-23,y},{x:18,y}],'#a56041',1);
+    for (let x=-20;x<20;x+=7) line([{x,y:-51},{x,y:-19}],'#a56041',1);
+  } else {
+    for (const [x,y,w,h] of [[-19,-50,3,2],[-24,-31,2,3],[16,-49,4,2],[16,-19,3,2],[-15,-19,5,2],[-7,-62,4,2],[10,-65,3,2],[23,-61,3,2]]) {
+      ellipse(x,y,w,h,skin.hole);
+    }
+  }
+  ctx.restore();
+  if (actor.wet) {
+    ctx.globalAlpha=actor.wet===2 ? .67 : .35;
+    pill(-26,-56,48,43,7,'#d17bf3');
+    ctx.globalAlpha=1;
+    ellipse(-20,-52,4,6,'#f9ddff');
+    ellipse(18,-51,3,4,'#f9ddff');
+  }
+  const lookX=actor.fx*3;
+  const blink=Math.sin(visualTime*1.9+actor.index*1.7)>.996;
+  const eyes=blink?1.1: actor.wet===2 ? 5 : 3.8;
+  ellipse(-13+lookX,-38,3.2,eyes,outline);
+  ellipse(7+lookX,-38,3.2,eyes,outline);
+  ellipse(-20+lookX,-30,4.5,2.3,'#ff8fae');
+  ellipse(14+lookX,-30,4.5,2.3,'#ff8fae');
+  if (actor.wet===2) ellipse(-3+lookX,-30,3,4.9,outline);
+  else {
+    ctx.beginPath(); ctx.arc(-3+lookX,-31,6,.18,Math.PI-.18);
+    ctx.lineWidth=2; ctx.strokeStyle=outline; ctx.stroke();
+  }
+  if (actor.flash>.22) {
+    ctx.globalAlpha=(actor.flash-.22)*3.2;
+    pill(-28,-57,52,46,8,'#fff');
+  }
+  ctx.restore();
+  ctx.globalAlpha=1;
+
+  const labelY=p.y-air-bob-(76*scale*squash);
+  pill(p.x-(actor.index===0?17:26),labelY-13,actor.index===0?34:52,17,6,actor.index===0?'#efff9b':'#2e2045');
+  text(skin.name,p.x,labelY-4,actor.index===0?10:11,actor.index===0?'#30213b':'#fffaff',850);
+  for (let index=0;index<3;index++) {
+    const inDanger=actor.wet===2;
+    ellipse(p.x+(index-1)*10,labelY-18,3.6,3.6,index<actor.wet?(inDanger?'#ff89be':'#e4a4fa'):'#48345e','#1f1431',1);
+  }
+}
+
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+function render(now) {
+  ctx.setTransform(canvas.width/W,0,0,canvas.height/H,0,0);
+  ctx.save();
+  if (state.shake>0 && !reducedMotion.matches) ctx.translate(Math.sin(now*75)*state.shake*20, Math.cos(now*89)*state.shake*15);
+  paintFloor();
+  ctx.save();
+  ctx.beginPath();
+  const corners=[at(0,0),at(600,0),at(600,460),at(0,460)];
+  ctx.moveTo(corners[0].x,corners[0].y);
+  for (const p of corners.slice(1)) ctx.lineTo(p.x,p.y);
+  ctx.closePath(); ctx.clip();
+  for (const stain of state.stains) drawStain(stain);
+  for (const actor of state.actors) drawAim(actor);
+  for (const ring of state.rings) drawRing(ring);
+  ctx.restore();
+  for (const actor of [...state.actors].sort((a,b)=>a.y-b.y)) drawSponge(actor,now);
+  for (const drop of state.particles) {
+    const p=at(clamp(drop.x,0,600),clamp(drop.y,0,460));
+    ctx.globalAlpha=clamp(drop.life/drop.maxLife+.1,0,1);
+    ellipse(p.x,p.y-drop.z,drop.size,drop.size*.7,drop.color,'#2c183c',.65,-drop.vx*.008);
+  }
+  for (const word of state.words) {
+    const p=at(word.x,word.y);
+    ctx.globalAlpha=Math.min(1,word.time*3.5);
+    text(word.text,p.x,p.y-57-(.7-word.time)*47,17,word.color,950,'#26173d');
+  }
+  ctx.globalAlpha=1;
+  ctx.restore();
+}
+
+function resizeCanvas() {
+  const width=canvas.clientWidth;
+  if (!width) return;
+  const dpr=clamp(devicePixelRatio || 1,1,2);
+  canvas.width=Math.round(width*dpr);
+  canvas.height=Math.round(width*H/W*dpr);
+}
+
+function setStick(dx,dy,radius) {
+  const reach=length(dx,dy);
+  const gain=reach>3 ? 1/Math.max(reach,radius) : 0;
+  input.x=dx*gain;
+  input.y=dy*gain;
+  const knob=byId('knob');
+  knob.style.setProperty('--jx',`${input.x*15}px`);
+  knob.style.setProperty('--jy',`${input.y*15}px`);
+  if (gain) startRound();
+}
+
+function releaseStick() {
+  input.stickId=null;
+  setStick(0,0,1);
+}
+
+const stick=byId('stick');
+function thumb(event) {
+  const bounds=stick.getBoundingClientRect();
+  setStick(event.clientX-bounds.x-bounds.width/2,event.clientY-bounds.y-bounds.height/2,bounds.width*.30);
+}
+stick.addEventListener('pointerdown',(event)=>{
+  if (input.stickId!==null || state.over || event.button!==0) return;
+  event.preventDefault();
+  input.stickId=event.pointerId;
+  stick.setPointerCapture(event.pointerId);
+  thumb(event);
+});
+stick.addEventListener('pointermove',(event)=>{ if (event.pointerId===input.stickId) thumb(event); });
+for (const type of ['pointerup','pointercancel','lostpointercapture']) stick.addEventListener(type,(event)=>{
+  if (event.pointerId===input.stickId) releaseStick();
+});
+
+canvas.addEventListener('pointerdown',(event)=>{
+  if (input.canvasId!==null || input.stickId!==null || state.over || event.button!==0) return;
+  event.preventDefault();
+  input.canvasId=event.pointerId;
+  input.originX=event.clientX;
+  input.originY=event.clientY;
+  input.dragged=false;
+  canvas.setPointerCapture(event.pointerId);
+});
+canvas.addEventListener('pointermove',(event)=>{
+  if (event.pointerId!==input.canvasId || input.stickId!==null) return;
+  const dx=event.clientX-input.originX, dy=event.clientY-input.originY;
+  if (length(dx,dy)>7) input.dragged=true;
+  if (input.dragged) setStick(dx,dy,28);
+});
+for (const type of ['pointerup','pointercancel','lostpointercapture']) canvas.addEventListener(type,(event)=>{
+  if (event.pointerId!==input.canvasId) return;
+  if (!input.dragged && type==='pointerup' && !state.actors[0].dive) {
+    const bounds=canvas.getBoundingClientRect();
+    const y=((event.clientY-bounds.y)/bounds.height*H-59)/.93;
+    const x=boardX((event.clientX-bounds.x)/bounds.width*W,y);
+    face(state.actors[0],x-state.actors[0].x,y-state.actors[0].y);
+  }
+  input.canvasId=null;
+  if (input.stickId===null) releaseStick();
+});
+
+let audioContext;
+function chirp(kind,intensity) {
+  if (!state.audio || !audioContext || audioContext.state!=='running') return;
+  const presets={windup:[186,390,.09,'sine'],splat:[156,38,.14,'triangle'],burst:[450,68,.20,'triangle'],soak:[300,540,.14,'sine']};
+  const [a,b,duration,wave]=presets[kind];
+  const oscillator=audioContext.createOscillator();
+  const volume=audioContext.createGain();
+  const now=audioContext.currentTime;
+  oscillator.type=wave;
+  oscillator.frequency.setValueAtTime(a,now);
+  oscillator.frequency.exponentialRampToValueAtTime(b,now+duration);
+  volume.gain.setValueAtTime(.0001,now);
+  volume.gain.exponentialRampToValueAtTime(.09*intensity,now+.009);
+  volume.gain.exponentialRampToValueAtTime(.0001,now+duration);
+  oscillator.connect(volume).connect(audioContext.destination);
+  oscillator.start(now);
+  oscillator.stop(now+duration);
+}
+
+byId('sound').addEventListener('click',async(event)=>{
+  const button=event.currentTarget;
+  if (!state.audio) {
+    try {
+      audioContext ??= new AudioContext();
+      await audioContext.resume();
+    } catch {
+      button.textContent='Sound unavailable';
+      return;
+    }
+  }
+  state.audio=!state.audio;
+  button.textContent=state.audio?'Sound on':'Sound off';
+  button.setAttribute('aria-pressed',String(state.audio));
+  chirp('soak',.7);
+});
+
+function playerFlop() {
+  if (state.over) return;
+  if (!state.live) state.actors[0].cooldown=0;
+  startRound();
+  tryFlop(state.actors[0]);
+}
+
+byId('flop').addEventListener('click',playerFlop);
+byId('again').addEventListener('click',()=>{ newRound(); byId('flop').focus({preventScroll:true}); });
+byId('reset').addEventListener('click',newRound);
+window.addEventListener('keydown',(event)=>{
+  if (event.altKey || event.ctrlKey || event.metaKey || state.over) return;
+  const key=event.key.toLowerCase();
+  if (Object.hasOwn(moveKeys,key)) {
+    event.preventDefault();
+    input.keys.add(key);
+    startRound();
+  } else if (event.code==='Space' && !event.repeat && (event.target===document.body || event.target===byId('flop'))) {
+    event.preventDefault();
+    playerFlop();
+  }
+});
+window.addEventListener('keyup',(event)=>input.keys.delete(event.key.toLowerCase()));
+window.addEventListener('blur',()=>{ input.keys.clear(); releaseStick(); input.canvasId=null; });
+new ResizeObserver(resizeCanvas).observe(canvas.parentElement);
+newRound();
+resizeCanvas();
+let previous=0;
+function frame(now) {
+  if (previous) step(Math.min(.035,(now-previous)/1000));
+  previous=now;
+  render(now/1000);
+  updateHUD();
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

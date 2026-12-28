@@ -1,0 +1,954 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#11151e">
+<title>Steal the Boss’s Moves!</title>
+<style>
+  :root {
+    color-scheme: dark;
+    --ink: #11151e;
+    --panel: #191f2c;
+    --line: #323b4e;
+    --paper: #f5f5ec;
+    --muted: #b6c2d4;
+    --lime: #ecfb75;
+    --blue: #88ddff;
+    --alarm: #ff8e99;
+    font: 15px/1.4 system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    min-height: 100svh;
+    color: var(--paper);
+    background: radial-gradient(ellipse at 46% 0, #283349, #11151e 65%);
+  }
+  main { width: min(1060px, 100% - 40px); margin: auto; }
+  nav {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    min-height: 56px;
+    border-bottom: 1px solid #5660786b;
+  }
+  nav a { color: var(--paper); font-weight: 750; text-underline-offset: 4px; }
+  nav span, .eyebrow, .tag, kbd {
+    font-family: ui-monospace, monospace;
+    font-size: .72rem;
+    font-weight: 750;
+    letter-spacing: .09em;
+    text-transform: uppercase;
+  }
+  nav span { color: #c2cee0; }
+  header { padding: 22px 0 19px; }
+  h1, h2, p { margin: 0; }
+  h1 {
+    font-size: clamp(2rem, 6vw, 4.25rem);
+    line-height: .98;
+    font-weight: 950;
+    letter-spacing: -.064em;
+  }
+  h1 em { font-style: normal; color: var(--lime); }
+  .game {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(270px, 320px);
+    gap: 16px;
+    align-items: start;
+  }
+  .stage, .panel { border: 1px solid #54637c; border-radius: 18px; overflow: hidden; }
+  .stage { background: #161d29; box-shadow: 0 12px 32px #090c13a6; }
+  .hud {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    min-height: 43px;
+    padding: 0 15px;
+    background: #1a2231;
+    border-bottom: 1px solid #526178;
+  }
+  .hud b { color: var(--lime); font-variant-numeric: tabular-nums; }
+  .hud > span:first-child { display: inline-flex; gap: 9px; align-items: center; }
+  .lamp {
+    width: 8px;
+    height: 8px;
+    background: var(--lime);
+    border-radius: 50%;
+    box-shadow: 0 0 10px #ecfb757a;
+  }
+  .arena { position: relative; }
+  canvas { display: block; width: 100%; height: auto; touch-action: manipulation; }
+  .cue {
+    position: absolute;
+    top: 9px;
+    left: 50%;
+    z-index: 1;
+    translate: -50% 0;
+    width: max-content;
+    max-width: calc(100% - 16px);
+    min-width: 49%;
+    padding: 7px 11px 8px;
+    border: 1px solid #d495a4;
+    border-radius: 8px;
+    overflow: hidden;
+    background: #2d1b30f5;
+    color: #ffe8eb;
+    text-align: center;
+    font-size: clamp(.72rem, 1.45vw, .99rem);
+    font-weight: 850;
+    pointer-events: none;
+  }
+  .cue::after {
+    content: "";
+    position: absolute;
+    height: 3px;
+    bottom: 0;
+    left: 0;
+    width: var(--progress, 0%);
+    background: #ff818b;
+  }
+  .cue[data-beat="jump"], .cue[data-beat="impact"] { background: #ff8e99; color: #32182a; }
+  .cue[data-clean="true"] { background: var(--lime); border-color: #f4ffb1; color: #212c0b; }
+  .cue[data-beat="result"] { color: var(--lime); background: #252c1b; border-color: #7e9159; }
+  .cue[data-beat="result"]::after { content: none; }
+  .panel { min-width: 0; background: var(--panel); }
+  .lead { padding: 18px 17px 15px; }
+  .eyebrow { color: var(--blue); }
+  h2 { margin-top: 4px; font-size: 1.7rem; line-height: 1.02; font-weight: 900; letter-spacing: -.038em; }
+  #instruction { color: var(--muted); margin-top: 9px; min-height: 42px; }
+  #actions { display: grid; gap: 8px; padding: 0 16px 15px; }
+  .steer, .select { display: grid; gap: 7px; }
+  .steer { grid-template-columns: 1fr 1.55fr 1fr; }
+  .steer.aim { grid-template-columns: 1fr 1fr; }
+  .select { grid-template-columns: repeat(auto-fit, minmax(105px, 1fr)); }
+  button {
+    min-height: 45px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 7px 8px;
+    border: 1px solid #64809e;
+    border-radius: 10px;
+    background: #29364e;
+    color: var(--paper);
+    box-shadow: 0 3px 0 #0c1320;
+    font: 800 .93rem/1.1 system-ui, sans-serif;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+  button.primary { border-color: #edfdb2; background: var(--lime); color: #171e10; box-shadow: 0 3px 0 #83964f; }
+  button.move {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    text-align: left;
+    gap: 1px 7px;
+    line-height: 1.12;
+    border-color: #8484b8;
+    background: #39334f;
+  }
+  button.move.charged { background: var(--lime); color: #171e10; border-color: var(--lime); }
+  button.move small { color: #cfdbe8; grid-column: 2; font-size: .69rem; font-weight: 670; }
+  button.move.charged small { color: #334222; }
+  button.move .sigil { grid-row: span 2; color: #ffd398; font-size: 1.3rem; }
+  button.move.charged .sigil { color: #49350a; }
+  button:disabled { opacity: .55; cursor: default; box-shadow: none; }
+  button:active:not(:disabled) { translate: 0 2px; box-shadow: none; }
+  button:focus-visible, a:focus-visible { outline: 3px solid var(--blue); outline-offset: 3px; }
+  .kit {
+    padding: 11px 16px 13px;
+    border-top: 1px solid var(--line);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    column-gap: 8px;
+    row-gap: 4px;
+  }
+  .kit .tag { color: var(--muted); }
+  #collected { display: flex; flex-wrap: wrap; gap: 4px; }
+  .chip { padding: 2px 6px; border: 1px solid #68637d; border-radius: 5px; font-size: .72rem; font-weight: 750; }
+  .chip.ready { border-color: #809a56; color: var(--lime); background: #2c3623; }
+  .hint { color: #aebbd0; font-size: .75rem; padding: 12px 0 20px; }
+  kbd { color: #e5edf9; letter-spacing: 0; }
+  [hidden] { display: none !important; }
+  @media (hover: hover) {
+    button:hover:not(:disabled) { filter: brightness(1.14); }
+  }
+  @media (max-width: 760px) {
+    main { width: calc(100% - 24px); max-width: 525px; }
+    nav { min-height: 38px; }
+    header { padding: 12px 0; }
+    h1 { font-size: clamp(1.65rem, 7.4vw, 2.65rem); }
+    .game { grid-template-columns: 1fr; gap: 8px; }
+    .stage, .panel { border-radius: 12px; }
+    .hud { min-height: 32px; padding-inline: 10px; }
+    .lead { padding: 9px 10px 8px; }
+    h2 { font-size: 1.22rem; margin-top: 1px; }
+    #instruction { font-size: .81rem; min-height: 0; margin-top: 4px; }
+    #actions { padding: 0 9px 9px; gap: 6px; }
+    .kit { padding: 5px 9px; }
+    .hint { padding: 7px 0 10px; font-size: .68rem; }
+    button { min-height: 44px; }
+  }
+</style>
+<meta name="robots" content="noindex,nofollow"></head>
+<body>
+<main>
+  <nav aria-label="Game navigation"><a href="studio.html#boss">← Play Shelf</a><span>Solo arena</span></nav>
+  <header><h1>Steal the Boss’s <em>Moves!</em></h1></header>
+  <section class="game" id="game" data-phase="intro" aria-label="Boss arena">
+    <div class="stage">
+      <div class="hud tag">
+        <span><i class="lamp" aria-hidden="true"></i> <span id="round">Round 01</span></span>
+        <span id="dodge-count"><b id="clean">0</b> / 2 clean</span>
+        <span id="boss-count" hidden><b id="hits">0</b> hits <span aria-hidden="true">·</span> <b id="time">20</b>s</span>
+      </div>
+      <div class="arena">
+        <canvas id="arena" width="760" height="520" aria-label="Three lanes. Your yellow challenger faces a giant robot."></canvas>
+        <div id="cue" class="cue" hidden aria-hidden="true"></div>
+      </div>
+    </div>
+    <aside class="panel">
+      <div class="lead">
+        <p class="eyebrow" id="role">Challenger turn</p>
+        <h2 id="heading">Dodge it. Keep it.</h2>
+        <p id="instruction" aria-live="polite">Jump the Shockwave. Step out of the Rocket Fist’s marked lane.</p>
+      </div>
+      <div id="actions"></div>
+      <div class="kit"><span class="tag">Move kit</span><span id="collected"></span></div>
+    </aside>
+  </section>
+  <p class="hint">Tap the controls or a lane. <kbd>← →</kbd> Move &nbsp; <kbd>Space</kbd> Jump &nbsp; <kbd>1 2</kbd> Fire</p>
+</main>
+<script>
+(() => {
+  'use strict';
+
+  const $ = id => document.getElementById(id);
+  const game = $('game');
+  const canvas = $('arena');
+  const actions = $('actions');
+  const ctx = canvas.getContext('2d');
+  const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const moves = {
+    wave: { label: 'Shockwave', symbol: '≈', duration: 1680, detail: 'All lanes · jump' },
+    fist: { label: 'Rocket Fist', symbol: '⬣', duration: 1450, detail: 'One lane · step' },
+    sweep: { label: 'Side Sweep', symbol: '❯❯', duration: 1520, detail: 'Two lanes · step' }
+  };
+  const lanes = [220, 380, 540];
+  const rounds = [
+    [{ id: 'wave' }, { id: 'fist' }],
+    [{ id: 'sweep' }, { id: 'wave', duration: 1320 }],
+    [{ id: 'fist', duration: 1250 }, { id: 'sweep', duration: 1360 }]
+  ];
+  const bone = '#202137';
+  let phase = 'intro';
+  let round = 1;
+  let now = 0;
+  let lastFrame;
+  let playerLane = 1;
+  let visualLane = lanes[1];
+  let jumpAt = -1000;
+  let playerHitAt = -1000;
+  let giantSince = 0;
+  let attack;
+  let result;
+  let sparks = [];
+  let turnAttacks = [];
+  let nextAttackAt = 0;
+  let deck = [];
+  let earned = new Set();
+  let roundEndsAt = 0;
+  let hits = 0;
+  let cast = 0;
+  let cooldownUntil = 0;
+  let pendingMove;
+  let bots = [];
+  let roleButton;
+  let fireButtons = [];
+  let cueSignature = '';
+
+  function startRound() {
+    const rotation = round === 1 ? 0 : 1 + (round - 2) % 2;
+    turnAttacks = [...rounds[rotation]];
+    playerLane = 1;
+    visualLane = lanes[1];
+    jumpAt = -1000;
+    playerHitAt = -1000;
+    earned = new Set();
+    nextAttackAt = now + 500;
+    attack = result = pendingMove = undefined;
+    setPhase('dodge');
+  }
+
+  function startBoss(id, slot) {
+    if (slot !== undefined) deck[slot] = id;
+    else if (id && !deck.includes(id)) deck.push(id);
+    attack = result = pendingMove = undefined;
+    roundEndsAt = now + 20000;
+    giantSince = now;
+    playerLane = 1;
+    cast = hits = 0;
+    cooldownUntil = now;
+    bots = [
+      { lane: 0, x: lanes[0], jumpAt: -1000, hitAt: -1000, palette: 'mint' },
+      { lane: 1, x: lanes[1], jumpAt: -1000, hitAt: -1000, palette: 'peach' },
+      { lane: 2, x: lanes[2], jumpAt: -1000, hitAt: -1000, palette: 'blue' }
+    ];
+    burst(380, 224, '#f2ff9b');
+    setPhase('boss');
+  }
+
+  function setPhase(next) {
+    phase = next;
+    game.dataset.phase = phase;
+    renderPanel();
+  }
+
+  function changeLane(lane) {
+    if (phase !== 'dodge' && phase !== 'boss') return;
+    playerLane = Math.max(0, Math.min(2, lane));
+  }
+
+  function jump() {
+    if (phase === 'dodge' && now - jumpAt > 760) {
+      jumpAt = now;
+      burst(visualLane, 434, '#e5f5cf');
+    }
+  }
+
+  function jumpHeight(start) {
+    const progress = (now - start) / 740;
+    return progress > 0 && progress < 1 ? Math.sin(progress * Math.PI) * 90 : 0;
+  }
+
+  function beginAttack(spec) {
+    const target = playerLane;
+    const danger = spec.id === 'wave' ? [0, 1, 2]
+      : spec.id === 'fist' ? [target]
+      : phase === 'boss' ? (target === 2 ? [1, 2] : [0, 1])
+      : round % 2 === 0 ? [0, 1] : [1, 2];
+    attack = {
+      id: spec.id, danger, start: now,
+      duration: spec.duration || moves[spec.id].duration, resolved: false
+    };
+    if (phase === 'boss') {
+      bots.forEach((bot, index) => {
+        const slow = index === (cast + 2) % 3 || index === 1 && spec.id === 'fist';
+        if (slow || !danger.includes(bot.lane)) return;
+        if (spec.id === 'wave') bot.jumpAt = now + attack.duration - 290 - index * 24;
+        else {
+          bot.dodgeAt = now + attack.duration - 470 - index * 42;
+          bot.safeLane = [0, 1, 2].filter(lane => !danger.includes(lane))
+            .sort((a, b) => Math.abs(bot.lane - a) - Math.abs(bot.lane - b))[0];
+        }
+      });
+    }
+  }
+
+  function resolveAttack() {
+    const { id, danger } = attack;
+    attack.resolved = true;
+    if (phase === 'dodge') {
+      const dodged = id === 'wave' ? jumpHeight(jumpAt) > 29 : !danger.includes(playerLane);
+      if (dodged) earned.add(id);
+      else playerHitAt = now;
+      burst(lanes[playerLane], 433 - jumpHeight(jumpAt), dodged ? '#ebff87' : '#ff7791');
+      result = {
+        until: now + 820, clean: dodged,
+        text: dodged ? 'CLEAN DODGE · MOVE EARNED' : 'HIT · ' + (id === 'wave' ? 'JUMP AT THE FLASH' : 'LEAVE THE STRIPED LANES')
+      };
+      return;
+    }
+    let landed = 0;
+    for (const bot of bots) {
+      const hit = id === 'wave' ? jumpHeight(bot.jumpAt) < 29 : danger.includes(bot.lane);
+      if (hit) {
+        bot.hitAt = now;
+        landed += 1;
+        burst(bot.x, 407, '#ffd694');
+      }
+    }
+    hits += landed;
+    result = {
+      until: now + 820, clean: landed > 0,
+      text: landed ? '+' + landed + (landed === 1 ? ' HIT' : ' HITS') : 'THE BOTS DODGED'
+    };
+  }
+
+  function fire(id) {
+    if (phase !== 'boss' || attack || !deck.includes(id) || now < cooldownUntil || roundEndsAt - now < 1200) return;
+    cast += 1;
+    beginAttack({ id, duration: id === 'wave' ? 880 : 780 });
+    cooldownUntil = now + 1950;
+  }
+
+  function update() {
+    if (phase === 'boss') {
+      for (const [index, bot] of bots.entries()) {
+        if (bot.dodgeAt && now >= bot.dodgeAt) {
+          bot.lane = bot.safeLane;
+          bot.dodgeAt = undefined;
+        }
+        if (!attack && now - bot.hitAt > 500) bot.lane = index;
+      }
+      if (now >= roundEndsAt) {
+        attack = result = undefined;
+        setPhase('done');
+        return;
+      }
+    }
+    if (attack) {
+      const elapsed = now - attack.start;
+      if (!attack.resolved && elapsed >= attack.duration) resolveAttack();
+      if (elapsed >= attack.duration + 470) {
+        attack = undefined;
+        nextAttackAt = now + 450;
+      }
+    }
+    if (phase === 'dodge' && !attack && now >= nextAttackAt) {
+      if (turnAttacks.length) beginAttack(turnAttacks.shift());
+      else {
+        result = undefined;
+        setPhase('choose');
+      }
+    }
+  }
+
+  function button(text, action, label = text, options = {}) {
+    const node = document.createElement('button');
+    node.type = 'button';
+    node.dataset.action = action;
+    node.setAttribute('aria-label', label);
+    if (options.primary) node.classList.add('primary');
+    if (options.move) {
+      node.classList.add('move');
+      const symbol = document.createElement('span');
+      symbol.className = 'sigil';
+      symbol.setAttribute('aria-hidden', 'true');
+      symbol.textContent = moves[options.move].symbol;
+      node.append(symbol);
+    }
+    node.append(document.createTextNode(text));
+    if (options.detail) {
+      const detail = document.createElement('small');
+      detail.textContent = options.detail;
+      node.append(detail);
+    }
+    node.disabled = Boolean(options.disabled);
+    return node;
+  }
+
+  function group(className, ...children) {
+    const node = document.createElement('div');
+    node.className = className;
+    node.append(...children);
+    actions.append(node);
+  }
+
+  function announce(role, heading, instruction) {
+    $('role').textContent = role;
+    $('heading').textContent = heading;
+    $('instruction').textContent = instruction;
+  }
+
+  function renderPanel() {
+    actions.replaceChildren();
+    fireButtons = [];
+    roleButton = undefined;
+    if (phase === 'intro') {
+      announce('Challenger turn', 'Dodge it. Keep it.', 'Jump the Shockwave. Step out of the Rocket Fist’s marked lane.');
+      actions.append(button('Start round', 'start', 'Start round', { primary: true }));
+    } else if (phase === 'dodge') {
+      const alert = round === 1 ? 'A ring means jump. Striped lanes mean move.' :
+        'Side Sweep covers two lanes. Find the clear lane.';
+      announce('Challenger turn', 'Watch the floor', alert);
+      group('steer', button('← Left', 'left', 'Move left'),
+        button('↑ Jump', 'jump', 'Jump', { primary: true }), button('Right →', 'right', 'Move right'));
+    } else if (phase === 'choose') {
+      if (pendingMove) {
+        announce('Move kit full', 'Pick a move to swap', 'Replace one move with ' + moves[pendingMove].label + ', or keep your kit.');
+        group('select', ...deck.map((id, slot) =>
+          button('Swap ' + moves[id].label, 'replace-' + slot, 'Swap ' + moves[id].label, { move: id })));
+        actions.append(button('Keep kit', 'keep'));
+      } else if (earned.size) {
+        announce('Pick a stolen move', 'Choose what to keep', 'Use one clean dodge to add a move to your giant’s kit.');
+        const ids = round === 1 ? ['wave', 'fist'] : rounds[1 + (round - 2) % 2].map(spec => spec.id);
+        group('select', ...ids.map(id => button(moves[id].label, 'take-' + id, 'Take ' + moves[id].label, {
+          move: id, detail: earned.has(id) ? (deck.includes(id) ? 'In kit · boss turn' : moves[id].detail) : 'Missed',
+          disabled: !earned.has(id)
+        })));
+      } else {
+        announce('No clean dodges', 'Try that again', 'Jump when the cue flashes. Move to a lane without stripes.');
+        actions.append(button('Retry round', 'start', 'Retry round', { primary: true }));
+      }
+    } else if (phase === 'boss') {
+      announce('Giant turn · 3 bots', 'You’re the boss', 'Aim along a lane, then fire a stolen move.');
+      group('steer aim', button('← Aim left', 'left', 'Aim left'), button('Aim right →', 'right', 'Aim right'));
+      fireButtons = deck.map((id, slot) => button(moves[id].label, 'fire-' + id, 'Fire ' + moves[id].label, {
+        move: id, detail: (slot + 1) + ' · ' + moves[id].detail.split(' · ')[0]
+      }));
+      group('select', ...fireButtons);
+      roleButton = $('instruction');
+    } else {
+      announce('Giant turn complete', hits + (hits === 1 ? ' hit!' : ' hits!'),
+        round === 1 ? 'Next up: Side Sweep and a faster Shockwave.' : 'Take another turn with a different attack pattern.');
+      actions.append(button('Next round', 'next', 'Next round', { primary: true }));
+    }
+    $('arena').setAttribute('aria-label', phase === 'boss' || phase === 'done'
+      ? 'You control the giant. Three bot challengers stand on the lanes.'
+      : 'Your yellow challenger faces a giant robot across three lanes.');
+    const collected = $('collected');
+    collected.replaceChildren();
+    for (const id of Object.keys(moves)) {
+      const chip = document.createElement('span');
+      chip.className = 'chip' + (deck.includes(id) ? ' ready' : '');
+      chip.textContent = moves[id].label;
+      chip.setAttribute('aria-label', moves[id].label + (deck.includes(id) ? ' equipped' : ' unequipped'));
+      collected.append(chip);
+    }
+  }
+
+  function updateHud() {
+    const giant = phase === 'boss' || phase === 'done';
+    $('round').textContent = 'Round ' + String(round).padStart(2, '0');
+    $('dodge-count').hidden = giant;
+    $('boss-count').hidden = !giant;
+    $('clean').textContent = String(earned.size);
+    $('hits').textContent = String(hits);
+    $('time').textContent = String(Math.max(0, Math.ceil((roundEndsAt - now) / 1000)));
+    const ready = !attack && now >= cooldownUntil && roundEndsAt - now >= 1200;
+    for (const [slot, node] of fireButtons.entries()) {
+      node.disabled = !ready;
+      node.classList.toggle('charged', ready);
+      const id = deck[slot];
+      const target = id === 'wave' ? 'All lanes' : id === 'fist'
+        ? ['Left lane', 'Middle lane', 'Right lane'][playerLane]
+        : playerLane === 2 ? 'Middle + right' : 'Left + middle';
+      const detail = (slot + 1) + ' · ' + target;
+      const label = node.querySelector('small');
+      if (label.textContent !== detail) label.textContent = detail;
+    }
+    if (roleButton) {
+      const text = ready ? 'Aim along a lane, then fire a stolen move.' :
+        roundEndsAt - now < 1200 ? 'Turn almost over.' : 'Recharging…';
+      if (roleButton.textContent !== text) roleButton.textContent = text;
+    }
+    updateCue();
+  }
+
+  function updateCue() {
+    let beat = '';
+    let id = '';
+    let text = '';
+    let progress = 0;
+    let clean = false;
+    if (attack) {
+      id = attack.id;
+      const left = attack.start + attack.duration - now;
+      beat = left <= 0 ? 'impact' : id === 'wave' && phase === 'dodge' && left <= 450 ? 'jump' : 'warn';
+      text = beat === 'impact' ? result?.text || moves[id].label + '!' :
+        beat === 'jump' ? '↑ JUMP NOW' :
+        phase === 'boss' ? moves[id].label + ' charging' :
+        id === 'wave' ? 'Shockwave · get ready to jump' :
+        id === 'fist' ? 'Rocket Fist · leave the stripes' : 'Side Sweep · find the clear lane';
+      progress = Math.min(100, (1 - left / attack.duration) * 100);
+      clean = beat === 'impact' && Boolean(result?.clean);
+    } else if (result && now < result.until) {
+      beat = 'result';
+      text = result.text;
+      clean = result.clean;
+    }
+    const cue = $('cue');
+    const signature = id + '|' + beat + '|' + text + '|' + clean;
+    if (cueSignature !== signature) {
+      cueSignature = signature;
+      cue.hidden = !beat;
+      cue.dataset.move = id;
+      cue.dataset.beat = beat;
+      cue.dataset.clean = String(clean);
+      cue.textContent = text;
+    }
+    if (beat) cue.style.setProperty('--progress', progress + '%');
+  }
+
+  actions.addEventListener('click', event => {
+    const control = event.target.closest('button[data-action]');
+    if (!control) return;
+    const action = control.dataset.action;
+    if (action === 'start') startRound();
+    else if (action === 'left') changeLane(playerLane - 1);
+    else if (action === 'right') changeLane(playerLane + 1);
+    else if (action === 'jump') jump();
+    else if (action === 'next') {
+      round += 1;
+      startRound();
+    } else if (action === 'keep') startBoss();
+    else if (action.startsWith('take-')) {
+      const id = action.slice(5);
+      if (!earned.has(id)) return;
+      if (deck.length === 2 && !deck.includes(id)) {
+        pendingMove = id;
+        renderPanel();
+      } else startBoss(id);
+    } else if (action.startsWith('replace-')) startBoss(pendingMove, Number(action.slice(8)));
+    else if (action.startsWith('fire-')) fire(action.slice(5));
+  });
+
+  document.addEventListener('keydown', event => {
+    if (event.altKey || event.ctrlKey || event.metaKey || event.repeat) return;
+    const { code } = event;
+    if (phase === 'dodge' && code === 'Space') {
+      event.preventDefault();
+      jump();
+    } else if ((phase === 'dodge' || phase === 'boss') && ['ArrowLeft', 'ArrowRight', 'KeyA', 'KeyD'].includes(code)) {
+      event.preventDefault();
+      changeLane(playerLane + (code === 'ArrowLeft' || code === 'KeyA' ? -1 : 1));
+    } else if (phase === 'boss' && (code === 'Digit1' || code === 'Digit2')) {
+      event.preventDefault();
+      fire(deck[Number(code.slice(-1)) - 1]);
+    }
+  });
+
+  canvas.addEventListener('click', event => {
+    const box = canvas.getBoundingClientRect();
+    const worldX = (event.clientX - box.left) / box.width * 760;
+    changeLane(worldX < 298 ? 0 : worldX < 462 ? 1 : 2);
+  });
+
+  function box(x, y, width, height, radius, fill, stroke, lineWidth = 3) {
+    ctx.beginPath();
+    ctx.roundRect(x, y, width, height, radius);
+    ctx.fillStyle = fill;
+    ctx.fill();
+    if (stroke) {
+      ctx.lineWidth = lineWidth;
+      ctx.strokeStyle = stroke;
+      ctx.stroke();
+    }
+  }
+
+  function oval(x, y, rx, ry, fill, stroke, lineWidth = 3) {
+    ctx.beginPath();
+    ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2);
+    if (fill) {
+      ctx.fillStyle = fill;
+      ctx.fill();
+    }
+    if (stroke) {
+      ctx.strokeStyle = stroke;
+      ctx.lineWidth = lineWidth;
+      ctx.stroke();
+    }
+  }
+
+  function polygon(points, fill, stroke, lineWidth = 3) {
+    ctx.beginPath();
+    ctx.moveTo(...points[0]);
+    for (const point of points.slice(1)) ctx.lineTo(...point);
+    ctx.closePath();
+    if (fill) {
+      ctx.fillStyle = fill;
+      ctx.fill();
+    }
+    if (stroke) {
+      ctx.lineWidth = lineWidth;
+      ctx.strokeStyle = stroke;
+      ctx.stroke();
+    }
+  }
+
+  function line(points, color, width) {
+    ctx.beginPath();
+    ctx.moveTo(...points[0]);
+    for (const point of points.slice(1)) ctx.lineTo(...point);
+    ctx.strokeStyle = color;
+    ctx.lineWidth = width;
+    ctx.stroke();
+  }
+
+  const palette = {
+    purple: { shell: '#a48dff', top: '#ddd0ff', side: '#6552a1', dark: '#443662', visor: '#251e47', glow: '#ffb3cb' },
+    yellow: { shell: '#ecfb75', top: '#faffd0', side: '#97a348', dark: '#65703d', visor: '#293237', glow: '#f4ffb2' },
+    mint: { shell: '#71ebc6', top: '#c0ffea', side: '#418c84', dark: '#326561', visor: '#183638', glow: '#b7fff0' },
+    peach: { shell: '#ffac8d', top: '#ffe3b2', side: '#ad695f', dark: '#7f4c4f', visor: '#3a2935', glow: '#ffd8b7' },
+    blue: { shell: '#78c9ff', top: '#b7f0ff', side: '#4d7dad', dark: '#395776', visor: '#23354d', glow: '#d0f5ff' }
+  };
+
+  function toy(x, y, size, skin, giant, airborne, punch = 0, recoil = 0) {
+    const p = palette[skin];
+    oval(x, y + 1, 47 * size, 12 * size, airborne ? '#18203468' : '#101827a0');
+    ctx.save();
+    ctx.translate(x, y - airborne);
+    ctx.scale(size, size);
+    ctx.rotate(recoil * .13);
+    const stride = airborne > 0 ? 7 : 0;
+    box(-33, -25 - stride, 29, 25, 6, p.side, bone);
+    box(4, -25 + stride / 2, 29, 25, 6, p.side, bone);
+    box(-37, -14 - stride, 33, 14, 5, p.shell, bone);
+    box(4, -14 + stride / 2, 33, 14, 5, p.shell, bone);
+    box(-33, -71, 66, 48, 11, p.side, bone);
+    box(-30, -72, 60, 41, 10, p.shell, bone);
+    box(-22, -64, 44, 22, 5, p.dark, bone, 2);
+    polygon([[-7, -59], [5, -59], [1, -52], [8, -52], [-4, -44], [-2, -51], [-8, -51]], p.glow);
+    for (const side of [-1, 1]) {
+      ctx.save();
+      ctx.translate(side * (giant ? 46 : 40), -52);
+      ctx.rotate(side * (giant ? -.14 - punch * .45 : .18));
+      box(-15, -16, 30, 37, 9, p.side, bone);
+      box(-15, 1, 30, 24, 7, p.shell, bone);
+      box(-10, 4, 20, 5, 2, p.top);
+      if (giant) {
+        box(-18, -19, 36, 21, 7, p.shell, bone);
+        box(-12, -17, 22, 4, 2, p.top);
+      }
+      ctx.restore();
+    }
+    box(-41, -118, 82, 61, 17, p.side, bone);
+    box(-41, -121, 82, 55, 17, p.shell, bone);
+    box(-34, -117, 64, 8, 4, p.top);
+    box(-33, -103, 66, 30, 10, p.visor, bone);
+    line([[-27, -97], [-18, -99], [23, -99]], '#ffffff1c', 2);
+    if (giant) {
+      line([[-22, -92], [-8, -87]], p.glow, 5);
+      line([[8, -87], [22, -92]], p.glow, 5);
+      box(-12, -129, 24, 11, 4, p.side, bone, 2);
+      box(-8, -130, 16, 4, 2, p.glow);
+    } else {
+      box(-19, -94, 10, 13, 4, p.glow);
+      box(9, -94, 10, 13, 4, p.glow);
+      line([[2, -122], [7, -131]], bone, 3);
+      oval(8, -133, 4, 4, p.top, bone, 2);
+    }
+    for (const side of [-1, 1]) {
+      box(side * 42 - 5, -106, 10, 25, 4, p.top, bone, 2);
+      if (giant && skin === 'yellow') {
+        polygon([[side * 27, -116], [side * 39, -133], [side * 43, -119], [side * 39, -108]],
+          p.top, bone, 2);
+      } else if (skin === 'mint') {
+        oval(side * 44, -110, 7, 8, p.shell, bone, 2);
+      }
+    }
+    ctx.restore();
+  }
+
+  function badge(text, x, y, color, background) {
+    ctx.font = '800 19px ui-monospace, monospace';
+    ctx.textBaseline = 'middle';
+    ctx.textAlign = 'center';
+    const width = ctx.measureText(text).width + 22;
+    box(x - width / 2, y - 12, width, 24, 5, background);
+    ctx.fillStyle = color;
+    ctx.fillText(text, x, y + 1);
+  }
+
+  function createScene() {
+    const set = document.createElement('canvas');
+    set.width = 760;
+    set.height = 520;
+    ctx.save();
+    const background = ctx.createLinearGradient(0, 0, 0, 520);
+    background.addColorStop(0, '#242b46');
+    background.addColorStop(.7, '#334055');
+    background.addColorStop(1, '#151c2d');
+    ctx.fillStyle = background;
+    ctx.fillRect(0, 0, 760, 520);
+    const light = ctx.createRadialGradient(380, 143, 0, 380, 143, 372);
+    light.addColorStop(0, '#6b76b792');
+    light.addColorStop(1, '#53639a00');
+    ctx.fillStyle = light;
+    ctx.fillRect(0, 0, 760, 380);
+    box(165, 15, 430, 297, 115, '#253048', '#60708f', 3);
+    box(186, 31, 388, 282, 102, '#313d5a', '#1b2339', 8);
+    oval(380, 160, 137, 113, '#2d354f', '#485779', 6);
+    oval(380, 160, 107, 90, '#28314d', '#637295', 2);
+    line([[380, 46], [380, 270]], '#5b6b89', 2);
+    line([[248, 170], [512, 170]], '#5a6987', 2);
+    for (const side of [-1, 1]) {
+      ctx.save();
+      ctx.translate(380 + side * 264, 0);
+      box(-34, 25, 68, 269, 13, '#28334c', '#546485', 3);
+      box(-21, 39, 42, 222, 6, '#1f2a41', '#364563', 3);
+      for (let y = 70; y <= 222; y += 38) {
+        box(-11, y, 22, 7, 3, '#6c80a2');
+      }
+      box(-15, 51, 30, 8, 3, '#c4dcff');
+      box(-13, 242, 26, 5, 2, '#91e4ff');
+      ctx.restore();
+    }
+    for (const x of [22, 652]) {
+      box(x, 159, 86, 116, 15, '#21283e', '#566780', 3);
+      for (let i = 0; i < 4; i++) line([[x + 18, 184 + i * 16], [x + 68, 184 + i * 16]], '#52607c', 4);
+    }
+    for (const side of [-1, 1]) {
+      ctx.save();
+      ctx.translate(380, 0);
+      ctx.scale(side, 1);
+      polygon([[314, -10], [380, -10], [380, 133], [353, 119]], '#182237', '#525e78', 3);
+      line([[341, 1], [372, 105]], '#7ba6c1', 5);
+      line([[344, 0], [375, 104]], '#c0e7f6', 1);
+      box(326, 129, 33, 7, 3, '#8682a8');
+      box(333, 143, 26, 4, 2, '#505e83');
+      ctx.restore();
+    }
+    polygon([[106, 281], [654, 281], [752, 475], [7, 475]], '#233048', '#60738c', 4);
+    polygon([[106, 281], [654, 281], [752, 475], [747, 503], [13, 503], [7, 475]], undefined, '#111a2e', 5);
+    polygon([[7, 475], [752, 475], [747, 503], [13, 503]], '#1b2439', '#536581', 3);
+    polygon([[113, 290], [647, 290], [735, 468], [25, 468]], '#394c63', '#70889e', 2);
+    polygon(laneShape(0), '#526a7f77');
+    polygon(laneShape(1), '#27375088');
+    polygon(laneShape(2), '#526a7f77');
+    for (let y = 317; y < 450; y += 23) {
+      const x = 113 - (y - 290) * .48;
+      line([[x, y], [760 - x, y]], '#647c9169', 1.5);
+    }
+    for (let i = 0; i < 4; i++) {
+      line([[167 + i * 142, 294], [123 + i * 171, 464]], '#b2c5d086', 2);
+    }
+    for (const x of [34, 670]) {
+      for (let offset = 0; offset < 40; offset += 11) {
+        polygon([[x + offset, 483], [x + offset + 7, 483], [x + offset + 15, 497],
+          [x + offset + 8, 497]], '#d6b85b');
+      }
+    }
+    for (const x of [22, 117, 645, 738]) {
+      oval(x, 483, 3.5, 3.5, '#96adbe', '#263951', 1.5);
+      line([[x - 1.6, 481], [x + 1.6, 485]], '#33435c', 1.2);
+    }
+    line([[123, 487], [637, 487]], '#6c88a2', 2);
+    set.getContext('2d').drawImage(canvas, 0, 0);
+    ctx.restore();
+    return set;
+  }
+
+  const scene = createScene();
+
+  function laneShape(index) {
+    return [[168 + index * 141, 296], [307 + index * 141, 296],
+      [293 + index * 171, 464], [124 + index * 171, 464]];
+  }
+
+  function warning(progress) {
+    if (!attack) return;
+    const danger = attack.danger;
+    const impact = attack.resolved;
+    if (attack.id !== 'wave') {
+      for (const index of danger) {
+        const shape = laneShape(index);
+        ctx.save();
+        polygon(shape, impact ? '#fe795e93' : '#e4476760', '#ff9a9d', 3);
+        ctx.clip();
+        for (let x = -160; x < 760; x += 29) {
+          line([[x, 295], [x + 180, 465]], '#ffb6ab64', 7);
+        }
+        ctx.restore();
+      }
+      return;
+    }
+    const encounter = Math.min(1, progress);
+    const depth = 312 + encounter * 72;
+    const radius = 58 + encounter * 261;
+    const color = impact ? '#fff3c7' : '#ff879d';
+    oval(380, depth, radius, 14 + progress * 34, '#ff73962a', color, impact ? 8 : 5);
+    oval(380, depth, Math.max(18, radius - 8), 10 + progress * 33, null, '#ffbcc58e', 2);
+  }
+
+  function effect(progress) {
+    if (!attack || !attack.resolved || attack.id === 'wave') return;
+    const fade = Math.max(0, 1 - (progress - 1) * (attack.duration / 470));
+    if (fade <= 0) return;
+    ctx.save();
+    ctx.globalAlpha = fade;
+    if (attack.id === 'fist') {
+      const x = lanes[attack.danger[0]];
+      polygon([[369, 229], [402, 226], [x + 35, 397], [x - 32, 405]], '#ffb693a6');
+      box(x - 32, 370, 64, 54, 14, '#fd91a2', '#793f6f', 5);
+      box(x - 24, 377, 47, 20, 6, '#ffc8ab', '#b68191', 3);
+      for (let n = -15; n < 18; n += 12) line([[x + n, 378], [x + n, 395]], '#b47689', 2);
+    } else {
+      const xs = attack.danger.map(index => lanes[index]);
+      polygon([[xs[0] - 70, 399], [xs[1] + 80, 372], [xs[1] + 67, 404], [xs[0] - 51, 431]], '#ffdfa4');
+      line([[xs[0] - 69, 420], [xs[1] + 80, 393]], '#fff0c4', 6);
+    }
+    ctx.restore();
+  }
+
+  function burst(x, y, color) {
+    for (let index = 0; index < 13; index++) {
+      const angle = index * 2.4;
+      sparks.push({ x, y, color, start: now, dx: Math.cos(angle) * (45 + index * 4), dy: Math.sin(angle) * 66 });
+    }
+  }
+
+  function particles() {
+    sparks = sparks.filter(spark => now - spark.start < 410);
+    if (reduceMotion) return;
+    for (const spark of sparks) {
+      const p = (now - spark.start) / 410;
+      ctx.save();
+      ctx.globalAlpha = 1 - p;
+      oval(spark.x + p * spark.dx, spark.y + p * spark.dy, 5 * (1 - p) + 1, 2.5, spark.color);
+      ctx.restore();
+    }
+  }
+
+  function draw(delta) {
+    const giant = phase === 'boss' || phase === 'done';
+    const progress = attack ? (now - attack.start) / attack.duration : 0;
+    const impact = attack?.resolved;
+    const shake = impact && !reduceMotion ? Math.sin(now / 17) * Math.max(0, 5 - (progress - 1) * 34) : 0;
+    ctx.drawImage(scene, 0, 0);
+    ctx.save();
+    ctx.translate(shake, 0);
+    warning(progress);
+    if ((phase === 'dodge' || giant) && !attack?.danger.includes(playerLane)) {
+      polygon(laneShape(playerLane), '#dafa7a11', '#d7f49b79', 2);
+    }
+    oval(380, 302, 138, 37, '#151d32', '#303d58', 4);
+    oval(380, 289, 138, 36, '#46536f', '#71839b', 3);
+    oval(380, 288, 118, 26, '#39465f', '#95a9b4', 2);
+    line([[279, 303], [481, 303]], giant ? '#dbf078' : '#b8abf5', 4);
+    const windup = attack ? Math.min(1, progress * 1.25) : 0;
+    const grow = giant && !reduceMotion ? Math.min(1, (now - giantSince) / 370) : 1;
+    if (grow < 1) oval(380, 278, 39 + grow * 118, 14 + grow * 13, null, '#f6ffc395', (1 - grow) * 7 + 1);
+    toy(380, 283, .88 + (1 - Math.pow(1 - grow, 3)) * .81 + windup * .07,
+      giant ? 'yellow' : 'purple', true, 0, windup);
+    if (giant) {
+      badge('YOU', 380, 321, '#232914', '#ecfb75');
+      for (const [index, bot] of bots.entries()) {
+        bot.x += (lanes[bot.lane] - bot.x) * Math.min(1, delta / 65);
+        const hurt = now - bot.hitAt < 290 ? Math.sin((now - bot.hitAt) / 32) * .7 : 0;
+        const offset = bot.lane !== index ? (index - 1) * 36 : 0;
+        toy(bot.x + offset, 435 + index % 2 * 7, .65, bot.palette, false, jumpHeight(bot.jumpAt), 0, hurt);
+      }
+      badge('AIM', lanes[playerLane], 461, '#121c27', '#c7e6ef');
+    } else {
+      visualLane += (lanes[playerLane] - visualLane) * Math.min(1, delta / 65);
+      const hurt = now - playerHitAt < 290 ? Math.sin((now - playerHitAt) / 32) * .75 : 0;
+      toy(visualLane, 432, .78, 'yellow', false, jumpHeight(jumpAt), 0, hurt);
+      badge('YOU', visualLane, 461, '#232914', '#ecfb75');
+    }
+    effect(progress);
+    particles();
+    ctx.restore();
+  }
+
+  function frame(timestamp) {
+    const delta = lastFrame === undefined ? 0 : Math.min(timestamp - lastFrame, 45);
+    lastFrame = timestamp;
+    now += delta;
+    update();
+    updateHud();
+    draw(delta);
+    requestAnimationFrame(frame);
+  }
+
+  renderPanel();
+  updateHud();
+  draw(0);
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
