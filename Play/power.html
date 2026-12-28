@@ -1,0 +1,127 @@
+<!doctype html><html lang=en><head><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name=referrer content=no-referrer><title>Power tug trial · Play Shelf</title>
+<style>
+*{box-sizing:border-box}html{background:#091728;color:#f8fcff;font:700 15px/1.25 system-ui,sans-serif}body{margin:auto;max-width:600px;user-select:none;-webkit-user-select:none}main{padding:10px;min-height:470px;height:100dvh;max-height:820px;display:flex;gap:9px;flex-direction:column;justify-content:center}header,.row,footer{display:flex;gap:7px;align-items:center;justify-content:space-between}h1{margin:0;font:bold italic clamp(19px,5vw,30px)/1 system-ui;letter-spacing:-.05em;color:#fff4d1;text-shadow:1px 2px #e56732}header b{color:#aefea7;border-radius:10px;padding:6px 9px;background:#15354b;font-size:13px}canvas{width:100%;display:block;background:#183148;flex:1;min-height:125px;max-height:365px;border-radius:18px;object-fit:contain}small,footer{font-size:12px;color:#bdd3e7}a{color:#b6f1ff}button{font:800 15px/1.25 system-ui;color:#fbfdff;background:#1b3451;border:1px solid #476482;box-shadow:0 3px 0 #081220;border-radius:13px;min-height:47px;cursor:pointer;touch-action:manipulation;padding:6px}button:focus-visible{outline:3px solid #fff}button small{font-size:11px;font-weight:650;display:block;line-height:1.3;margin-top:2px}button:disabled{cursor:default;opacity:.6}button[data-on=true]{border-color:#73f6db;background:#11545b}button[data-on=true] small{color:#fff}button:active:enabled{transform:translateY(2px);box-shadow:none}#action{font-weight:950;letter-spacing:.3px;color:#132937;background:linear-gradient(#ffdf77,#ffb134);border:0;box-shadow:0 4px #cf651c;font-size:21px;min-height:54px;touch-action:none}#action.held{box-shadow:0 3px #1d846c;background:#4ef7c7}#help{font-size:clamp(12px,3.5vw,15px);min-height:2.5em;text-align:center;display:grid;align-items:center;color:#ecf6ff}#label{font-size:16px}#clock{color:#ffdf77}#choices>button{flex:1;min-width:0}progress{appearance:none;height:12px;width:100%;border:0;border-radius:7px;overflow:hidden;background:#2b4055}progress::-webkit-progress-bar{background:#2b4055}progress::-webkit-progress-value{background:var(--bar,#44e5be);border-radius:8px}progress::-moz-progress-bar{background:var(--bar,#44e5be)}.meter{display:grid;grid-template-columns:53px 1fr;gap:5px 8px;align-items:center;font-size:11px}.meter small{font-size:11px}footer{min-height:17px}footer span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.inner footer{display:none}
+@media(max-height:630px),(max-width:365px){main{padding:7px;gap:6px}button{font-size:13px;min-height:43px}#action{min-height:48px;font-size:18px}header b,#clock{font-size:11px}#label{font-size:14px}#help{font-size:12px}button small{font-size:10px}footer{font-size:11px}}
+</style><meta name="robots" content="noindex,nofollow"></head><body><main id=app><header><h1>Pull Cars From Mud!</h1><b id=count></b></header><canvas width=1000 height=578 id=scene aria-label="Pull a buried vehicle free with your pickup and a rescued helper"></canvas><div class=row><b id=label></b><small id=clock></small></div><div class=meter><small id=first></small><progress id=m1 value=0 max=1></progress><small id=second></small><div style="position:relative;display:flex"><progress id=m2 value=0 max=1></progress><div id=band hidden style="position:absolute;top:-3px;width:13.6%;height:18px;border:3px solid #ffda4b;background:#ffe15b88;border-radius:4px;box-shadow:0 0 0 1px #422611"></div></div></div><div id=help role=status></div><div id=choices class=row></div><button id=action></button><footer><a href="studio.html#tow">← Play Shelf</a><span id=meta>Session only · No purchases</span></footer></main><script id=rules>var Rules=(()=>{
+const jobs=[['Red racer',0,1.56,10,'#ff5156'],['Tractor',1,3.18,9,'#9dd23c'],['School bus',2,6.46,7.4,'#ffb833'],['Sinking coupe',1,3.74,2.88,'#bc88ff'],['Fire engine',2,6.35,7.2,'#ff5749'],['Rally car',1,3.84,2.93,'#00ddce'],['Big rig',2,6.6,7.36,'#338bff'],['Gold racer',1,3.97,3.06,'#ffca28']].map(([title,role,need,limit,color])=>({title,role,need,limit,color}));
+function make(i,role,twin=false){let job=jobs[i];return {i,role,job,target:[0,0,.75,.35,.55,.45,.85,.60][i],snap:false,lastHeld:false,time:0,heat:0,power:0,need:job.need*(twin?1.07:1),limit:job.limit,slip:false,win:false,done:false,twin}}
+function advance(r,held,dt){
+ if(r.done)return;
+ const t=Math.min(dt,r.limit-r.time);r.time+=t;
+ if(r.i>=2&&!held&&r.lastHeld&&!r.snap&&!r.slip&&Math.abs(r.heat-r.target)<=.068){r.snap=true;r.power+=1.96}
+ r.lastHeld=held;
+ if(r.slip&&held){}else if(!held){r.heat=Math.max(0,r.heat-t*(r.slip?.48:1.04));if(r.heat<.15)r.slip=false}
+ else{
+  const speed=r.role===1?(r.time<=1.32?2.79:.59):r.role===2?1.27:1;
+  r.heat=Math.min(1,r.heat+t*(r.role===2?.275:.455));r.power+=speed*t;
+  if(r.heat>=1)r.slip=true
+ }
+ r.win=r.power>=r.need;r.done=r.win||r.time>=r.limit-.00001
+}
+return {jobs,make,advance}})();</script>
+<script>
+const $=id=>document.getElementById(id),ctx=$('scene').getContext('2d'),action=$('action'),min=Math.min,max=Math.max,clamp=x=>max(0,min(1,x)),ink='#12243a';
+if(window!==parent)document.body.className='inner';
+ctx.scale(2,2);
+function rect(x,y,w,h,c,r=0){ctx.fillStyle=c;ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fill()}
+function dot(x,y,r,c){ctx.beginPath();ctx.fillStyle=c;ctx.arc(x,y,r,0,7);ctx.fill()}
+function line(x,y,u,v,c,w){ctx.lineCap='round';ctx.beginPath();ctx.strokeStyle=c;ctx.lineWidth=w;ctx.moveTo(x,y);ctx.lineTo(u,v);ctx.stroke()}
+function poly(c,...p){ctx.fillStyle=c;ctx.beginPath();for(let i=0;i<p.length;i+=2)ctx.lineTo(p[i],p[i+1]);ctx.closePath();ctx.fill()}
+function txt(x,y,s,c='white',z=18){ctx.font='900 '+z+'px system-ui';ctx.fillStyle=c;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(s,x,y)}
+function label(x,y,s,w=130,c=ink){rect(x-w/2,y-16,w,32,c,11);txt(x,y,s,'#fff',16)}
+const say=(id,s)=>{if($(id).textContent!==s)$(id).textContent=s};
+function options(rows){$('choices').replaceChildren(...rows.map(([name,desc,fn,lit,disabled])=>{let b=document.createElement('button');b.textContent=name;let sm=document.createElement('small');sm.textContent=desc;b.append(sm);b.disabled=!!disabled;b.dataset.on=!!lit;b.onclick=fn;return b}))}
+function record(win,extra){window.dispatchEvent(new CustomEvent('played',{detail:{win,extra}}))}
+let down=false,activeId=null,last=0;
+function press(){if(down)return;down=true;if(start()===false)down=false;action.classList.toggle('held',down)}
+function release(){down=false;activeId=null;action.classList.remove('held')}
+action.onpointerdown=e=>{if(!e.isPrimary||e.button!==0)return;activeId=e.pointerId;action.setPointerCapture(e.pointerId);press()};
+for(let name of ['pointerup','pointercancel','lostpointercapture'])action.addEventListener(name,e=>{if(activeId===e.pointerId)release()});
+action.oncontextmenu=e=>e.preventDefault();
+action.onkeydown=e=>{if([' ','Enter'].includes(e.key)){e.preventDefault();if(!e.repeat)press()}};
+action.onkeyup=e=>{if([' ','Enter'].includes(e.key))release()};
+addEventListener('blur',release);document.addEventListener('visibilitychange',()=>{release();last=0});
+function loop(t){let dt=last?min(.05,(t-last)/1000):0;last=t;if(!document.hidden){step(dt);draw(t/1000)}requestAnimationFrame(loop)}
+const auto=location.hash==='#auto',jobs=Rules.jobs;
+let idx=0,role=0,twin=false,run=null,outcome='',wins=0,book=new Set(),mode='ready',switched=false;
+say('first','PULL');say('second','HEAT');
+function helper(k){if(mode!=='ready'||auto)return;switched=switched||role!==k;role=k;ui()}
+function start(){
+ if(mode==='end'){
+  if(run.win){idx=(idx+1)%jobs.length;if(!role)role=1}
+  twin=false;run=null;mode='ready';switched=false;ui();return false
+ }
+ if(mode==='ready'){run=Rules.make(idx,role,twin);mode='pull';ui()}
+}
+function step(dt){
+ if(mode!=='pull')return;
+ Rules.advance(run,down,dt);
+ if(run.done){
+  mode='end';release();if(run.win){wins++;book.add(idx);if(twin&&run.snap)book.add((idx+1)%8)}
+  outcome=run.win?jobs[idx].title+' rescued!':run.job.role&&role!==run.job.role?'Try the '+(run.job.role===2?'tractor':'racer')+' on this one.':'Out of time. Release just before red to cool.';
+  record(run.win,{idx,role,switched,twin});ui()
+ }
+ update()
+}
+function update(){
+ $('band').hidden=idx<2||!!run?.snap;
+ $('band').style.left=(100*(run||Rules.make(idx,role,twin)).target-6.8)+'%';
+ if(mode==='pull'&&idx>=2)say('help',run.snap?'Power tug! Finish the pull. Let go before red.':'Release when the heat reaches gold, then pull again.');
+ $('m1').value=run?clamp(run.power/run.need):0;$('m2').value=run?run.heat:0;
+ $('m2').style.setProperty('--bar',run?.heat>.78?'#ff5b57':'#ffbf48');
+ say('clock',mode==='end'?(run.win?'IN THE YARD':'TRY AGAIN'):((run?max(0,run.limit-run.time):jobs[idx].limit).toFixed(1)+'s'));
+ if(mode==='pull')say('action',run.slip?'LET GO · COOL DOWN':idx>=2&&!run.snap&&Math.abs(run.heat-run.target)<=.068&&down?'RELEASE NOW!':run.heat>.92&&down?'LET GO TO COOL':down?'PULLING…':'HOLD TO PULL')
+}
+function ui(){
+ const j=jobs[idx],ready=mode==='ready',end=mode==='end';
+ if(ready&&auto&&book.has(1))role=j.role||1;
+ say('count',book.size+' / 8 cars');say('label',j.title+(twin?' + 1':'')+' · '+(idx<2?'Rescue':j.role===1?'Sinking fast':'Heavy load'));
+ say('help',end?(run.win?(idx===0?'Your racer joins the next pull. It gives a burst at the start.':idx===1?'Tractor unlocked! Try its steady grip on the heavy bus.':outcome+(twin?(run.snap?' Both saved!':' Main car saved. Release on gold for both.'):' Keep going to fill the yard.')):outcome):mode==='pull'?'Let go before the heat fills. Hold again as it cools.':idx<2?'Hold to pull it free. Release to cool the tyres.':twin?'7% heavier. Let go on gold to keep both if you win. Free test.':j.role===2?'Either helper works. Release on gold for a power tug.':'Save it fast. Release on gold for a power tug.');
+ say('action',end?(run.win?(idx===0?'ADD TO TEAM →':'NEXT RESCUE →'):'TRY AGAIN'):'HOLD TO PULL');
+ let lock=!ready||auto;
+ options([['Racer',book.has(0)?'Fast start':'Rescue first',()=>helper(1),role===1,lock||!book.has(0)],['Tractor',book.has(1)?'Steady grip':'Rescue next',()=>helper(2),role===2,lock||!book.has(1)],['2nd hook',book.has(1)?(twin?'Two loads':'Try free'):'After tractor',()=>{twin=!twin;ui()},twin,!ready||!book.has(1)||idx<2]]);
+ say('meta',auto?'Automatic helpers · Session only':'Free test · '+wins+' rescues');update()
+}
+function vehicle(x,y,size,id,col,spin){
+ ctx.save();ctx.translate(x,y);ctx.scale(size,size);
+ const truck=id===-1,high=id===1||id===2||id===4||id===6;
+ ctx.fillStyle='#32243499';ctx.beginPath();ctx.ellipse(0,3,63,7,0,0,7);ctx.fill();
+ if(id===2||id===4||id===6){
+  rect(-60,-64,118,52,col,7);rect(-57,-57,112,22,ink,4);
+  for(let k=0;k<5;k++)rect(-54+k*22,-55,17,17,'#b2edff',3);
+  rect(-60,-30,119,5,id===4?'#fff1da':ink);if(id===4){rect(-36,-71,90,6,'#ccd5d8',2);rect(-48,-71,10,7,'#68deff',2)}
+ }else if(id===1){
+  rect(-18,-73,55,53,col,5);rect(-12,-67,42,27,'#18334a',3);rect(-8,-65,25,21,'#8ae2ef',2);rect(-47,-58,6,22,ink);rect(-57,-44,99,27,col,6);
+ }else if(truck){
+  rect(-33,-62,61,44,col,5);rect(-26,-56,43,25,ink,4);rect(-22,-54,30,19,'#82e2ff',2);rect(27,-38,34,18,'#bb542c',4);rect(-9,-70,17,7,'#fff58a',2)
+ }else{
+  poly(col,-47,-24,-17,-49,20,-49,45,-24);poly('#17324b',-33,-28,-13,-45,16,-45,36,-28);poly('#72d3fc',-27,-30,-12,-43,3,-43,2,-30);rect(42,-45,5,22,ink);rect(36,-49,28,6,col,2)
+ }
+ rect(-64,-32,126,21,col,5);rect(-61,-14,120,6,'#23324a',3);rect(-62,-28,14,7,'#fff3a0',2);rect(51,-28,10,6,'#ae2435',2);
+ for(let u of [-39,37]){let rad=id===1&&u>0?25:(high||truck?17:13);dot(u,-7,rad,ink);dot(u,-7,rad*.60,'#8599ae');dot(u,-7,rad*.35,'#283e4b');line(u,-7,u+Math.sin(spin)*rad*.48,-7+Math.cos(spin)*rad*.48,'#d7e3ea',3)}
+ ctx.restore()
+}
+function draw(t){
+ let j=jobs[idx],p=run?clamp(run.power/run.need):0,pulling=mode==='pull'&&down&&!run.slip,spin=pulling?t*13:0;
+ let sky=ctx.createLinearGradient(0,0,0,200);sky.addColorStop(0,'#52beed');sky.addColorStop(1,'#e1faff');rect(0,0,500,289,sky);dot(430,53,28,'#fff3b5');
+ for(let i=0;i<3;i++){let x=40+i*158;rect(x,43+i%2*15,93,18,'#edfaff',10);dot(x+36,41+i%2*15,20,'#edfaff')}
+ for(let i=0;i<6;i++){let x=i*100-40;poly(i%2?'#5eae91':'#8fceb1',x-95,174,x,58+26*(i%3),x+130,174)}
+ for(let i=0;i<12;i++){let x=12+43*i,y=90+(i*17%45);rect(x,135,7,45,'#564736');poly('#197768',x-23,161,x+3,y,x+28,161);poly('#2b9777',x-18,139,x+3,y-9,x+21,139)}
+ rect(0,162,500,135,'#a6ce61');poly('#674231',0,195,205,189,330,206,500,194,500,290,0,290);poly('#915837',0,204,246,200,330,214,500,197,500,274,0,288);
+ for(let i=0;i<25;i++)rect(i*73%507,212+i*49%70,13+i*13%43,4,'#b67949',3);
+ const base=role?184:113,dx=-46*p+(pulling?Math.sin(t*53)*1.4:0),ty=201+28*(1-p)+(j.role===1&&run&&!run.win?run.time/run.limit*12:0),tx=402-98*p;
+ if(role){line(84+dx,174,base+dx,174,'#4c422c',7);vehicle(63+dx,177,.78,role===1?0:1,jobs[role-1].color,spin)}
+ line(base+dx,174,tx,ty-14,ink,7);line(base+dx,174,tx,ty-14,pulling?'#ffef7b':'#e8dabe',3);
+ if(twin){line(base+dx,175,tx+23,137,'#ffef7b',4);vehicle(tx+25,137,.59,(idx+1)%8,jobs[(idx+1)%8].color,spin)}
+ vehicle(base+dx,182,.91,-1,'#ff8d30',spin);
+ vehicle(tx,ty,1.14,idx,j.color,0);
+ if(p<.99){for(let i=0;i<12;i++)dot(tx-75+i*14,ty-9+p*30+Math.sin(i)*4,12,'#81452d');rect(tx-80,ty-6+p*30,164,30,'#81452d',12)}
+ if(pulling||mode==='end'&&run.win){for(let i=0;i<17;i++){let f=(t*1.3+i*.237)%1;dot(tx+60+(i%2?1:-1)*f*83,ty-14-Math.sin(f*Math.PI)*(36+i*4),2+i%4,'#81452d')}}
+ label(88,29,role===1?'RACER · BURST':role===2?'TRACTOR · GRIP':'YOUR PICKUP',155);
+ label(406,29,mode==='end'&&run.win?'SAVED!':j.title.toUpperCase(),166,mode==='end'&&run.win?'#007768':'#582e24');
+ if(mode==='end'&&run.win)label(250,87,'+ '+j.title+'!',180,'#007768');
+ if(mode==='pull'&&run.slip)label(250,87,down?'LET GO':'COOLING DOWN',177,'#aa352a');
+ if(mode==='pull'&&!run.slip&&run.snap)label(250,85,'POWER TUG!',158,'#007768');else if(mode==='pull'&&!run.slip&&role===1&&run.time<1.32)label(250,85,'BURST!',103,'#c54a25')
+}
+ui();requestAnimationFrame(loop)
+</script></body></html>
