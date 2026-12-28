@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta name="robots" content="noindex,nofollow"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#102d26"><link rel="icon" href="data:,">
+<title>Two Yards · Play Shelf</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0e2a24;color:#fff9e2;font:650 15px/1.32 system-ui,sans-serif}
+main{max-width:675px;padding:12px 15px 24px;margin:auto}nav,.bar,.commands,.navrow,.hud{display:flex;align-items:center;gap:8px;justify-content:space-between}
+h1{font-weight:960;letter-spacing:-.047em;font-size:clamp(22px,6vw,37px);line-height:1.08;margin:3px 0 12px}
+h1 em{color:#d9fc64;font-style:normal}a{color:inherit;text-underline-offset:3px}button{font:inherit;font-weight:830;min-height:42px;cursor:pointer;padding:9px 12px;color:#fff9e2;border:1px solid #598774;border-radius:14px;background:#204d43;touch-action:manipulation}
+button:active{transform:translateY(2px)}button:disabled{opacity:.62;cursor:default}button:focus-visible,a:focus-visible{outline:3px solid white;outline-offset:3px}
+nav{font-size:14px}#reset{border:0;padding-right:0;background:none}
+[hidden]{display:none!important}.hud{font-size:14px;margin:6px 0 9px}.hud>*{border-radius:18px;padding:7px 13px;background:#1c483c}
+#bank{background:#ffd664;color:#35260e}.mat{position:relative;border:2px solid #7ea796;background:#2d693f;border-radius:21px;overflow:hidden}
+canvas{display:block;width:100%;touch-action:none;cursor:crosshair;aspect-ratio:21/19}
+meter{display:block;width:100%;height:10px;margin:9px 0 7px;accent-color:#b7f347}meter::-webkit-meter-bar{background:#395e49;border:none}meter::-webkit-meter-optimum-value{background:#c9f856}
+#hint{font-size:clamp(15px,2.5vw,18px);font-weight:805;min-height:46px;margin:7px 0}
+.commands{align-items:stretch}.commands button{flex:1;font-size:clamp(14px,2.5vw,17px)}
+.hot,button[aria-pressed=true]{background:#ddff76;color:#153a24;border-color:#d3ef62}
+.bar{border-top:1px solid #336052;padding-top:11px;margin-top:15px}.bar span{font-size:13px;max-width:65%}
+.note{font-weight:530;color:#b1d3c0;font-size:13px}p.note{margin:10px 0}.navrow{justify-content:flex-start;flex-wrap:wrap}
+.navrow button{border-radius:25px;font-size:14px}.navrow span{font-size:13px;padding:0 3px}
+@media (max-height:700px) and (min-width:600px){main{max-width:500px}}
+@media (min-width:600px){main{width:min(78vh,680px)}}
+@media (max-width:500px){main{padding:2px 11px 14px}nav{font-size:13px}.hud{font-size:12px;gap:4px}.hud>*{padding:6px 9px}.bar{margin-top:9px}.navrow button{padding:6px 10px;font-size:13px}#hint{min-height:40px}.commands button{padding:6px 8px}h1{margin-top:3px}.mat{border-radius:13px}}
+@media (max-width:344px){.hud>*{font-size:11px;padding:6px 8px}nav button{min-height:35px}h1{margin-bottom:9px}.navrow{gap:5px}}
+</style>
+</head>
+<body>
+<main>
+<nav><a href="studio.html#mowcrew">← Play Shelf</a><button id="reset">↻ Restart</button></nav>
+<h1>Mow <em>Two Yards!</em></h1>
+<div class="hud"><span id="name"></span><span id="units"></span><span id="bank"></span></div>
+<div class="mat"><canvas width="1008" height="912" id="lawn" aria-label="Hold to mow. Dispatch a clone to a fenced lawn with the buttons below."></canvas></div>
+<p id="hint" role="status"></p>
+<div class="commands"><button class="hot" id="drive">Hold to mow</button><button id="upgrade" hidden>Buy tractor · 20</button><button id="swap" hidden>Swap</button><button id="again" hidden>Next stadium</button></div>
+<div id="buttons" hidden class="commands" style="margin-top:8px"><button id="west">West yard</button><button id="east">East yard</button><button id="trial" hidden>Try second dock</button></div>
+<p class="note">Only small mowers fit the side yards. Cut 48 patches on the pitch and 20 across either yard to power a full clear. Hold the button or use arrow keys. All drivers stop when you do.</p>
+<div class="bar"><a href="mowcrew.html">Original version</a><span class="note">Solo test · No purchases or saves</span></div></main>
+<script>
+const q=id=>document.getElementById(id),root=document.querySelector('main'),board=q('lawn'),c=board.getContext('2d'),reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const W=19,H=17,M=48,goal=168,ink='#0e372d',tint=['#e54839','#ffbb20','#e8661c','#24a5dd','#c348a9'],trim=['#ff9481','#ffec83','#ffa558','#78e9ff','#fa9ddd'];
+let state,aim=null,touch=null,particles=[],last=0,beat=0,t=0,staticField=document.createElement('canvas'),sheet=document.createElement('canvas');
+for(let layer of [staticField,sheet]){layer.width=board.width;layer.height=board.height}
+const cell=(x,y)=>y*W+x,clamp=(v,l,h)=>Math.max(l,Math.min(h,v)),coord=v=>(v+1.5)*M;
+let ctx=c;function rect(x,y,w,h,color,r=0,line=0){
+ ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fillStyle=color;ctx.fill();if(line){ctx.strokeStyle=ink;ctx.lineWidth=line;ctx.stroke()}
+}
+function dot(x,y,r,color){ctx.beginPath();ctx.arc(x,y,r,0,6.29);ctx.fillStyle=color;ctx.fill()}
+function text(s,x,y,size,color=ink){ctx.font='950 '+size+'px system-ui';ctx.textAlign='center';ctx.fillStyle=color;ctx.fillText(s,x,y)}
+function stroke(x,y,p,q,color,width){ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(p,q);ctx.strokeStyle=color;ctx.lineWidth=width;ctx.stroke()}
+function drawPark(){
+ const a=state;ctx=staticField.getContext('2d');ctx.clearRect(0,0,1008,912);rect(0,0,1008,912,'#235147');
+ let seed=42,random=()=>{seed=seed*16807%2147483647;return seed/2147483647};
+ for(let i=0;i<23;i++)for(let j=0;j<21;j++){
+  if(i>0&&i<22&&j>0&&j<20)continue;
+  let x=i*44+15,y=j*44+13;
+  for(let r=0;r<2;r++)for(let l=0;l<2;l++){
+   let h=x+l*20,k=y+r*20;dot(h,k+6,9,'#162d30');dot(h,k,8,['#fff1be','#c4304b','#f19445','#267795','#aae2dc','#dadf7a'][Math.floor(random()*6)]);
+   dot(h,k-3,4,'#ffd9a8')
+  }
+ }
+ rect(41,41,926,830,'#f8eeac',7,4);
+ for(let x=0;x<W;x++)for(let y=0;y<H;y++){
+  let px=(x+1)*M,py=(y+1)*M;
+  rect(px,py,M,M,['#8aca3b','#98d448','#81c23e','#8ecc42'][x%4]);
+  for(let j=0;j<12;j++)rect(px+random()*44,py+random()*43,4,2,'#568f454b');
+ }
+ let white='#f5ffb8';
+ for(let row of [1,10]){
+  ctx.strokeStyle=white;ctx.lineWidth=5;ctx.strokeRect(62,48*row+15,884,355);
+  ctx.beginPath();ctx.arc(504,(row+4)*M,118,0,6.29);ctx.stroke();stroke(504,row*M+16,504,(row+8)*M-16,white,5)
+ }
+ let icon=a.site===1?['120000021','212222212','112212211','212222212','222121222','213222312','223555322','025535520','002555200']:['000000000','022000220','252222252','253222352','222222222','225555522','253333352','025555520','002222200'];
+ for(let j=0;j<9;j++)for(let i=0;i<9;i++){
+  let px=icon[j][i];if(px==='0')continue;rect(360+i*32,98+j*32,32,32,['',ink,a.site===1?'#ff9436':'#33c08b',ink,'','#fff5c5'][+px])
+ }
+ text(a.site===1?'T I G E R S':'F R O G S',504,744,80,'#f4ffd991');
+ ctx=sheet.getContext('2d');ctx.clearRect(0,0,1008,912);
+ for(let x=0;x<W;x++)for(let y=0;y<H;y++){
+  if(y===8)continue;
+  let a=(x+1)*48,b=(y+1)*48;rect(a,b,48,48,x%4<2?'#308742':'#359244');
+  for(let j=0;j<16;j++){
+   let m=a+4+random()*39,n=b+12+random()*35;stroke(m,n,m-4,n-7,'#143f3345',4);stroke(m,n-2,m+3,n-10,j%2?'#69be46':'#529d37',3)
+  }
+  if((x*19+y*7)%16===0){dot(a+29,b+12,6,'#ece9bf');dot(a+29,b+12,3,'#ffb222')}
+ }
+ ctx=c;
+}
+function posts(){
+ for(let h of [48,528]){
+  rect(h,439,432,51,'#14312450');rect(h,432,432,40,'#fceec1',6,4);
+  for(let j=0;j<9;j++){
+   let x=h+48*j;rect(x+4,436,40,31,j%2===0?'#c74638':'#f5ecc9',4);
+   rect(x+4,458,40,7,'#66382634',2)
+  }
+ }
+ for(let x of [462,546]){dot(x,459,19,ink);dot(x,452,14,'#ffbd32');dot(x,448,7,'#fff6bd')}
+ for(let y of [439,460]){stroke(490,y+12,504,y,'#ffffbb',6);stroke(504,y,518,y+12,'#ffffbb',6)}
+}
+function cutter(x,y,id,person,dim=false){
+ ctx.save();ctx.translate(x,y);
+ let color=tint[id],high=trim[id];
+ if(dim){dot(0,0,31,'#ffdc3e');dot(0,0,26,'#fff6c7')}
+ rect(-22,-12,44,38,'#102b3473',12);rect(-21,-21,42,40,ink,10);rect(-21,-24,42,19,color,6,3);
+ for(let i of [-17,10]){rect(i,-16,8,30,'#19313a',4);rect(i+1,-9,6,4,'#456369',2);rect(i+1,3,6,4,'#456369',2)}
+ rect(-14,-20,28,37,color,6,2);rect(-12,-18,24,10,high,4);
+ rect(-10,-22,7,5,'#fff8bf',2);rect(3,-22,7,5,'#fff8bf',2);
+ if(id>0){rect(-8,-13,16,6,ink,2);rect(-4,-11,8,1,'#aac2b0')}
+ if(person){
+  rect(-12,1,24,16,'#2074d6',4,3);rect(-15,-4,30,13,'#ffcb66',5,3);rect(-11,-9,22,20,'#ffce73',6,2);
+  dot(-5,2,1.9,ink);dot(5,2,1.9,ink);
+  stroke(-3,6,2,6,ink,1.8);rect(-11,-14,22,13,'#ffb72c',6,2);
+  rect(-14,-8,28,7,'#ffdc46',3,2);rect(-3,-13,6,7,'#ffed85',2)
+ }else{
+  rect(-11,-2,22,14,ink,3);rect(-9,0,18,4,high,1)
+ }
+ if(id===3)rect(-19,13,38,7,high,3,2);
+ ctx.restore()
+}
+const $=q;
+let s;
+const rows=[[],[],[]];
+for(let i=0;i<8;i++){
+ for(let k=0;k<19;k++)rows[0].push([i%2?18-k:k,i+9]);
+ for(let k=0;k<9;k++){let a=i%2?8-k:k;rows[1].push([a,i]);rows[2].push([18-a,i]);}
+}
+function reset(site){
+ state=s={site,phase:'cut',seat:0,side:0,paid:false,extra:false,work:[0,0,0],cash:0,trail:[]};drawPark();set();draw()
+}
+function occupied(i){return !i||s.side===i||s.extra}
+function mark(i){
+ let v=s.work[i];if(v>=rows[i].length)return;
+ let [x,y]=rows[i][v];sheet.getContext('2d').clearRect((x+1)*48,(y+1)*48,48,48);s.work[i]++
+}
+function go(){
+ if(s.phase!=='cut')return;
+ if(!s.paid){mark(0);s.cash+=4;if(s.cash===20)s.phase='buy'}
+ else{
+  for(let i=0;i<3;i++)if(occupied(i)){
+   let n=i===s.seat?(i===0?4:2):1;for(let j=0;j<n;j++)mark(i)
+  }
+  if(s.work[0]>=48&&s.work[1]+s.work[2]>=20){
+   s.phase='won';sheet.getContext('2d').clearRect(0,0,1008,912)
+  }
+ }
+ set();draw()
+}
+function dispatch(i){
+ if(s.phase==='won'||!s.paid)return;
+ if(!s.extra){s.side=i;if(s.seat)s.seat=i}
+ else s.seat=i;
+ set();draw()
+}
+function set(){
+ let [m,a,b]=s.work,win=s.phase==='won';
+ Object.assign(root.dataset,{phase:s.phase,cash:s.cash,site:s.site,west:a,east:b,main:m,seat:['main','west','east'][s.seat],workers:s.extra?2:s.side?1:0});
+ $('name').textContent='Pitch '+Math.min(48,m)+'/48';$('units').textContent='Yards '+Math.min(20,a+b)+'/20';$('bank').textContent=s.cash+' coins';
+ $('upgrade').hidden=s.phase!=='buy';$('again').hidden=!win;
+ $('drive').hidden=s.phase!=='cut';$('drive').textContent='Hold to mow';
+ $('buttons').hidden=!s.paid||win;$('swap').hidden=!s.side||win;$('trial').hidden=!s.side||win||a+b<3;
+ $('trial').setAttribute('aria-pressed',String(s.extra));$('trial').textContent=s.extra?'End trial':'Try second dock';
+ $('swap').textContent=s.seat?'Drive tractor':'Drive small mower';
+ $('hint').textContent=win?'Both jobs complete. The stadium is open!':s.phase==='buy'?'Your first strip paid for a tractor. Hand your reel to a clone.':!s.paid?'Hold to cut five patches. Each earns four coins.':!s.side?'Send your clone to a side yard. Only the small mower fits.':s.seat?'You’re on the reel. Your clone keeps the tractor moving.':'You’re on the tractor. Hold to work both fields at once.';
+}
+function draw(){
+ c.drawImage(staticField,0,0);c.drawImage(sheet,0,0);if(s.phase==='won'){
+  rect(121,432,766,100,ink,25);text('STADIUM OPEN!',504,502,60,'#dcff75');return
+ }
+ posts();rect(480,48,48,380,ink);for(let j=0;j<8;j++)rect(485,53+j*47,38,41,'#d96636',6);
+ for(let i of [1,2]){
+  let px=i===1?266:742;
+  rect(px-161,178,322,70,occupied(i)?'#ffdc74':'#173f31',24,3);
+  text((i===1?'WEST':'EAST')+'    '+s.work[i],px,226,38,occupied(i)?ink:'#ffffcf');
+ }
+ for(let i=0;i<3;i++)if(occupied(i)){
+  let v=rows[i][Math.max(0,s.work[i]-1)],x=coord(v[0]),y=coord(v[1]);if(s.seat===i)dot(x,y,40,'#fff379');
+  c.save();c.translate(x,y);c.scale(i?1.18:1.38,i?1.18:1.38);
+  if(!i&&s.paid)rect(-52,-8,104,22,'#ff9914',7,3);cutter(0,0,i===0&&s.paid?3:i===2&&s.extra?4:0,true);c.restore()
+ }
+}
+let interval;
+function stop(){clearInterval(interval);interval=null}
+$('drive').onpointerdown=e=>{e.preventDefault();$('drive').setPointerCapture(e.pointerId);stop();go();interval=setInterval(()=>{if(s.phase!=='cut')stop();else go()},126)};
+for(let name of ['pointerup','pointercancel','lostpointercapture'])$('drive').addEventListener(name,stop);
+$('drive').onclick=e=>{if(e.detail===0)go()};
+window.addEventListener('blur',stop);document.addEventListener('visibilitychange',stop);
+window.onkeydown=e=>{if(e.key.startsWith('Arrow')){e.preventDefault();go()}};
+$('upgrade').onclick=()=>{stop();s.paid=true;s.cash=0;s.phase='cut';set();draw()};
+$('west').onclick=()=>dispatch(1);$('east').onclick=()=>dispatch(2);
+$('swap').onclick=()=>{s.seat=s.seat?0:s.side;set();draw()};
+$('trial').onclick=()=>{s.extra=!s.extra;if(s.seat&&!s.extra)s.seat=s.side;set();draw()};
+$('reset').onclick=()=>{stop();reset(1)};$('again').onclick=()=>{stop();reset(s.site===1?2:1)};
+board.onclick=e=>{let b=board.getBoundingClientRect();if(e.clientY-b.top<b.height*.48)dispatch(e.clientX-b.left<b.width/2?1:2);else if(s.paid){s.seat=0;set();draw()}};
+reset(1);
+</script></body></html>

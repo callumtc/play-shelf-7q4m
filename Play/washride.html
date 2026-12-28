@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+<meta name="robots" content="noindex,nofollow"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231e1538'/%3E%3Ccircle cx='32' cy='32' r='20' fill='none' stroke='%2386f5dd' stroke-width='5'/%3E%3Cpath d='M17 38Q32 8 47 38Z' fill='%23ff926d'/%3E%3C/svg%3E">
+<title>Wash a Ride · Play Shelf</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#18142a;color:#fff1dc;font:15px/1.45 system-ui,sans-serif}main{width:min(780px,100% - 24px);margin:24px auto}header{display:flex;justify-content:space-between;align-items:end;gap:8px;margin-bottom:14px}a{color:#91f4de;font-weight:800;font-size:.75rem;text-transform:uppercase;letter-spacing:.14em;text-decoration:none}h1,p{margin:0}h1{font:bold clamp(2.3rem,7vw,4.6rem)/1 Georgia;letter-spacing:-.06em;margin-top:6px}header p{color:#ffd797;background:#352547;border:1px solid #594266;border-radius:30px;padding:5px 10px;white-space:nowrap}.scene{display:grid;grid-template-columns:1fr 1fr;background:linear-gradient(#3d2c59,#b66578 61%,#3c294c 61%);border:1px solid #926c92;border-radius:13px;overflow:hidden;box-shadow:0 22px 60px #0806157a}.pane{position:relative}.pane:first-child{border-right:1px solid #e9a0ad66}.pane span{position:absolute;top:8px;left:8px;color:#ffeacf;text-transform:uppercase;letter-spacing:.11em;font-weight:750;font-size:.66rem;pointer-events:none}svg{width:100%;display:block}#drum{touch-action:none;cursor:grab}#drum:active{cursor:grabbing}.panel{display:grid;gap:8px;margin-top:16px}#message{color:#e3cbec}button{font:inherit;font-weight:850;padding:9px 16px;min-height:44px;border:0;border-radius:8px;background:#9af0d9;color:#211633;cursor:pointer}button:hover{background:#c6ffed}button:focus-visible,a:focus-visible{outline:2px solid #ffd797;outline-offset:3px}[hidden]{display:none}.buttons{display:flex;gap:7px;flex-wrap:wrap}.meter{height:8px;width:100%;accent-color:#ff9a81}.seat{animation:snap .4s ease-out both;transform-box:fill-box;transform-origin:center}@keyframes snap{from{opacity:0;translate:0 -45px;scale:.4}to{opacity:1;translate:0;scale:1}}@media(prefers-reduced-motion:reduce){.seat{animation:none}}
+</style>
+<main data-state="wash" data-installed="0">
+<header><div><a href="studio.html#washride">← Play Shelf</a><h1>Wash a Ride</h1></div><p><b id="coins">0</b> coins</p></header>
+<div class="scene">
+<div class="pane"><span>Glass wash drum</span>
+<svg id="drum" viewBox="0 0 260 240" aria-label="Drag around the drum to wash" role="img">
+<defs>
+<linearGradient id="glass" x2=".8" y2="1"><stop stop-color="#4296a2"/><stop offset="1" stop-color="#282853"/></linearGradient>
+<g id="rocket"><path d="M-34 11Q-29-14-3-14Q23-14 38 0Q21 17-27 18Z" fill="#ff896e" stroke="#402944" stroke-width="3"/><path d="M-24 6Q-8 12 18 3" fill="none" stroke="#ffe3a8" stroke-width="3"/><path d="M-23-8L-32-18L-14-15L-5-8" fill="#ffb07a"/><ellipse cx="7" cy="-8" rx="12" ry="9" fill="#a0f3e5" stroke="#4b526c" stroke-width="2"/><ellipse cx="10" cy="-11" rx="5" ry="2" fill="#f3ffe9"/></g>
+</defs>
+<path d="M50 211L72 168H187L208 211Z" fill="#594262"/><ellipse cx="130" cy="213" rx="91" ry="8" fill="#211a38"/>
+<circle cx="130" cy="115" r="80" fill="#39324d" stroke="#ffd18c" stroke-width="5"/><circle cx="130" cy="115" r="69" fill="url(#glass)" stroke="#b9f4db" stroke-width="3"/>
+<path d="M73 107Q79 70 118 58M84 93Q90 76 101 72" fill="none" stroke="#bcfcf294" stroke-width="4" stroke-linecap="round"/>
+<circle id="rim" cx="130" cy="115" r="74" fill="none" stroke="#3f3050" stroke-width="4" stroke-dasharray="4 12"/>
+<g id="contents"><use href="#rocket"/><path id="mud" d="M-41 2Q-42-12-29-13Q-21-24-12-16Q5-28 20-15Q25-17 32-10Q51-4 41 10Q32 14 23 14Q22 23 1 21Q-4 25-20 20Q-36 28-41 12Z" fill="#86523c" stroke="#4e3740" stroke-width="2"/><g id="flecks" fill="#db9167"><circle cx="-45" cy="33" r="4"/><circle cx="23" cy="-45" r="3"/><circle cx="52" cy="23" r="5"/><circle cx="-26" cy="-44" r="3"/></g></g>
+</svg></div>
+<div class="pane"><span>Rocket carousel</span>
+<svg viewBox="0 0 260 240" role="img" aria-label="Carousel that displays installed rockets">
+<ellipse cx="130" cy="210" rx="104" ry="12" fill="#231a39"/>
+<ellipse cx="130" cy="182" rx="86" ry="24" fill="#8b476f" stroke="#402945" stroke-width="4"/>
+<ellipse cx="130" cy="173" rx="86" ry="23" fill="#f1a575" stroke="#744562" stroke-width="4"/>
+<path d="M130 172V61" stroke="#f8c27e" stroke-width="9"/>
+<g id="ride"></g>
+<path d="M34 86Q70 70 130 38Q190 70 226 86Q143 104 34 86Z" fill="#ff8d80" stroke="#4f3351" stroke-width="3"/>
+<path d="M74 90Q111 68 130 38Q145 71 186 91Q133 101 74 90Z" fill="#ffd28f"/>
+<path d="M34 87Q133 106 226 87" fill="none" stroke="#fff1b7" stroke-width="5" stroke-dasharray="2 9" stroke-linecap="round"/>
+<path d="M130 39V24L151 29L130 34" fill="#9af0d9" stroke="#483455" stroke-width="2"/>
+</svg></div>
+</div>
+<div class="panel">
+<p id="message" aria-live="polite"></p>
+<progress id="meter" class="meter" max="100" value="0" aria-label="Mud removed"></progress>
+<div class="buttons"><button id="crank">Crank drum</button><button id="next"></button></div>
+</div>
+</main>
+<script>
+const get = id => document.getElementById(id);
+const root = document.querySelector('main'), drum = get('drum');
+const messages = {
+ wash:['Drag clockwise around the glass or crank to uncover the rocket seat.',''],
+ ride:['The rocket snapped in. Start the carousel for its first lap.','Start carousel'],
+ lap:['First lap underway.',''],
+ upgrade:['First lap earned 10 coins. Fit a reversing crank for the second seat.','Fit reversing crank · 10 coins'],
+ second:['Crank clockwise until you reach the mud packed under the tail.',''],
+ reverse:['Mud is trapped under the tail. Reverse the drum to shake it loose.','Reverse drum'],
+ finish:['Now drag counterclockwise or crank to clear the last mud.',''],
+ won:['Both rockets are flying. Carousel restored!','Replay']
+};
+let state, progress, turns=0, direction=1, pointer, prior, installed=0, lapStarted=0;
+function show(name){
+ const focused=document.activeElement;
+ state=name;root.dataset.state=name;
+ const [message,label]=messages[name];
+ get('message').textContent=message;get('next').textContent=label;
+ get('next').hidden=!label;get('crank').hidden=!['wash','second','finish'].includes(name);
+ if(focused.hidden)(label?get('next'):get('crank')).focus();
+}
+function install(){
+ root.dataset.installed=++installed;
+ const node=document.createElementNS('http://www.w3.org/2000/svg','g');
+ node.innerHTML='<path d="M0 -2V-62" stroke="#ffc982" stroke-width="2"/><use class="seat" href="#rocket"/>';
+ get('ride').append(node);
+}
+function work(amount){
+ if(get('crank').hidden)return;
+ turns+=direction*amount;
+ progress=Math.min(state==='second'?58:100,progress+amount*17);
+ get('meter').value=progress;
+ if(state==='second'&&progress>=58)show('reverse');
+ if(progress===100){install();show(state==='wash'?'ride':'won');}
+}
+get('crank').onclick=()=>work(.7);
+function angle(e){
+ const r=drum.getBoundingClientRect();
+ return Math.atan2((e.clientY-r.top)/r.height-.48,(e.clientX-r.left)/r.width-.5);
+}
+drum.onpointerdown=e=>{
+ if(pointer!==undefined||e.button>0||get('crank').hidden)return;
+ pointer=e.pointerId;prior=angle(e);drum.setPointerCapture(pointer);
+};
+drum.onpointermove=e=>{
+ if(pointer!==e.pointerId)return;
+ const now=angle(e),change=Math.atan2(Math.sin(now-prior),Math.cos(now-prior));prior=now;
+ work(Math.max(0,change*direction));
+};
+drum.onlostpointercapture=()=>{pointer=undefined};
+get('next').onclick=()=>{
+ if(state==='ride'){lapStarted=performance.now();show('lap');}
+ else if(state==='upgrade'){get('coins').textContent='0';progress=0;get('meter').value=0;show('second');}
+ else if(state==='reverse'){direction=-1;show('finish');}
+ else reset();
+};
+function reset(){
+ progress=turns=installed=0;direction=1;
+ root.dataset.installed=0;get('coins').textContent='0';get('meter').value=0;get('ride').replaceChildren();show('wash');
+}
+const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let aft=0;
+function animate(t){
+ const elapsed=t-lapStarted;
+ if(state==='lap'&&elapsed>=2100){get('coins').textContent='10';show('upgrade');}
+ get('contents').style.opacity=['ride','lap','upgrade','won'].includes(state)?0:1;
+ aft+=(turns-aft)*(reduced?1:.18);
+ get('contents').setAttribute('transform',`translate(130 115) rotate(${aft*60})`);
+ get('rim').setAttribute('transform',`rotate(${aft*21} 130 115)`);
+ get('mud').style.opacity=1-progress/100;
+ get('flecks').style.opacity=Math.min(1,Math.abs(turns-aft)*1.4);
+ for(const [index,seat] of Array.from(get('ride').children).entries()){
+  const a=(reduced?0:state==='lap'?elapsed/2100*Math.PI*2:t/2200)+index*Math.PI;
+  seat.setAttribute('transform',`translate(${130+Math.cos(a)*61} ${151+Math.sin(a)*17}) scale(${.83+Math.sin(a)*.12})`);
+ }
+ requestAnimationFrame(animate);
+}
+reset();requestAnimationFrame(animate);
+</script>
