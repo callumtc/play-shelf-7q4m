@@ -35,6 +35,9 @@ const oldSaved='play-shelf:roblox:v1',studioSaved='playshelf:trials:1'
 const saved=new Set(slugs([...array(storeKey+'saved'),...priv?[]:[...array(oldSaved),...array(studioSaved)]]))
 let versus=slugs(array(storeKey+'vs')).slice(0,3),blind=read(storeKey+'blind',false),feedback=read(storeKey+'votes',{}),scene=0,route='home',batch=20,sortBy='curated',genre='',filter='',phrase='',onlyGrade='',list=[],activeTab='game',selected=null
 const heroCopy={
+ d44:['#122337','Drag the truck. Release the cable. Can you knock over a whole street with one pull?','Physics · New playtest'],
+ v44:['#301c3c','Grab the tip of a gold seam. Feed the whole thing into your drill and grow 21 saws.','Free Dig · New version'],
+ s44:['#103141','Each swimmer you save makes your rescue line longer. Reach the raft before the wave hits.','Survival · New playtest'],
  f43:['#41243a','Cut rock to grow your drill. Take every saw you earn straight into the next mine.','One drill · Playtest'],
  t43:['#203932','Drop a whole branch with one cut. Save the amber heart to grow a golden tree.','New · Branch test'],
  b43:['#203447','Roll up whole cars. Aim at a toy city and launch every last one.','New · Crash test'],
@@ -163,7 +166,7 @@ function movePanel(g){
    </div>`).join('')}</div>
    <div class="move-output" aria-live="polite" aria-atomic="true"></div>
   </div>
-  <div class="move-learn"><p>${esc(q.explain)}</p>${q.example?`<a class="small-link" href="${esc(q.example)}">${ic('play')}${g.id==='t39'?'Race this fleet':g.id==='c40'?'Try this pair':g.id==='s41'?'Play the jet tower':g.id==='j41'?'Try road 248':g.id==='f43'?'Try cave 265':g.id==='t43'?'Try tree 265':g.id==='b43'?'Try road 265':g.id==='p42'?'Paint robot 333':g.id==='g42'?'Try the compactor':'Face this shared set'}</a>`:''}</div>
+  <div class="move-learn"><p>${esc(q.explain)}</p>${q.example?`<a class="small-link" href="${esc(q.example)}">${ic('play')}${g.id==='t39'?'Race this fleet':g.id==='c40'?'Try this pair':g.id==='s41'?'Play the jet tower':g.id==='j41'?'Try road 248':g.id==='d44'?'Play street 265':g.id==='v44'?'Play mine 265':g.id==='s44'?'Play beach 265':g.id==='f43'?'Try cave 265':g.id==='t43'?'Try tree 265':g.id==='b43'?'Try road 265':g.id==='p42'?'Paint robot 333':g.id==='g42'?'Try the compactor':'Face this shared set'}</a>`:''}</div>
   <details><summary>How we checked ${ic('more')}</summary>
     <p>${esc(q.again)}</p><p><b>Still to test with players</b> ${esc(q.action)}</p>
   </details>
@@ -302,7 +305,7 @@ function criticism(g){
  </div><div>${ratingRows(g)}${graphHint(g)}</div></div>
  ${block('Biggest objection',stop(g),'red')}
  ${r?r.map((v,i)=>`<details class="peer" ${i===0?'open':''}><summary>Panel ${i+1} · ${v.grade} ${v.score}<span>${esc(v.decision[0])}</span></summary>
- <p>${esc(v.decision[1])}</p><div class="duo">${v.marks.map((y,j)=>`<section class="unit"><b>Reviewer ${i*2+j+1}</b><p>${esc(y[1])}</p><p>${esc(y[3])}</p></section>`).join('')}</div></details>`).join(''):(g.comments||[]).map((s,i)=>block('Reviewer '+(i+1),s)).join('')}
+ <p>${esc(v.decision[1])}</p><div class="duo">${v.marks.map((y,j)=>`<section class="unit"><b>Reviewer ${i*v.marks.length+j+1}</b><p>${esc(y[1])}</p><p>${esc(y[3])}</p></section>`).join('')}</div></details>`).join(''):(g.comments||[]).map((s,i)=>block('Reviewer '+(i+1),s)).join('')}
  <p class="tiny">Scores describe the proposed game. Tests, trailers and player counts for other games cannot establish retention or sales here.</p></div>`
 }
 function playPlan(g){
@@ -356,7 +359,7 @@ function business(g){
  <div><div class="unit"><span class="overline">Purchase hypothesis</span>
  ${price?'<div class="price">'+esc(price[1])+' <small>Robux</small></div>':''}<p>${esc(g.offer||'No product specified.')}</p>
  <small>Proposed only. This site sells nothing.</small></div>
- ${offers.length?`<div class="textblock"><h3>Prices in nearby games</h3><p class="tiny">Sampled listings on ${(eat41.tests[g.id]||['f43','t43','b43','p42','g42'].includes(g.id))?'29':'28'} Dec 2026. Units sold are unknown.</p>
+ ${offers.length?`<div class="textblock"><h3>Prices in nearby games</h3><p class="tiny">Sampled listings on ${(eat41.tests[g.id]||['d44','v44','s44','f43','t43','b43','p42','g42'].includes(g.id))?'29':'28'} Dec 2026. Units sold are unknown.</p>
  ${offers.map(a=>`<a class="passrow" href="https://www.roblox.com/game-pass/${a.id}" target="_blank" rel="noopener noreferrer"><span><b>${esc(a.name)}</b><small>${esc(a.game)}</small></span><strong>${fmt(a.price)} R$</strong>${ic('ext')}</a>`).join('')}</div>`:''}</div></div>
  ${block('What transfers to Roblox',g.case,'tint')}
  ${g.outside?.length?official(g.outside[0],g.outside[1]+' · Outside reference'):''}
@@ -409,6 +412,7 @@ function drawTab(tab,focus=false){
  activeTab=tab
  const b=$('panels')
  b.innerHTML=({game:playPlan,market:market,critics:criticism,build:criteria,business})[tab](g)
+ if(g.rule44)b.insertAdjacentHTML('afterbegin',nav44(g.id))
  if(active43.includes(g.id))b.insertAdjacentHTML('afterbegin','<div class="b41 b41nav"><a class="small-link" href="#charts/drill">'+ic('chart')+' Machine tests</a><a class="small-link" href="#charts/drill/test">'+ic('blind')+' Try all three</a>'+related43(g.id)+'</div>')
  if(['p42','g42'].includes(g.id))b.insertAdjacentHTML('afterbegin','<div class="b41 b41nav"><a class="small-link" href="#charts/paint">'+ic('chart')+'Colouring market</a><a class="small-link" href="#charts/paint/decision">Compare both offers '+ic('next')+'</a></div>')
  if(eat41.tests[g.id])b.insertAdjacentHTML('afterbegin','<div class="b41 b41nav"><a class="small-link" href="#charts/bites/'+(g.id==='s41'?'9351498585':'10172744706')+'">'+ic('chart')+'Compare the closest game</a>'+info41('tests','Two finalist tests')+(g.id==='s41'?info41('width','Try five widths'):'')+'</div>')
@@ -571,7 +575,7 @@ function market(g){
  const rival=g.rivals||[],peak=Math.max(...rival.map(q=>q.playing||0),1),pulse=charts.get(g.signal)||DATA.former[g.signal],docs=studiesFor(g.id)
  return `${evidenceBox(g)}${periodPanel(g)}${earlyWindow(g)}${actionsPanel(g)}<div class="duo">
  <div><h3>Closest Roblox games</h3>
- ${rival.some(k=>k.at)?'<p class="tiny">Active players when checked on '+((eat41.tests[g.id]||['f43','t43','b43','p42','g42'].includes(g.id))?'29':'28')+' Dec. Bars share a scale within this idea.</p>':''}
+ ${rival.some(k=>k.at)?'<p class="tiny">Active players when checked on '+((eat41.tests[g.id]||['d44','v44','s44','f43','t43','b43','p42','g42'].includes(g.id))?'29':'28')+' Dec. Bars share a scale within this idea.</p>':''}
  ${rival.length?rival.map(r=>`<section class="rival"><div class="line">${official(gameLink(r.place),r.title)}${r.playing!=null?'<b>'+fmt(r.playing)+'</b>':''}</div>${r.playing!=null?`<div class="track"><i style="width:${100*r.playing/peak}%"></i></div>`:''}<p>${esc(r.summary)}</p>${r.at?'<small>'+fmt(r.visits)+' total visits · '+utc(r.at)+'</small>':''}</section>`).join(''):block('Review notes',g.contrast||'See the original review for the market research.')}</div>
  <div>${pulse?`<h3>Related chart snapshot</h3>${matchSource(pulse)}${g.connection?block(g.connection[0],g.connection[1]):''}`:''}
  ${g.outside?`<section class="unit"><small>Outside Roblox</small><h3>${esc(g.outside[1])}</h3><p>${esc(g.outside[2])}</p>${official(g.outside[0],'Check source')}</section>`:''}
@@ -652,6 +656,7 @@ function switchLead(){
  return `<a class="s40chart f40study" href="#charts/switch"><span class="s40chip mint">${ic('play')} Mow With Your Clones!</span><strong>When did taking over save time?</strong><span>Watch 12 matchups ${ic('next')}</span></a>`
 }
 function reviewAnchor(g){
+ if(g.rule44&&!blind)return '<a href="#charts/moves/jury" class="s40recheck">'+ic('chart')+' See all seven rankings '+ic('next')+'</a>'
  if(g.rule43&&!blind)return '<a href="#charts/drill/jury" class="s40recheck">'+ic('chart')+' Compare the reviews '+ic('next')+'</a>'
  if(g.trialDecision&&!blind)return '<a href="#charts/paint/decision" class="s40recheck">'+ic('chart')+' '+esc(g.trialDecision)+' '+ic('next')+'</a>'
  if(blind)return ''
@@ -1379,7 +1384,7 @@ function methods(){
  $('page').innerHTML=navHeader('29 Dec 2026 · Study notes','How we choose a game','An illustrated design is a hypothesis. A working browser test is a reason to try it with people. Neither tells us that players will come back or buy anything.')+
  `${chart43()}${chart42()}${chart41()}${fieldChart()}<div class="statgrid">${[[m.fresh,'New pitches'],[m.revised,'Reworks'],[m.found,'Roblox matches'],[m.shops,'Pass catalogues'],[m.products,'Listed passes']].map(([n,t])=>`<div class="unit"><strong class="statnum">${fmt(n)}</strong><p>${t}</p></div>`).join('')}</div>
  <section class="duo notearea">
- <div><h2>All ${m.count} decisions</h2><p>Each formal decision is counted once, including private designs. These totals include the two eat-and-grow games, two paint and dig tests and three machinery finalists. Four earlier controls were rescored. The toy rescue had a separate follow-up review after the controls changed.</p>
+ <div><h2>All ${m.count} decisions</h2><p>Each formal decision is counted once, including private designs. These totals include the eat-and-grow, paint, excavation, machinery, demolition and rescue tests. Four earlier controls were rescored. The toy rescue had a separate follow-up review after the controls changed.</p>
  ${cols.map(([letter,min])=>`<div class="dist"><b>${letter}</b><small>${min}+</small><div class="track"><i style="width:${(m.grades[letter]||0)*100/m.count}%"></i></div><strong>${m.grades[letter]||0}</strong></div>`).join('')}
  </div><div><h2>Commercial criteria</h2>
  ${rubric.map(([name,n])=>`<div class="axis"><span>${name}</span><span class="track"><i style="width:${n*4}%"></i></span><strong>${n}%</strong></div>`).join('')}
@@ -1511,6 +1516,9 @@ function share(fragment,heading,local=''){
 function showTrial(g,control=false,extras=false,code=''){
  if(!g?.demo)return
  let src=extras?g.demo+'#extras':control&&g.control?g.control:g.demo
+ if(moves44.includes(g.id)&&/^(?:map-[1-9]\d{0,2}|race-[1-9]\d{0,2}-\d{1,8}-[1-9]\d{0,5})$/.test(code))src=g.demo+'#'+code
+ if(g.id==='v44'&&/^(?:loose-[1-9]\d{0,2}|full-[1-9]\d{0,2}(?:-\d{1,8}-[1-9]\d{0,5})?)$/.test(code))src=g.demo+'#'+code
+ if(g.id==='d44'&&/^yard-[1-9]\d{0,2}(?:-[1-9]\d{0,2})?$/.test(code))src=g.demo+'#'+code
  if(g.id==='f43'&&/^(?:keep|gold|(?:ridge|seed|gold)-[1-9]\d{0,2}|(?:shaft|gold)-[1-9]\d{0,2}-(?:0|[123]{1,2})-[1-9]\d{0,5}-[1-9]\d{0,5})$/.test(code))src=g.demo+'#'+code
  if((g.id==='t43'||g.id==='b43')&&/^seed-[1-9]\d{0,2}$/.test(code))src=g.demo+'#'+code
  if(g.id==='p42'&&/^R-[123]{3}$/i.test(code))src=g.demo+'#'+code
@@ -2250,6 +2258,9 @@ function showColour(id){
 
 const active43=['f43','t43','b43']
 const links43={
+ d44:['117141287453995','124363529152986','70432589633670'],
+ v44:['71731359089772','97355502968762','104614902386415','107879051897586','16480898254'],
+ s44:['103768140718781','87976997054785','84432630817424'],
  f43:['71731359089772','116790130327036','97355502968762','101906032112547','104539468250551','76538847395763','83591035318004','94630599769845'],
  t43:['86473586185495','101765469309530','115080437808566','98572303171584'],
  b43:['117141287453995','101693721656489','136552669312905','134507741892512','98313927058465','111923474147184','77116428570225']
@@ -2283,24 +2294,25 @@ function d43strong(){
  return {newest:rows.at(-1)['up-and-coming'][0],entered:recent.filter(r=>!old.has(r[0])).length,both:recent.filter(r=>old.has(r[0])&&r[1]<old.get(r[0])[1]&&r[2]>old.get(r[0])[2]).length}
 }
 function chart43(){
+ const pitch='<a href="#charts/moves" class="s40 s40chart b41call"><span class="s40chip mint">'+ic('game')+' Three playtests</span><strong>Which one is worth a second run?</strong><span>Demolition, mining and rescue '+ic('next')+'</span></a>'
  const z=d43strong()
- return `<a href="#charts/drill/fast" class="s40 s40chart b41call"><span class="s40chip mint">${ic('chart')} Fresh charts</span><strong>Which games are picking up players?</strong><span>${t43stamp(z.newest)} UTC · ${z.entered} entered Up &amp; Coming ${ic('next')}</span></a>`
+ return pitch+`<a href="#charts/drill/fast" class="s40 s40chart b41call"><span class="s40chip mint">${ic('chart')} Fresh charts</span><strong>Which games are picking up players?</strong><span>${t43stamp(z.newest)} UTC · ${z.entered} entered Up &amp; Coming ${ic('next')}</span></a>`
 }
 function mini43(mode){
  if(phrase||genre||onlyGrade||filter)return ''
- const f=d43strong(),isPlay=mode==='arcade',tag=isPlay?'Originals':'Blind test'
+ const f=d43strong(),isPlay=mode==='arcade',tag='Blind test'
  const tile=(k,url,heading,label)=>{
   const g=index.get(k)
   return `<a class="b41mini" href="${url}"><span class="b41tile"><img alt="" width="360" height="203" src="${g.art}"><i>${ic('play')}</i></span><div><span class="b41kicker">${esc(heading)}</span><strong>${esc(g.title)}</strong><span class="small-link">${esc(label)} ${ic('next')}</span></div></a>`
  }
  return `<div class="d43short" data-rigs="${mode}"><a href="#charts/drill/fast" class="d43fresh">${ic('chart')} Fresh charts <b>${t43stamp(f.newest)} UTC</b><span>${f.entered} entries · ${f.both} gained rank and players</span>${ic('next')}</a>
- <div class="group">${d43go('#charts/drill','Research','info')}${d43go('#try/f43/keep','One drill','spark')}${d43go('#charts/drill/test',tag,'blind')}</div></div>
+ <div class="group">${d43go('#charts/moves','Compare games','info')}${d43go('#try/d44/yard-265','Move a tower','spark')}${d43go('#charts/moves/test',tag,'blind')}</div></div>
  <section class="b41 b41lead d43lead" data-field="${mode}">
- ${tile('f43','#try/f43/keep','One drill','Start with one saw')}
- ${tile('t43','#try/t43','Tree cutting','Drop a whole branch')}
- ${tile('b43','#try/b43','City destruction','Launch the cars')}</section>`
+ ${tile('d44','#try/d44','Tow truck','Topple the block')}
+ ${tile('v44','#try/v44','Gold rush','Eat the whole vein')}
+ ${tile('s44','#try/s44','Lifeguard','Reach the raft')}</section>`
 }
-const d43chips=(place)=>active43.filter(k=>links43[k].includes(String(place))).map(k=>`<a class="d43pill" href="#idea/${k}">${ic('spark')}${esc(index.get(k).title)}</a>`).join('')
+const d43chips=(place)=>[...moves44,...active43].filter(k=>links43[k].includes(String(place))).map(k=>`<a class="d43pill" href="#idea/${k}">${ic('spark')}${esc(index.get(k).title)}</a>`).join('')
 function related43(key){
  const d=DATA.drilling.fast,p=d.points.at(-1),v=d.points.at(-2)
  const refs=[]
@@ -2735,13 +2747,201 @@ function test43(el){
  intro()
 }
 
+const moves44=['d44','v44','s44']
+const moveLinks44={
+ d44:['#try/d44/yard-265','Move a tower','Topple the whole street','Your truck gets another cable after each block. Make the buildings fall into one another.','Without a reason to play another street, a paid yard buys very little.'],
+ v44:['#try/v44/loose-265','Try loose gold','Feed the entire vein to your drill','One bite sucks in all the connected gold. Grow from one saw to 21 and come back for the giant nugget.','The quicker route won on time. A mindless circle still finished every mine.'],
+ s44:['#try/s44/map-405','Another beach','Reach the yellow raft','Each swimmer joins hands with the next and extends your reach. Race the breaker to a raft worth five.','An automatic sweep saved more people than the direct route at the median.']
+}
+function nav44(k){
+ const [link,copy]=moveLinks44[k]
+ return `<div class="b41 b41nav"><a class="small-link" href="#charts/moves">${ic('game')} Compare games</a><a class="small-link" href="${link}">${ic('play')} ${esc(copy)}</a><a class="small-link" href="#charts/moves/test">${ic('blind')} Play blind</a>${related43(k)}</div>`
+}
+function showMoves44(id){
+ const el=$('page'),m=DATA.drilling.fast,z=DATA.round44
+ const pages={picks:['Games','game','Three games, one decision','Play all three on your phone. Each starts with one action, then gives you more reach, a wider cut or a bigger collapse.'],
+ play:['Play tests','loop','What did aiming change?','We set aside 96 layouts for each game. Scripts tried to finish them in one minute. These tests measure what the controls can do. They say nothing about how many people would come back.'],
+ market:['Market','chart','Where could players spend?','Compare nearby games, what their shops list and what we would offer free first. All proposed prices are hypotheses.'],
+ final:['All A grades','star','The best game to build first','All nine A-grade designs in the gallery entered one comparison. Eight AI reviewers ranked the same six parts of each pitch in shuffled order, with titles and previous scores removed.'],
+ jury:['Critics','select','Who got a second look?','Eight AI reviewers ranked seven unnamed pitches in different orders. Six scored each pitch and two voted on whether to test it. No players or sales data went into these grades.'],
+ test:['Play blind','blind','Which one would you replay?','Try all three in a shuffled order with the grades hidden. Choose one more game or stop. Your result stays on this page unless you copy it.']}
+ const tab=Object.hasOwn(pages,id)?id:'picks',intro=pages[tab]
+ el.innerHTML=`<div class="b41 b41desk d43" data-moves="${tab}"><div class="b41crumb"><a href="#home" class="small-link">${ic('left')} Play Shelf</a><a href="#charts/drill/fast" class="small-link">${ic('chart')} ${t43stamp(m.points.at(-1)['up-and-coming'][0])} UTC</a></div>
+ ${navHeader('Play Shelf',intro[2],intro[3],['picks','jury','final'].includes(tab)?blindButton():'')}
+ <div class="b41nav" role="navigation" aria-label="Compare three games">${Object.entries(pages).map(([k,v])=>`<a href="#charts/moves/${k}" class="b41tab" ${tab===k?'aria-current="page"':''}>${ic(v[1])}${v[0]}</a>`).join('')}</div>
+ <section id="moves44"></section></div>`
+ const box=$('moves44')
+ if(tab==='test')return test44(box)
+ const panel=(key,heading,body)=>`<article class="b41panel"><span class="b41kicker">${esc(key)}</span><h2>${esc(heading)}</h2>${body}</article>`
+ const link=(k,title,ico='play',primary=false)=>d43go(k,title,ico,primary?'lime':'soft')
+ const other=`<div class="group">${link('#charts/moves/final','Compare all nine A grades','star')}${link('#charts/drill','Earlier machine tests','loop')}${link('#charts/drill/fast','All charts','chart')}${link('#list/d44,v44,s44','Open shortlist','star')}</div>`
+ const per=(v,cap)=>Math.round(100*v/cap)
+ const bar=(name,num,label,tone='')=>`<div class="g44grade ${tone}"><span>${esc(name)}</span><i><u style="width:${Math.min(100,num)}%"></u></i><b>${esc(String(label))}</b></div>`
+ const foot=s=>`<p class="d43caption">${s}</p>`
+ const city=()=>`<article class="d43compare b41panel"><img width="840" height="472" src="${index.get('d44').upgradeArt}" alt="Three in-game streets showing one cable, two cables, then a three-way collapse"><div>
+ <span class="b41kicker">Make a challenge</span><h2>Move one gold tower</h2><p>Slide the gold tower across the street. Find the pull that knocks it over. Copy a link so a friend gets three tries at your exact layout. Your angle stays hidden.</p>
+ <div class="group">${link('#try/d44/yard-265','Set a challenge','game',true)}${link('#try/d44','Learn to pull')}</div>
+ ${foot(`${t43num(z.yard.checks)} checked tower positions across ${z.yard.streets} streets. All had a winning shot.`)}</div></article>`
+ if(tab==='picks'){
+  const tiles=moves44.map(k=>{
+   const g=index.get(k),[, ,label,copy,risk]=moveLinks44[k]
+   return `<article class="b41panel d43tile"><a href="#try/${k}"><img width="600" height="338" src="${g.art}" alt="Play ${esc(g.title)}"><b>${ic('play')}</b></a><div>
+   <div class="b41row"><h2><a href="#idea/${k}">${esc(g.title)}</a></h2>${grade(g)}</div>
+   <span class="d43key">${ic('spark')}${esc(label)}</span><p>${esc(copy)}</p>${blind?'':`<p class="d43risk"><b>Risk</b> ${esc(risk)}</p>`}
+   <div class="group">${link('#try/'+k,'Play','play',true)}${link('#idea/'+k+'/build','Build plan','info')}${action(g,'save')}</div></div></article>`
+  }).join('')
+  box.innerHTML=`<div class="d43tiles">${tiles}</div>${city()}${panel('Free Dig · Same map','Does linked gold feel better?',`<p>Mine 265 starts with one saw either way. Switch off the chain, keep the layout, then try the older cave where you collect blades on the way down.</p><div class="group">${link('#try/v44/map-265','Linked seams')}${link('#try/v44/loose-265','Loose gold')}${link('#try/f43/seed-265','Old cave')}</div>`)}${other}`
+  return
+ }
+ if(tab==='final'){
+  if(blind){box.innerHTML=panel('Blind mode','Rankings are hidden','<p>Turn off blind mode to compare the nine recommendations.</p>');return}
+  const rows=z.runoff.map(r=>{
+   const g=index.get(r.key)
+   return `<div class="g44rank g44final"><strong><a class="small-link" href="#idea/${r.key}">${esc(g.title)}</a></strong><span><small>Avg rank</small>${(r.total/8).toFixed(3).replace(/0+$/,'').replace(/\.$/,'')}</span><span><small>First</small>${r.first} / 8</span><span><small>Hook</small>${r.hook} / 8</span><span><small>Spend</small>${r.business} / 8</span></div>`
+  }).join('')
+  box.innerHTML=panel('Studio choice · First prototype','Pull Down a City!',`<p>Four first picks and six votes for the best five-second hook. The truck lets you see why a second cable matters immediately. Give it one street to prove the action, then two more streets to test the upgrade.</p><p><b>Closest rival</b> The original Free Dig split the direct vote 4–4 and finished in the top three on every ballot. It edged City by one ranking point across the eight reviews. Mow With Your Clones won five votes for potential repeat spending.</p>
+  <div class="group">${link('#try/d44','Play City','play',true)}${link('#try/f43/seed-265','Free Dig')}${link('#try/r162','Mow With Your Clones')}${link('#list/d44,f43,r162','Three-game shortlist','star')}</div>`)+
+  panel('Nine titles · lower average is better','One vote per reviewer for each question',rows+foot('First counts choices for a two-person studio with four weeks. Hook counts best immediate visual. Spend counts the strongest case for further purchases. All three proposed lead offers are one-time passes. Multiple purchases would need more than one worthwhile item. No actual spend was measured.'))+
+  panel('What could change the decision?','Watch the next choice',`<p>After the third collapse, stop explaining. If someone starts another street unprompted, watch where they aim. If they move the gold tower, count whether their friend actually opens the link. A copied link alone is weak evidence.</p><p>The reviewers came from the same research group. Some already knew mining concepts. Their judgements can overlap. This comparison leaves existing grades unchanged.</p><div class="group">${link('#try/d44/yard-265','Make a challenge','game')}${link('#charts/moves/jury','New pitch review','info')}</div>`)
+  return
+ }
+ if(tab==='jury'){
+  if(blind){box.innerHTML=panel('Blind mode','Scores are hidden','<p>Turn off blind mode to see the decision and individual grades.</p>');return}
+  const rankings=z.jury.map(r=>{
+   const name=esc(r.name),url=moves44.includes(r.key)?'#idea/'+r.key+'/critics':({rock:'#try/f43/keep',old:'#idea/f43'})[r.key]
+   return `<div class="g44rank"><strong>${url?`<a class="small-link" href="${url}">${name}</a>`:name}</strong><span><small>Panel scores</small>${r.panels.join(' / ')}</span><span><small>First picks</small>${r.first} of 8</span><span><small>Test votes</small>${r.tests} of 2</span><b class="${r.score>=77?'d43up':''}">${r.grade} ${r.score}</b></div>`
+  }).join('')
+  box.innerHTML=d43metrics([['First choices','7 of 8','Pull Down a City!'],['Replay value','3 of 5','Median for all three new pitches'],['S grades','0','The best score was 81']])+panel('Lower panel score counts','The full field',rankings+foot('The two released games were reduced to short descriptions. These scores judge pitches and do a poor job of valuing existing content, communities and proven demand. The previous Free Dig review remains in its own study.'))+
+  `<div class="d43tiles">${moves44.map(k=>{const q=z.jury.find(v=>v.key===k),g=index.get(k);return panel('Median · six scorers',q.name,Object.entries(q.axes).map(([n,v])=>bar(n,20*v,v+'/5',v<4?'g44weak':'')).join('')+`<p>${esc(g.reason)}</p>`+link('#idea/'+k+'/critics','Read critiques','info'))}).join('')}</div>`+
+  panel('Decision rule','What keeps an idea below S?',`<p>Action, visible power and return play count for 20 points each. Paid value and social play count for 15 each. Distinction counts for 10. We report the lower group score. Build difficulty and the two test votes stand apart.</p><p>S needs 87 and a median of 4 out of 5 for scale, return and paid value. A pitch must also beat at least one of the two released reference pitches with five of eight reviewers. S+ needs 95 and all six design criteria at 4 or better. Even a top score would need real playtests.</p>`)+other
+  return
+ }
+ if(tab==='play'){
+  box.innerHTML=moves44.map(k=>{
+   const g=index.get(k),t=z.tests[k],o=g.proof.controls[0].opts,low=t.summary[t.top],high=t.summary.target
+   const byTime=q=>q.time==null?'No finish':(q.time/60).toFixed(1)+'s'
+   const line=Object.entries(o).map(([id,label])=>{const v=t.summary[id];return bar(label,per(v.w,96),v.w+'/96 · '+byTime(v))}).join('')
+   const [url,title]=moveLinks44[k]
+   return panel('Finished runs · median finish time',g.title,`<div class="g44test"><div>${line}${foot('The bars count finishes. Times exclude incomplete runs.')}</div><div><p>${esc(g.proof.explain)}</p><p>${esc(g.proof.again)}</p></div></div>
+   <div class="group">${link('#try/'+k+'/map-265','Try 265','play',true)}${link(url,title,'loop')}${link('#idea/'+k+'/build','How to build','info')}</div>${foot('<b>Human test</b> '+esc(g.watch))}`)
+  }).join('')+city()+other
+  return
+ }
+ const f=z.market,board='top-trending',prev=m.points.at(-2)[board],now=m.points.at(-1)[board],old=new Map(prev[1].map(x=>[x[0],x]))
+ const up=now[1].filter(([u,r])=>old.has(u)&&r<old.get(u)[1]),down=up.filter(([u,r,n])=>n<old.get(u)[2])
+ const section=panel('Roblox · Top Trending','Rank and players can move apart',`<p>Between ${t43stamp(prev[0])} and ${t43stamp(now[0])} UTC, <b>${down.length} of ${up.length}</b> matched games that climbed the chart lost concurrent players. A chart position can rise as the whole market slows down.</p><div class="group">${link('#charts/drill/fast/top-trending','Inspect the chart','chart')}${d43out('https://www.roblox.com/charts/top-trending','Roblox')}</div>`)
+ const chart=(k,group)=>{
+  for(const key of group){
+   const p=m.points.at(-1)[key],v=m.points.at(-2)[key]
+   const a=p[1].find(([u])=>links43[k].includes(m.games[u][0])&&v[1].some(r=>r[0]===u))
+   if(!a)continue
+   const [id,pos,count]=a,b=v[1].find(r=>r[0]===id),[place,title]=m.games[id]
+   return `<div class="g44signal"><span class="b41kicker">${key==='top-trending'?'Top Trending':key==='up-and-coming'?'Up & Coming':'Top Earning'} · ${t43stamp(p[0])} UTC</span><h3>${d43game(place,title)}</h3><div class="group"><a class="d43pill" href="#charts/drill/fast/${key}/${id}/${m.points.length-1}">${ic('chart')} #${b[1]} → #${pos}</a><b class="${count>b[2]?'d43up':count<b[2]?'d43down':''}">${t43num(b[2])} → ${t43num(count)} playing</b></div>${foot(esc(index.get(k).connection[1]))}</div>`
+  }
+  return foot('No linked game appeared in consecutive readings of the same chart. The listings below were checked separately.')
+ }
+ box.innerHTML=section+d43metrics([['Search coverage',t43num(f.games),f.queries+' Roblox queries'],['Shops checked',f.shops,'Direct catalogue reads'],['Priced offers',f.products,'No sales figures']])+moves44.map(k=>{
+  const g=index.get(k),o=g.outside
+  return panel('Competition and offer',g.title,`<div class="g44test"><div>${chart(k,['top-trending','up-and-coming','top-earning'])}<h3>${d43out(o[0],o[1])}</h3><p>${esc(o[2])}</p></div>
+  <div><h3>What would we sell?</h3><p>${esc(g.offer)}</p><p>${esc(g.case)}</p><div class="group">${g.examples.map(a=>d43out('https://www.roblox.com/game-pass/'+a.id,a.name+' · '+a.price+' R$')).join('')}</div>${foot('Reference offers · Roblox · 29 Dec 2026')}</div></div><div class="group">${link('#idea/'+k+'/market','Compare listings','compass')}${link('#try/'+k,'Try it')}</div>`)
+ }).join('')+other
+}
+
+function test44(el){
+ const order=moves44.slice()
+ for(let k=order.length-1;k>0;k--){
+  const n=Math.floor(Math.random()*(k+1));[order[k],order[n]]=[order[n],order[k]]
+ }
+ let i=0,playing=null,frame=null,phase='intro',started=false,counts=[],chosen=null,replayed=null
+ const name=id=>index.get(id).title
+ const btn=(id,title,icon='next',primary=false)=>`<button data-round44="${id}" class="btn ${primary?'lime':'soft'}">${ic(icon)}${esc(title)}</button>`
+ const mount=html=>{el.innerHTML=html}
+ const tell=()=>{
+  const stamp=order.map((k,j)=>name(k)+' '+(counts[j]||'skipped')).join(' · ')
+  const replay=replayed?name(replayed):chosen?'Selected '+name(chosen)+' without starting':'None'
+  return 'Play Shelf · '+stamp+' · Replay · '+replay
+ }
+ const clipboard=async s=>{
+  let n=$('context44')
+  if(!n)return
+  n.hidden=false
+  try{await navigator.clipboard.writeText(s);n.textContent='Copied'}catch{
+   let q=document.createElement('textarea');q.readOnly=true;q.value=s;q.setAttribute('aria-label','Copy this text');n.replaceChildren(q);q.select()
+  }
+ }
+ function play(){
+  playing=phase==='replay'?chosen:order[i];started=false
+  const game=index.get(playing)
+  const source=game.demo+'?round=1#map-'+(phase==='replay'?'405':'265')
+  mount(`<div class="d43stage">
+   <div class="d43stagehead"><b>${phase==='replay'?'Replay':'Game '+(i+1)+' of 3'}</b><span id="state44">Ready</span>${btn('next',phase==='replay'?'Finish':'Skip')}</div>
+   <iframe title="${esc(game.title)}" src="${esc(source)}" allow="fullscreen" id="roundFrame"></iframe>
+   </div>`)
+  frame=$('roundFrame')
+  requestAnimationFrame(()=>{if(frame?.isConnected)frame.parentElement.scrollIntoView({block:'center'})})
+ }
+ function listen(e){
+  if(!frame||e.source!==frame.contentWindow||(e.origin!==location.origin&&!(location.protocol==='file:'&&e.origin==='null'))||e.data?.game!==playing)return
+  if(e.data.shelfRound==='start'&&!started){
+   started=true
+   if(phase==='replay')replayed=chosen
+   else counts[i]='started'
+   $('state44').textContent='Playing'
+   if(phase!=='replay')el.querySelector('[data-round44=next]').innerHTML=ic('next')+'Move on'
+  }
+  if(e.data.shelfRound==='clear'&&started){
+   if(phase!=='replay')counts[i]='cleared'
+   $('state44').textContent='Cleared'
+   if(phase!=='replay')el.querySelector('[data-round44=next]').innerHTML=ic('check')+(i===2?'Choose':'Next')
+  }
+ }
+ function decide(){
+  frame=null;phase='choose'
+  mount(`<section class="b41panel d43choice"><h2>Another run?</h2><p>Pick a game for a fresh layout, or finish here.</p>
+   <div class="d43tiles">${order.map(k=>`<button data-round44="${k}" class="d43pick"><img width="620" height="349" src="${index.get(k).art}" alt=""><span>${ic('play')}${esc(name(k))}</span></button>`).join('')}</div>
+   ${btn('stop','Finish without a replay','check')}</section>`)
+  el.scrollIntoView({block:'center'})
+ }
+ function stop(){
+  phase='end';frame=null
+  mount(`<section class="b41panel d43choice"><h2>Games tried</h2>
+   <p id="round44text">${esc(tell())}</p><div class="group">${btn('copy','Copy my result','share',true)}${d43go('#charts/moves','See the ideas','compass')}${btn('restart','Start over','loop')}</div>
+   <p>Nothing is submitted. Copy the result to send it yourself. A replay counts once you start steering the extra game.</p><div id="context44" class="d43context" role="status" hidden></div></section>`)
+  el.scrollIntoView({block:'center'})
+ }
+ function intro(){
+  mount(`<section class="b41panel d43choice"><span class="b41kicker">Three rounds · About two minutes</span><h2>Go in blind</h2>
+   <p>Tap or drag to play. Move on whenever you like. You can skip a game and you can stop without a replay.</p>
+   <div class="group">${btn('go','Start playing','play',true)}${btn('send','Copy blind test link','share')}</div>
+   <div id="context44" class="d43context" role="status" hidden></div>
+   <p class="d43caption">The test keeps starts, finishes and a replay choice on this page until you leave. The games may save your unlocks on this device. No names, purchases or automatic reporting.</p></section>`)
+ }
+ addEventListener('message',listen)
+ dispose43=()=>{removeEventListener('message',listen);frame=null}
+ el.addEventListener('click',e=>{
+  const b=e.target.closest('[data-round44]')
+  if(!b)return
+  const key=b.dataset.round44
+  if(key==='go'&&phase==='intro'){phase='round';play()}
+  else if(key==='send')clipboard(DATA.origin+'#charts/moves/test')
+  else if(key==='next'&&phase==='round'){
+   counts[i]=counts[i]||'skipped'
+   if(++i===3)decide();else play()
+  }else if(key==='next'&&phase==='replay'||key==='stop'&&phase==='choose')stop()
+  else if(phase==='choose'&&order.includes(key)){chosen=key;phase='replay';play()}
+  else if(key==='copy'&&phase==='end')clipboard(tell())
+  else if(key==='restart'&&phase==='end'){dispose43();showMoves44('test')}
+ })
+ intro()
+}
+
 function refresh(){
  if(dispose43){dispose43();dispose43=null}
  nav();feat()
  const board=['home','playable','saved','find','collection','list'].includes(route)
  $('library').hidden=!board
  if(board)listScreen()
- else if(route==='charts'){const [,mode,id]=routeStamp.split('/');if(mode==='drill')showDrill(id);else if(mode==='paint')showColour(id);else if(mode==='bites')showBites(id);else if(mode==='weeks'&&histories.length)showWeeks(id);else if(mode==='checks')showChecks(id);else if(mode==='lab')researchLab();else if(mode==='follow')showFollow(id);else if(mode==='switch')showSwitchTest();else if(mode==='decide')showDecisions(id);else if(mode==='crew')showCrew();else showCharts()}
+ else if(route==='charts'){const [,mode,id]=routeStamp.split('/');if(mode==='moves')showMoves44(id);else if(mode==='drill')showDrill(id);else if(mode==='paint')showColour(id);else if(mode==='bites')showBites(id);else if(mode==='weeks'&&histories.length)showWeeks(id);else if(mode==='checks')showChecks(id);else if(mode==='lab')researchLab();else if(mode==='follow')showFollow(id);else if(mode==='switch')showSwitchTest();else if(mode==='decide')showDecisions(id);else if(mode==='crew')showCrew();else showCharts()}
  else if(route==='vs')comparison()
  else if(route==='revisions')reworks()
  else if(route==='methods')methods()
@@ -2763,7 +2963,7 @@ function resolve(){
   if(!g||key==='try'&&!g.demo){history.replaceState(null,'','#home');resolve();notify('This game is missing from this edition.');return}
   if(!routeStamp){route='home';refresh();routeStamp='#home'}
   if(!sheet.open){modalOrigin=document.activeElement;returnPage=routeStamp}
-  if(key==='try')showTrial(g,variant==='auto'&&!!g.control,variant==='extras'&&!!g.preview,hash.match(/^#try\/b081\/set-([LRAB]{3})$/)?.[1]||hash.match(/^#try\/t39\/fleet-(N?R?[0-3]{4})$/)?.[1]||hash.match(/^#try\/t39\/pilot-([ABC][12])$/)?.[1]||(['f43','t43','b43','p42','g42','s41','j41','e141','r162','c40','p40','h40','t40'].includes(g.id)?variant:''))
+  if(key==='try')showTrial(g,variant==='auto'&&!!g.control,variant==='extras'&&!!g.preview,hash.match(/^#try\/b081\/set-([LRAB]{3})$/)?.[1]||hash.match(/^#try\/t39\/fleet-(N?R?[0-3]{4})$/)?.[1]||hash.match(/^#try\/t39\/pilot-([ABC][12])$/)?.[1]||(['d44','v44','s44','f43','t43','b43','p42','g42','s41','j41','e141','r162','c40','p40','h40','t40'].includes(g.id)?variant:''))
   else{activeTrial=null;detail(g,['market','business','critics','build'].includes(variant)?variant:'game')}
   document.title=g.title+' · Play Shelf';return
  }
