@@ -1,0 +1,419 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#111d2a">
+<title>Paint a Giant Robot! · Play Shelf</title>
+<style>
+:root{color-scheme:dark;--night:#111d2a;--paper:#ffedc7;--ink:#192838;--muted:#aabac8;--blue:#48beff;--gold:#ffcb55;--coral:#ff756b}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at 50% 0%,#263d54,transparent 65%),var(--night);color:#f9f7ec;font:15px/1.4 system-ui,sans-serif}
+main{max-width:780px;margin:auto;padding:clamp(12px,3vw,28px)}
+header{display:flex;align-items:end;justify-content:space-between;gap:10px;margin-bottom:12px}
+h1,h2,p{margin:0}
+h1{font-size:clamp(23px,5.1vw,40px);line-height:1.02;letter-spacing:-.055em}
+h2{font-size:17px;line-height:1.1}
+button,select,input{font:inherit}
+button,select{min-height:44px;border:1px solid #496579;border-radius:9px;background:#253c50;color:inherit;padding:7px 11px;font-weight:750;cursor:pointer;touch-action:manipulation}
+button:disabled{opacity:.46;cursor:default}
+button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.counter{text-align:right;white-space:nowrap;color:var(--muted);font-size:11px;font-weight:750}
+.counter strong{display:block;color:#fff;font-size:18px;line-height:1.15}
+.workshop{border:1px solid #c8a66f;background:var(--paper);color:var(--ink);border-radius:15px;overflow:hidden;box-shadow:0 8px 26px #060c1360}
+.bay{position:relative;background:linear-gradient(174deg,#fff7dd,#f6d595);isolation:isolate;overflow:hidden}
+.bay::before{content:"";position:absolute;inset:0;z-index:-2;background:repeating-linear-gradient(90deg,#a0663821 0 2px,transparent 2px 13%),linear-gradient(0deg,#aa744332 2px,transparent 2px);background-size:100% 100%,100% 34px}
+.bay::after{content:"";position:absolute;bottom:0;left:0;right:0;height:12%;z-index:-1;background:repeating-linear-gradient(135deg,#d4a658 0 13px,#efc76f 13px 26px);border-top:3px solid #b78246}
+.bay-bar{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 12px 0;font-size:12px;font-weight:800}
+.bay-bar span{font-variant-numeric:tabular-nums}
+.board{width:min(100%,510px);margin:auto;padding:6px 7px 11px;display:grid;grid-template-columns:repeat(11,minmax(0,1fr));gap:2px;touch-action:none;user-select:none;-webkit-user-select:none;filter:drop-shadow(0 5px 0 #7f532b40)}
+.plate{position:relative;min-width:0;min-height:0;padding:0;aspect-ratio:1;display:grid;place-items:center;color:#334053;background:#fffcef;border:1px solid #a29c87;border-radius:22%;font-size:clamp(12px,4vw,21px);line-height:1;box-shadow:inset 0 -3px #d8ceba;transition:background .16s,color .12s}
+.plate::after{content:"";inset:2px;position:absolute;border-radius:inherit;pointer-events:none}
+.plate.aim::after{border:1px solid #4c566880}
+.plate.filled{background:var(--coat);border-color:#23394f80;color:#102638;box-shadow:inset 0 -4px #17335235,inset 0 2px #ffffff60}
+.plate.filled .number{visibility:hidden}
+.plate[data-part="visor"]{border-radius:13%;background:#dce7e5}
+.board[data-visor="true"] .plate[data-part="visor"]{background:#192c40;box-shadow:inset 0 -3px #06141f}
+.board[data-visor="true"] .plate[data-part="visor"]:not(:nth-child(11n + 6))::after{inset:29% 25% 34%;border:0;background:#99f4ff;box-shadow:0 0 8px #65ddff;animation:blink 4s ease infinite}
+.plate.pop{animation:pop .25s ease-out}
+.plate.pop.roller-stroke{animation:roll .32s ease-out}
+.plate.pop.spray-stroke{animation:spray .36s ease-out}
+.plate.miss{animation:miss .24s ease-out}
+.board.finished{animation:walk 1.1s ease-in-out}
+.board[data-roller="true"] .plate[data-part="roller"].filled,.board[data-sprayer="true"] .plate[data-part="sprayer"].filled{box-shadow:inset 0 -4px #17335235,inset 0 0 0 2px #fff5}
+@keyframes pop{0%{transform:scale(.78);filter:brightness(1.65)}65%{transform:scale(1.12)}}
+@keyframes roll{0%{transform:scaleX(.45);filter:brightness(1.75)}60%{transform:scaleX(1.12)}}
+@keyframes spray{0%{transform:scale(.65);filter:brightness(1.8);border-radius:48%}58%{transform:scale(1.14)}}
+@keyframes miss{35%{transform:translateX(3px);background:#ff9c8d}65%{transform:translateX(-3px)}}
+@keyframes blink{4%,8%{transform:scaleY(.12)}0%,12%,100%{transform:none}}
+@keyframes walk{20%,60%{transform:translate(-4px,-8px) rotate(-3deg)}40%,80%{transform:translate(4px,-3px) rotate(3deg)}}
+.prompt{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:45px;padding:7px 12px;background:#172738;color:#fff;font-weight:750;font-size:14px}
+progress{width:19%;height:8px;accent-color:var(--blue);flex:none}
+.controls{display:grid;gap:8px;margin:10px 0}
+.buttons{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.buttons button{padding:5px;white-space:nowrap}
+.palette button{color:#172738;border-color:#6c746a}
+.palette button[aria-pressed="true"],.tools button[aria-pressed="true"]{outline:2px solid #fff;outline-offset:-4px}
+.tools button[aria-pressed="true"]{background:#345773}
+.foot{display:flex;flex-wrap:wrap;gap:7px;align-items:center}
+.foot button{flex:1}
+.foot button.primary{background:var(--gold);color:#172738;border-color:#e9b03d}
+details{border-top:1px solid #466176;margin-top:11px}
+summary{padding:11px 0;font-weight:800;cursor:pointer;color:#dfedf5}
+.mix{display:flex;align-items:end;gap:6px;flex-wrap:wrap}
+.mix label{display:grid;flex:1;min-width:84px;font-size:12px;gap:4px;color:#dfedf5}
+.mix button{flex:1}
+.recipe{display:flex;align-items:center;gap:6px;margin-top:8px}
+.recipe input{min-width:0;flex:1;padding:10px;border:1px solid #587084;background:#122332;border-radius:8px;color:white}
+.hint{margin-top:6px;color:#bcdae7;font-size:12px}
+.is-hidden{display:none}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+  <header><h1>Paint a Giant Robot!</h1><div class="counter"><strong id="strokes">0</strong>STROKES</div></header>
+  <section class="workshop" aria-label="Paint booth">
+    <div class="bay">
+      <div class="bay-bar"><h2 id="design"></h2><span id="best">Best —</span></div>
+      <div class="board" id="board" aria-label="Numbered robot panels"></div>
+    </div>
+    <div class="prompt"><p id="instruction" role="status"></p><progress id="progress" aria-label="Panels painted" value="0"></progress></div>
+  </section>
+  <div class="controls">
+    <div class="buttons palette" id="palette" aria-label="Paint colours">
+      <button data-color="1" style="background:var(--blue)">1 · Blue</button>
+      <button data-color="2" style="background:var(--gold)">2 · Gold</button>
+      <button data-color="3" style="background:var(--coral)">3 · Coral</button>
+    </div>
+    <div class="buttons tools" id="tools" aria-label="Paint tools">
+      <button data-tool="brush">Brush</button><button data-tool="roller">Roller</button><button data-tool="sprayer">Sprayer</button>
+    </div>
+    <div class="foot">
+      <button id="reset">Reset</button><button id="mode" aria-pressed="false">Manual mode</button>
+      <button id="next" class="primary is-hidden">Next robot</button>
+    </div>
+  </div>
+  <details>
+    <summary>Blueprint mixer · <span id="collection">0/3 in hangar</span></summary>
+    <div class="mix">
+      <label>Head<select id="head"></select></label>
+      <label>Arms<select id="arms"></select></label>
+      <label>Body<select id="body"></select></label>
+      <button id="mix">Build</button>
+    </div>
+    <div class="recipe"><input value="R-111" id="recipe" aria-label="Blueprint code" maxlength="5" spellcheck="false"><button id="load">Load code</button><button id="copy">Copy</button></div>
+    <p class="hint" id="mix-note" role="status">Send a code to a friend to replay the same blueprint.</p>
+  </details>
+</main>
+<script id="robot-rules">
+const Rules = (() => {
+  const shapes = [
+    ['....hhh....','....vvv....','....hhh....','.rr.aaa.ss.','.rr.aaa.ss.','..r.aaa.s..','....bbb....','...ff.ff...','...ff.ff...'],
+    ['...h...h...','...hvvvh...','...hhhhh...','rrr.aaa.sss','.rr.aaa.ss.','.rrbbbbbss.','...bbbbb...','...ff.ff...','..fff.fff..'],
+    ['.....h.....','..hhvvvhh..','..hhhhhhh..','rrrbaaabsss','rrrbaaabsss','rr.bbbbb.ss','.r.bbbbb.s.','...ff.ff...','..fff.fff..']
+  ];
+  const parts = {h:'head',v:'visor',r:'roller',s:'sprayer',a:'torso',b:'torso',f:'feet'};
+  const colors = {h:2,v:1,r:2,s:3,a:1,b:2,f:3};
+  const key = (row,col) => row * 11 + col;
+  function recipe(value) {
+    const match = value.trim().toUpperCase().match(/^(?:R-)?([123]{3})$/);
+    return match ? match[1] : null;
+  }
+  function start(code, carry = null, manual = false) {
+    const [head, arms, body] = Array.from(code, digit => shapes[Number(digit) - 1]);
+    const plates = new Map();
+    for (let row = 0; row < 9; row++) {
+      for (let col = 0; col < 11; col++) {
+        const arm = arms[row][col];
+        const shell = body[row][col];
+        const symbol = row < 3 ? head[row][col] : /[rs]/.test(arm) ? arm : /[abf]/.test(shell) ? shell : '.';
+        if (!parts[symbol]) continue;
+        const id = key(row,col);
+        plates.set(id,{id,row,col,part:parts[symbol],color:colors[symbol]});
+      }
+    }
+    return {code,carry,manual,plates,filled:new Set()};
+  }
+  function ready(job, part) {
+    return [...job.plates.values()].filter(tile => tile.part === part).every(tile => job.filled.has(tile.id));
+  }
+  function toolReady(job, tool) {
+    return tool === 'brush' || (!job.manual && (job.carry === tool || ready(job,tool)));
+  }
+  function paint(job,id,color,tool,vertical = false) {
+    const tile = job.plates.get(id);
+    if (!tile || tile.color !== color) return [];
+    const targets = [id];
+    if (toolReady(job,tool) && tool === 'roller') {
+      const [dr,dc] = vertical ? [1,0] : [0,1];
+      for (const dir of [-1,1]) {
+        for (let i = 1; i <= 3; i++) {
+          const row = tile.row + dr*i*dir, col = tile.col + dc*i*dir;
+          if (col < 0 || col >= 11 || job.plates.get(key(row,col))?.color !== color) break;
+          targets.push(key(row,col));
+        }
+      }
+    } else if (toolReady(job,tool) && tool === 'sprayer') {
+      for (const [dr,dc] of [[-1,0],[1,0],[0,-1],[0,1]]) {
+        const col = tile.col + dc;
+        if (col >= 0 && col < 11) targets.push(key(tile.row + dr,col));
+      }
+    }
+    const painted = targets.filter(target => job.plates.get(target)?.color === color && !job.filled.has(target));
+    for (const target of painted) job.filled.add(target);
+    return painted;
+  }
+  const done = job => job.filled.size === job.plates.size;
+  const best = (bests,code,manual) => bests[code + (manual ? '-manual' : '-tools')] ?? null;
+  function record(bests,code,manual,count) {
+    const score = Math.min(count,best(bests,code,manual) ?? Infinity);
+    bests[code + (manual ? '-manual' : '-tools')] = score;
+    return score;
+  }
+  return {recipe,start,ready,toolReady,paint,done,best,record};
+})();
+</script>
+<script>
+const get = id => document.getElementById(id);
+const board = get('board');
+const palettes = [...document.querySelectorAll('[data-color]')];
+const tools = [...document.querySelectorAll('[data-tool]')];
+const colors = ['','Blue','Gold','Coral'];
+const coats = ['','var(--blue)','var(--gold)','var(--coral)'];
+const names = ['Bolt','Scout','Titan'];
+const defaults = ['111','222','333'];
+const selectors = ['head','arms','body'].map(get);
+const storageKey = 'play-shelf-p42-v1';
+const labels = {head:'helmet',visor:'visor',roller:'roller arm',sprayer:'sprayer arm',torso:'chest',feet:'feet'};
+const tiles = new Map();
+
+let job, selectedColor, selectedTool, strokes, strike, lastPower, unlocked, finished;
+let saved = {bests:{},hangar:{}};
+try {
+  const data = JSON.parse(localStorage.getItem(storageKey));
+  if (data?.bests && data?.hangar) saved = data;
+} catch {}
+
+function persist() {
+  try {
+    localStorage.setItem(storageKey, JSON.stringify(saved));
+  } catch {}
+}
+
+function restart(code, carry = null, manual = false) {
+  strike = null;
+  strokes = 0;
+  unlocked = '';
+  finished = false;
+  lastPower = carry;
+  selectedColor = 1;
+  selectedTool = carry && !manual ? carry : 'brush';
+  job = Rules.start(code,carry,manual);
+  tiles.clear();
+  board.classList.remove('finished');
+  const panels = document.createDocumentFragment();
+  for (let id = 0; id < 99; id++) {
+    const tile = job.plates.get(id);
+    if (!tile) {
+      const gap = document.createElement('span');
+      panels.append(gap);
+      continue;
+    }
+    const button = document.createElement('button');
+    const number = document.createElement('span');
+    button.className = 'plate';
+    button.dataset.id = id;
+    button.dataset.part = tile.part;
+    button.style.setProperty('--coat',coats[tile.color]);
+    button.setAttribute('aria-label', colors[tile.color] + ' ' + labels[tile.part] + ' panel');
+    number.className = 'number';
+    number.textContent = tile.color;
+    button.append(number);
+    panels.append(button);
+    tiles.set(id,button);
+  }
+  board.replaceChildren(panels);
+  const index = defaults.indexOf(code);
+  get('design').textContent = index < 0 ? 'Custom · R-' + code : '0' + (index + 1) + ' · ' + names[index];
+  get('recipe').value = 'R-' + code;
+  selectors.forEach((select,i) => { select.value = code[i]; });
+  refresh();
+}
+
+function refresh() {
+  for (const button of palettes) button.setAttribute('aria-pressed', Number(button.dataset.color) === selectedColor);
+  for (const button of tools) {
+    const tool = button.dataset.tool;
+    button.disabled = !Rules.toolReady(job,tool);
+    button.setAttribute('aria-pressed', tool === selectedTool);
+    button.textContent = (button.disabled ? '· ' : '') + tool[0].toUpperCase() + tool.slice(1);
+  }
+  for (const [id,button] of tiles) {
+    const filled = job.filled.has(id);
+    button.classList.toggle('filled',filled);
+    button.classList.toggle('aim',!filled && job.plates.get(id).color === selectedColor);
+  }
+  for (const part of ['visor','roller','sprayer']) {
+    board.dataset[part] = Rules.ready(job,part);
+  }
+  const progress = get('progress');
+  progress.max = job.plates.size;
+  progress.value = job.filled.size;
+  get('strokes').textContent = strokes;
+  get('best').textContent = 'Best ' + (Rules.best(saved.bests,job.code,job.manual) ?? '—');
+  get('collection').textContent = defaults.filter(code => saved.hangar[code]).length + '/3 in hangar';
+  get('mode').textContent = job.manual ? 'Use robot tools' : 'Manual mode';
+  get('mode').setAttribute('aria-pressed',job.manual);
+  get('next').classList.toggle('is-hidden',!finished);
+  get('next').textContent = job.manual ? 'Next robot' : 'Next + carry ' + (lastPower ?? 'roller');
+  get('instruction').textContent = guidance();
+}
+
+function guidance() {
+  if (finished) return job.manual ? 'Robot built by hand. Compare strokes in tool mode.' : 'Robot online! Take a tool into the next build.';
+  if (unlocked) return unlocked;
+  if (!Rules.ready(job,'visor') && !job.carry) return 'Drag blue over the three 1s in the visor.';
+  if (selectedTool === 'roller') return 'Roller fills a matching line. Tap across or drag down.';
+  if (selectedTool === 'sprayer') return 'Tap a matching number to spray a cross.';
+  if (!job.manual && !Rules.ready(job,'roller') && !Rules.ready(job,'sprayer')) return 'Paint the gold roller arm or the coral sprayer arm.';
+  return job.manual ? 'Match the numbers. Drag to paint one panel at a time.' : 'Switch tools or colours to finish the remaining panels.';
+}
+
+function apply(id, tool, vertical) {
+  const tile = job.plates.get(id);
+  if (!tile) return false;
+  const readyBefore = Rules.toolReady(job,'roller') && Rules.toolReady(job,'sprayer');
+  const first = !Rules.toolReady(job,tile.part) && ['roller','sprayer'].includes(tile.part);
+  const painted = Rules.paint(job,id,selectedColor,tool,vertical);
+  if (painted.length === 0) {
+    if (tile.color !== selectedColor && !job.filled.has(id)) {
+      const button = tiles.get(id);
+      button.classList.remove('miss');
+      void button.offsetWidth;
+      button.classList.add('miss');
+      unlocked = 'Choose ' + colors[tile.color].toLowerCase() + ' for that ' + tile.color + '.';
+      refresh();
+    }
+    return false;
+  }
+  unlocked = '';
+  for (const target of painted) {
+    const button = tiles.get(target);
+    button.classList.remove('pop','roller-stroke','spray-stroke');
+    if (tool === 'roller') button.classList.add('roller-stroke');
+    if (tool === 'sprayer') button.classList.add('spray-stroke');
+    void button.offsetWidth;
+    button.classList.add('pop');
+  }
+  if (tool !== 'brush') lastPower = tool;
+  if (!readyBefore && first && Rules.toolReady(job,tile.part)) {
+    selectedTool = tile.part;
+    lastPower = tile.part;
+  }
+  refresh();
+  return true;
+}
+
+function endStroke(changed) {
+  if (!changed) return;
+  strokes++;
+  if (Rules.done(job)) {
+    finished = true;
+    Rules.record(saved.bests,job.code,job.manual,strokes);
+    saved.hangar[job.code] = true;
+    persist();
+    board.classList.add('finished');
+  }
+  refresh();
+}
+
+function hit(x,y) {
+  const button = document.elementFromPoint(x,y)?.closest('.plate');
+  return button && board.contains(button) ? Number(button.dataset.id) : null;
+}
+
+board.addEventListener('pointerdown', event => {
+  const button = event.target.closest('.plate');
+  if (!button || strike || finished || event.button !== 0) return;
+  event.preventDefault();
+  board.setPointerCapture(event.pointerId);
+  strike = {id:event.pointerId,tile:Number(button.dataset.id),tool:selectedTool,x:event.clientX,y:event.clientY,
+    startX:event.clientX,startY:event.clientY,changed:false};
+  if (strike.tool !== 'roller') strike.changed = apply(strike.tile,strike.tool);
+});
+
+board.addEventListener('pointermove', event => {
+  if (event.pointerId !== strike?.id || strike.tool !== 'brush') return;
+  const dx = event.clientX - strike.x, dy = event.clientY - strike.y;
+  const steps = Math.ceil(Math.hypot(dx,dy) / 12);
+  let previous = null;
+  for (let i = 1; i <= steps; i++) {
+    const tile = hit(strike.x + dx*i/steps,strike.y + dy*i/steps);
+    if (tile !== null && tile !== previous) strike.changed = apply(tile,'brush') || strike.changed;
+    previous = tile;
+  }
+  strike.x = event.clientX;
+  strike.y = event.clientY;
+});
+
+function release(event) {
+  if (event.pointerId !== strike?.id) return;
+  const stroke = strike;
+  strike = null;
+  if (stroke.tool === 'roller' && event.type === 'pointerup') {
+    const dx = Math.abs(event.clientX - stroke.startX), dy = Math.abs(event.clientY - stroke.startY);
+    stroke.changed = apply(stroke.tile,'roller',dy > dx + 6);
+  }
+  endStroke(stroke.changed);
+}
+
+board.addEventListener('pointerup',release);
+board.addEventListener('pointercancel',release);
+board.addEventListener('lostpointercapture',release);
+board.addEventListener('click',event => {
+  if (event.detail !== 0 || finished) return;
+  const button = event.target.closest('.plate');
+  if (button) endStroke(apply(Number(button.dataset.id),selectedTool));
+});
+for (const button of palettes) button.addEventListener('click',() => {
+  selectedColor = Number(button.dataset.color);
+  unlocked = '';
+  refresh();
+});
+for (const button of tools) button.addEventListener('click',() => {
+  selectedTool = button.dataset.tool;
+  unlocked = '';
+  refresh();
+});
+get('reset').addEventListener('click',() => restart(job.code,job.carry,job.manual));
+get('mode').addEventListener('click',() => restart(job.code,job.carry,!job.manual));
+get('next').addEventListener('click',() => {
+  const next = defaults[(defaults.indexOf(job.code) + 1) % defaults.length];
+  restart(next,job.manual ? null : (lastPower ?? 'roller'),job.manual);
+});
+for (const select of selectors) names.forEach((name,i) => select.add(new Option(name,i + 1)));
+get('mix').addEventListener('click',() => {
+  restart(selectors.map(select => select.value).join(''),null,job.manual);
+  get('mix-note').textContent = 'Blueprint built. Use its code to replay it.';
+});
+get('load').addEventListener('click',() => {
+  const code = Rules.recipe(get('recipe').value);
+  if (code) restart(code,null,job.manual);
+  get('mix-note').textContent = code ? 'Blueprint loaded.' : 'Use R- and three digits from 1 to 3.';
+});
+get('copy').addEventListener('click',async () => {
+  const input = get('recipe');
+  input.select();
+  try {
+    await navigator.clipboard.writeText(input.value);
+    get('mix-note').textContent = 'Blueprint code copied.';
+  } catch {
+    get('mix-note').textContent = 'Blueprint code selected. Copy it from the field.';
+  }
+});
+restart(Rules.recipe(location.hash.slice(1)) ?? defaults[0]);
+</script>
+</body>
+</html>

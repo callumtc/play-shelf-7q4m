@@ -1,0 +1,663 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>Dig a Mountain of Gold! · Play Shelf</title>
+<style>
+:root{color-scheme:dark;--paper:#211b19;--line:#514038;--text:#fff3df;--muted:#d2bda7;--gold:#ffce4d}
+*{box-sizing:border-box}
+body{margin:0;padding:clamp(10px,2.4vw,28px);background:#151210;color:var(--text);font:500 15px/1.35 system-ui,sans-serif}
+main{max-width:1100px;margin:auto;display:grid;gap:12px}
+header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 12px}
+.tools{display:flex;gap:6px;align-items:center}
+#mode,#driveHold{background:var(--gold);color:#2d1b0e;border-color:#ffd987}
+#driveHold{width:100%;margin:0;touch-action:none;user-select:none}
+#driveHold[aria-pressed="true"]{background:#ff9d45}
+#driveControls{padding:8px}
+[hidden]{display:none!important}
+h1,h2,p{margin:0}
+h1{font-size:clamp(23px,5vw,40px);line-height:1.08;letter-spacing:-.035em}
+h2{font-size:18px}
+button,input{font:inherit}
+button{min-height:44px;border:1px solid #725748;border-radius:10px;background:#3b2e28;color:var(--text);font-weight:750;cursor:pointer;padding:7px 10px}
+button:focus-visible,input:focus-visible{outline:3px solid #fff1aa;outline-offset:2px}
+button:disabled{opacity:.42;cursor:default}
+button[aria-pressed="true"]{border-color:var(--gold);background:#5d4421}
+.layout{display:grid;gap:12px;align-items:start}
+.board,.panel{border:1px solid var(--line);background:var(--paper);border-radius:16px;overflow:hidden}
+.board{position:relative}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);text-align:center;font-size:12px;color:var(--muted);padding:9px 5px;gap:4px}
+.stats strong{display:block;color:var(--gold);font-size:18px;line-height:1.05}
+.screen{background:#71d6ff;aspect-ratio:12/7;position:relative}
+canvas{display:block;width:100%;height:100%}
+.notice{padding:8px 10px;min-height:37px;font-size:13px;color:#ffedc6;background:#2f231c}
+.actions{display:grid;grid-template-columns:1.16fr 1fr 1fr;gap:5px;padding:8px}
+.actions button{display:grid;place-content:center;line-height:1.16;padding:7px 4px}
+.actions small{font-size:11px;margin-top:2px}
+#dig{background:var(--gold);color:#2d1b0e;border-color:#ffd987}
+.panel{display:grid;gap:10px;padding:12px}
+.stages,.strips{display:grid;gap:5px;grid-template-columns:repeat(3,1fr)}
+.strips{grid-template-columns:1fr 1fr}
+.stages button{font-size:12px;padding:5px 3px}
+details{border-top:1px solid var(--line);padding-top:8px}
+summary{cursor:pointer;min-height:32px;font-weight:750}
+.builder{display:grid;gap:8px}
+.builder p,.helper{font-size:13px;color:var(--muted)}
+.code{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px}
+input{width:100%;background:#181310;color:var(--text);border:1px solid #725748;border-radius:8px;padding:8px;text-transform:uppercase}
+@media(min-width:850px){.layout{grid-template-columns:minmax(0,1.7fr) minmax(300px,1fr)}.panel{padding:16px}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<main>
+  <header><h1>Dig a Mountain of Gold!</h1><div class="tools"><button id="mode">Play Free Dig</button><button id="reset">Reset claim</button></div></header>
+  <div class="layout">
+    <section class="board" aria-label="Mining claim">
+      <div id="claimStats" class="stats"><span><strong id="weight">0 kg</strong>Gold</span><span><strong id="loads">0 / 1</strong>Ramp loads</span><span><strong id="best">0 kg</strong>Claim best</span></div>
+      <div id="driveStats" class="stats" hidden><span><strong id="driveGold">0 kg</strong>Gold</span><span><strong id="driveTier">Scout</strong>Drill rig</span><span><strong id="driveBest">0 kg</strong>Free Dig best</span></div>
+      <div class="screen"><canvas id="scene" width="900" height="525" aria-label="Gold-bearing rock across three terraces"></canvas></div>
+      <p id="notice" class="notice" role="status">Tap Dig to fill the hopper and collect rock.</p>
+      <div id="claimControls" class="actions">
+        <button id="dig">Dig <small id="digHint"></small></button>
+        <button id="up">Build ramp <small>1 load · 1 ledge</small></button>
+        <button id="jump">Cliff ramp <small>3 loads · 2 ledges</small></button>
+      </div>
+      <div id="driveControls" hidden><button id="driveHold" aria-pressed="false">Hold to climb · release to dive</button></div>
+    </section>
+    <aside id="claimPanel" class="panel">
+      <h2>Mining rigs</h2>
+      <div class="stages" aria-label="Choose mining rig">
+        <button data-stage="0">1. Scoop</button><button data-stage="1">2. Crusher</button><button data-stage="2">3. Compactor</button>
+      </div>
+      <p id="rig" class="helper"></p>
+      <p class="helper">Six moves per claim. A ramp uses a move, so sometimes it pays to stay low. Beat your best on the same claim.</p>
+      <details>
+        <summary>Custom claim · free preview</summary>
+        <div class="builder">
+          <p>Swap either half of the claim, then start digging. Send the code to replay the same layout.</p>
+          <div class="strips"><button id="left"></button><button id="right"></button></div>
+          <form id="loadClaim" class="code"><input id="claimCode" aria-label="Claim code" maxlength="4" spellcheck="false"><button>Load code</button></form>
+          <p id="codeHelp" aria-live="polite">Codes use a rig number and two strips, such as 2-AB.</p>
+        </div>
+      </details>
+    </aside>
+    <aside id="drivePanel" class="panel" hidden>
+      <h2>Free Dig</h2>
+      <p class="helper">Hold the button or the cave to steer up. Release to dive. Your tracks keep moving once you start.</p>
+      <p class="helper">Collect 12 kg for the Crusher and 32 kg for the Titan. Blue veins need the Crusher. Violet geodes need the Titan.</p>
+      <p class="helper">Keyboard: hold Space or Arrow Up. Replay whenever you like.</p>
+    </aside>
+  </div>
+</main>
+<script id="gold-rules">
+globalThis.GoldRules = (() => {
+  const layouts = [
+    { A: [[2,0,0],[1,3,0],[1,9,4],[2,8,6],[2,2,3],[1,2,18]],
+      B: [[2,0,0],[8,2,0],[9,2,1],[7,3,2],[2,4,2],[1,16,2]] },
+    { A: [[3,0,0],[-8,1,0],[2,-12,0],[2,2,-15],[-6,3,6],[2,3,21]],
+      B: [[4,0,0],[3,7,0],[-9,1,0],[-12,2,8],[1,-3,12],[2,-14,4]] },
+    { A: [[4,0,0],[-6,1,0],[-6,1,2],[1,3,0],[1,6,20],[1,7,24]],
+      B: [[3,0,0],[-14,1,0],[-15,1,0],[13,1,0],[11,1,0],[2,6,18]] }
+  ];
+  function claim(stage, strips) {
+    const layoutsForRig = layouts[stage];
+    return [...layoutsForRig[strips[0]].slice(0, 3), ...layoutsForRig[strips[1]].slice(3)];
+  }
+  function newRun(stage = 0, strips = "AA") {
+    return {
+      stage: Number.isInteger(stage) && stage >= 0 && stage < 3 ? stage : 0,
+      strips: /^[AB]{2}$/.test(strips) ? strips : "AA",
+      column: 0, level: 0, rock: 0, gold: 0
+    };
+  }
+  function allowed(state, action) {
+    if (state.column >= 6) return false;
+    if (action === "D") return true;
+    if (action === "U") return state.level < 2 && state.rock >= 1;
+    return action === "J" && state.stage === 2 && state.level === 0 && state.rock === 3;
+  }
+  function move(state, action) {
+    if (!allowed(state, action)) return state;
+    const next = {...state, column: state.column + 1};
+    if (action === "D") {
+      const seam = claim(state.stage, state.strips)[state.column][state.level];
+      next.gold += Math.abs(seam);
+      next.rock = Math.min(state.stage + 1, state.rock + (seam < 0 ? 2 : 1));
+    } else {
+      next.level += action === "J" ? 2 : 1;
+      next.rock -= action === "J" ? 3 : 1;
+    }
+    return next;
+  }
+  return { claim, newRun, allowed, move };
+})();
+</script>
+<script id="drive-rules">
+globalThis.DriveRules = (() => {
+  const opening = [
+    [254,302,5,0,140],[362,191,7,0,65],[362,425,7,0,65],
+    [473,188,9,1,65],[473,426,9,1,65],[584,190,11,1,63],[584,425,11,1,63],
+    [744,300,22,2,78],[845,184,20,2,71],[845,433,20,2,71],
+    [985,292,15,1,57],[1102,188,18,2,65],[1102,420,18,2,65]
+  ];
+  const patterns = [
+    [0,302,8,0,60],[98,184,13,1,57],[98,424,13,1,57],
+    [219,298,25,2,65],[337,191,21,2,70],[337,428,22,2,67],
+    [452,280,12,1,63]
+  ];
+  const tier = gold => gold >= 32 ? 2 : gold >= 12 ? 1 : 0;
+  const goal = level => [12,32,Infinity][level];
+  const create = () => ({ x:143, y:341, gold:0, visited:{}, event:null });
+  function targets(from, to) {
+    const rows = [...opening];
+    const start = Math.max(0,Math.floor((from-1230)/570));
+    const finish = Math.floor((to-1230)/570);
+    for (let i=start; i<=finish; i++) for (const [offset,y,gold,need,reach] of patterns) {
+      rows.push([1230+i*570+offset,i%2 ? 610-y : y,gold,need,reach]);
+    }
+    return rows.filter(([x])=>x>=from&&x<=to).map(([x,y,gold,need,reach])=>({x,y,gold,need,reach,id:x+":"+y}));
+  }
+  function advance(run, seconds, climb) {
+    const step = Math.min(.05,Math.max(0,seconds));
+    const level = tier(run.gold);
+    const x = run.x + (144+level*16)*step;
+    const y = Math.min(447,Math.max(174,run.y+(climb?-168:146)*step));
+    const nose = 73+level*12;
+    const previousNose = Math.min(run.x+nose, x+nose-22);
+    const encounters = targets(previousNose,x+nose).filter(target =>
+      !run.visited[target.id] && Math.abs(target.y-(y-34)) <= target.reach);
+    const target = encounters[0];
+    if (!target) return {...run,x,y};
+    const hit = level >= target.need;
+    const visited = Object.fromEntries(Object.entries(run.visited).filter(([id])=>Number(id.split(":")[0])>=x-460));
+    visited[target.id] = hit ? "hit" : "blocked";
+    return {...run,x,y,visited,gold:run.gold+(hit?target.gold:0),
+      event:{target,kind:hit?"hit":"blocked",upgrade:hit&&tier(run.gold+target.gold)>level}};
+  }
+  return { create, advance, targets, tier, goal };
+})();
+</script>
+<script>
+(() => {
+  const { claim, newRun, allowed, move } = GoldRules;
+  const el = id => document.getElementById(id);
+  const canvas = el("scene");
+  const ctx = canvas.getContext("2d");
+  const stageButtons = [...document.querySelectorAll("[data-stage]")];
+  const descriptions = [
+    "The scoop breaks soft rock and carries one ramp load.",
+    "The crusher breaks blue rock for two loads and carries both.",
+    "The compactor carries three loads and can bridge two ledges in one move."
+  ];
+  const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const startX = 76;
+  const columnWidth = 125;
+  const baseY = 428;
+  const ledgeHeight = 119;
+  let state = newRun();
+  let route = [];
+  let particles = [];
+  let animation;
+  let message = "";
+  let bests = {};
+  try { bests = JSON.parse(localStorage.getItem("g42-bests") || "{}") || {}; } catch {}
+
+  const code = () => `${state.stage + 1}-${state.strips}`;
+  const xFor = column => startX + column * columnWidth;
+  const yFor = level => baseY - level * ledgeHeight;
+  const best = () => bests[code()] || 0;
+  const rigNames = ["Scout", "Crusher", "Titan"];
+  let driving = false;
+  let driveRun = DriveRules.create();
+  let driveStarted = false;
+  let holding = false;
+  let driveTime = 0;
+  let driveBest = 0;
+  let driveTrail = [];
+  let driveChips = [];
+  let driveText = "Hold to climb through the first gold seam.";
+  try { driveBest = Number(localStorage.getItem("g42-drive-best")) || 0; } catch {}
+
+  function driveUI() {
+    el("driveGold").textContent = driveRun.gold + " kg";
+    el("driveTier").textContent = rigNames[DriveRules.tier(driveRun.gold)];
+    el("driveBest").textContent = driveBest + " kg";
+    el("notice").textContent = driveText;
+  }
+  function resetDrive() {
+    driveRun = DriveRules.create();
+    driveStarted = false;
+    holding = false;
+    driveTime = 0;
+    driveTrail = [[driveRun.x,driveRun.y]];
+    driveChips = [];
+    driveText = "Hold to climb through the first gold seam.";
+    el("driveHold").setAttribute("aria-pressed","false");
+    driveUI();
+  }
+  function setHold(value) {
+    if (!driving) return;
+    holding = value;
+    el("driveHold").setAttribute("aria-pressed",String(value));
+    if (value && !driveStarted) {
+      driveStarted = true;
+      driveText = "Aim the drill at bright veins. Release to drop.";
+      driveUI();
+    }
+  }
+  function setMode(value) {
+    driving = value;
+    for (const id of ["claimStats","claimControls","claimPanel"]) el(id).hidden = value;
+    for (const id of ["driveStats","driveControls","drivePanel"]) el(id).hidden = !value;
+    el("mode").textContent = value ? "Play Ramp Puzzle" : "Play Free Dig";
+    el("reset").textContent = value ? "Replay run" : "Reset claim";
+    canvas.style.touchAction = value ? "none" : "";
+    canvas.setAttribute("aria-label",value ? "Scrollable gold cave with three drill rigs" : "Gold-bearing rock across three terraces");
+    if (value) resetDrive();
+    else refresh();
+  }
+
+  function refresh() {
+    const finished = state.column === 6;
+    const busy = Boolean(animation);
+    const seam = finished ? 0 : claim(state.stage, state.strips)[state.column][state.level];
+    el("weight").textContent = state.gold + " kg";
+    el("loads").textContent = `${state.rock} / ${state.stage + 1}`;
+    el("best").textContent = best() + " kg";
+    el("notice").textContent = message || "Tap Dig to fill the hopper and collect rock.";
+    el("dig").disabled = busy;
+    el("dig").firstChild.textContent = finished ? "Replay " : "Dig ";
+    el("digHint").textContent = finished ? "" : seam ? `+${Math.abs(seam)} kg` : "Collect rock";
+    el("up").disabled = busy || !allowed(state, "U");
+    el("jump").disabled = busy || !allowed(state, "J");
+    el("rig").textContent = descriptions[state.stage];
+    for (const button of stageButtons) button.setAttribute("aria-pressed", String(+button.dataset.stage === state.stage));
+    el("left").textContent = "Left strip " + state.strips[0];
+    el("right").textContent = "Right strip " + state.strips[1];
+    el("claimCode").value = code();
+  }
+
+  function reset(stage = state.stage, strips = state.strips) {
+    state = newRun(stage, strips);
+    animation = undefined;
+    route = [];
+    particles = [];
+    message = "";
+    refresh();
+  }
+
+  function input(action) {
+    if (animation) return;
+    if (action === "D" && state.column === 6) return reset();
+    if (!allowed(state, action)) return;
+    const before = state;
+    state = move(state, action);
+    const step = { before, after: state, action, start: performance.now() };
+    route.push(step);
+    animation = reducedMotion ? undefined : step;
+    const gained = state.gold - before.gold;
+    message = action === "D" ? (gained ? `+${gained} kg gold. ` : "Rock collected. ") +
+      (allowed(state, "U") ? "Dig ahead or use rock to climb." : "Keep digging.") :
+      (action === "J" ? "Cliff bridged. Dig the top seam." : "Ramp built. Dig this ledge or climb again.");
+    if (state.column === 6) {
+      const record = state.gold > best();
+      if (record) {
+        bests[code()] = state.gold;
+        try { localStorage.setItem("g42-bests", JSON.stringify(bests)); } catch {}
+      }
+      message = `${record ? "New claim best!" : "Claim complete."} ${state.gold} kg of gold.`;
+    }
+    refresh();
+  }
+
+  function poly(points, color) {
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    points.forEach(([x,y], i) => i ? ctx.lineTo(x,y) : ctx.moveTo(x,y));
+    ctx.closePath();
+    ctx.fill();
+  }
+  function rect(x,y,w,h,color,r = 0) {
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.roundRect(x,y,w,h,r);
+    ctx.fill();
+  }
+  function dot(x,y,r,color) {
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.arc(x,y,r,0,Math.PI*2);
+    ctx.fill();
+  }
+  function nugget(x,y,size, blue = false) {
+    const rock = blue ? ["#8edcff","#367aab","#dafaff"] : ["#ffc631","#da7e17","#fff4a2"];
+    poly([[x-size,y],[x-size*.55,y-size*.75],[x+size*.55,y-size*.84],[x+size,y],[x+size*.42,y+size*.61],[x-size*.47,y+size*.56]],rock[0]);
+    poly([[x-size,y],[x+size*.14,y+size*.03],[x+size*.42,y+size*.61],[x-size*.47,y+size*.56]],rock[1]);
+    poly([[x-size*.55,y-size*.75],[x+size*.55,y-size*.84],[x+size*.14,y+size*.03]],rock[2]);
+  }
+  function hill(top, offset, color, edge) {
+    const ridge = [[0,top+39],[124,top+39],[124,top+12],[343,top+12],[343,top],[560,top],
+      [560,top+14],[754,top+14],[754,top+27],[900,top+27]];
+    poly([...ridge,[900,525],[0,525]],color);
+    poly([...ridge,...ridge.toReversed().map(([x,y])=>[x,y+offset])],edge);
+  }
+  function terrain(time) {
+    const sky = ctx.createLinearGradient(0,0,0,410);
+    sky.addColorStop(0,"#4bbef2");
+    sky.addColorStop(1,"#bcefff");
+    rect(0,0,900,525,sky);
+    dot(799,72,45,"#baf2fb");
+    dot(799,72,34,"#fff5b1");
+    [[30,66],[365,92],[649,56]].forEach(([x,y]) => {
+      rect(x,y,130,19,"#edfcff",12);
+      rect(x+28,y-16,66,22,"#edfcff",12);
+    });
+    hill(134,9,"#cd7246","#f4b766");
+    for (let level = 2; level >= 0; level--) {
+      const y = yFor(level);
+      rect(0,y-6,900,130,["#965039","#b36544","#c7744c"][level]);
+      rect(0,y-5,900,9,["#ec9d53","#f5ae57","#ffcb76"][level]);
+      for (let j = 0; j<20; j++) {
+        const x = j*49 + (level%2)*15;
+        poly([[x,y+11],[x+34,y+11],[x+21,y+30],[x+3,y+29]],j%2?"#ffffff15":"#4b21251e");
+      }
+    }
+    const seams = claim(state.stage,state.strips);
+    for (let column=0; column<6; column++) {
+      for (let level=0; level<3; level++) {
+        const x = xFor(column)+columnWidth*.66;
+        const y = yFor(level);
+        const value = seams[column][level];
+        const current = state.column === column && state.level === level;
+        if (current && !animation) {
+          ctx.strokeStyle = "#ffffb4";
+          ctx.lineWidth = 4;
+          ctx.strokeRect(x-43,y-70,86,66);
+        }
+        const spent = column<route.length && route[column].before.level===level && route[column].action==="D";
+        if (spent) {
+          rect(x-30,y-5,64,5,"#542f27",3);
+          continue;
+        }
+        const size = value === 0 ? 9 : Math.min(26,11+Math.abs(value)*.72);
+        poly([[x-33,y-5],[x-25,y-21],[x+1,y-27],[x+23,y-16],[x+35,y-5]],value<0?"#366887":"#805040");
+        if (value) {
+          nugget(x-15,y-14,size*.68,value<0);
+          nugget(x+14,y-13,size*.72,value<0);
+          nugget(x,y-32,size,value<0);
+          if ((column+level)%3===0) dot(x+27,y-36,2+Math.sin(time*.005+column)*1.2,"#fff7d1");
+          rect(x-21,y-69,42,18,"#301f24",7);
+          ctx.fillStyle = "#fff1b8";
+          ctx.font = "bold 15px system-ui";
+          ctx.textAlign = "center";
+          ctx.fillText(Math.abs(value)+" kg",x,y-55);
+        }
+      }
+    }
+  }
+  function ramp(step, portion) {
+    const { before, after } = step;
+    const x = xFor(before.column);
+    const y = yFor(before.level);
+    const width = columnWidth*portion;
+    const target = y + (yFor(after.level)-y)*portion;
+    poly([[x-7,y+5],[x+width,target],[x+width,y+8],[x-7,y+8]],"#665449");
+    poly([[x-7,y+5],[x+width,target],[x+width,target+10],[x-7,y+13]],"#f1d4a6");
+    for (let j=1;j<width/7;j++) {
+      const rx = j*7;
+      dot(x+rx,y+(target-y)*rx/Math.max(1,width)+6,2+(j%3),"#a99278");
+    }
+  }
+  function machine(x,y,angle,time,active,load,stage = state.stage, auger = false) {
+    ctx.save();
+    ctx.translate(x,y);
+    ctx.rotate(angle);
+    const scale = 1+stage*(auger?.22:.09);
+    ctx.scale(scale,scale);
+    rect(-54,-31,104,33,"#342b29",16);
+    for (let i=0;i<8;i++) {
+      let offset = i*12;
+      if (active) offset = (offset+time*.11)%96;
+      rect(-50+offset,-6,8,6,"#8d7b70",1);
+    }
+    for (const wheel of [-35,-12,11,34]) {
+      dot(wheel,-16,11,"#79391d");
+      dot(wheel,-16,8,"#feba49");
+      dot(wheel,-16,3,"#ffe092");
+    }
+    rect(-47,-49,83,26,"#f57d22",6);
+    rect(-47,-49,83,7,"#ffbf52",4);
+    rect(-21,-81,44,39,"#3b555d",6);
+    rect(-17,-77,36,28,"#90dde4",4);
+    rect(-12,-67,19,17,"#ffc441",3);
+    rect(-13,-71,20,6,"#f88313",4);
+    dot(-6,-60,1.4,"#322018");
+    dot(2,-60,1.4,"#322018");
+    ctx.strokeStyle="#752f25";
+    ctx.lineWidth=1.5;
+    ctx.beginPath();ctx.arc(-2,-56,3,0,Math.PI);ctx.stroke();
+    rect(-26,-88,55,8,"#ff9a2d",4);
+    poly([[-45,-116],[18,-116],[11,-89],[-36,-89]],"#a6e9efbc");
+    for (let j=0;j<Math.min(12,load);j++) {
+      const nx=-34+(j%6)*8, ny=-96-Math.floor(j/6)*10;
+      nugget(nx,ny+(active?Math.sin(time*.025+j)*2:0),6);
+    }
+    rect(-46,-117,66,4,"#fff7d8",2);
+    poly([[-46,-42],[-64,-36],[-67,-47],[-46,-55]],"#dc641f");
+    ctx.save();
+    ctx.translate(29,-43);
+    ctx.rotate(active?Math.sin(time*.019)*.09:0);
+    rect(0,-3,44,10,"#ffad3e",4);
+    const metal = stage===1?"#a3c6d8":stage===2?"#ffca55":"#f88a2a";
+    if (auger) {
+      rect(12,-10,20,28,"#473442",5);
+      poly([[22,-14],[65,2],[22,20]],metal);
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(22,-14);ctx.lineTo(65,2);ctx.lineTo(22,20);ctx.closePath();ctx.clip();
+      for (let j=0;j<5;j++) {
+        const pitch = j*13+(active?time*.1%13:0);
+        poly([[13+pitch,-16],[19+pitch,-16],[37+pitch,20],[30+pitch,20]],"#fff2b7");
+      }
+      ctx.restore();
+    } else {
+      poly([[25,6],[51,12],[53,28],[23,25],[18,17]],metal);
+      for (let j=0;j<3+stage;j++) rect(37+j*4,24,3,7,"#ffe5ac",1);
+    }
+    ctx.restore();
+    ctx.restore();
+  }
+
+  function drawDrive(time) {
+    const elapsed = driveTime ? Math.min(.05,(time-driveTime)/1000) : 0;
+    driveTime = time;
+    if (driveStarted) {
+      const next = DriveRules.advance(driveRun,elapsed,holding);
+      const event = next.event;
+      if (event && event !== driveRun.event) {
+        if (event.kind === "hit") {
+          const record = next.gold > driveBest;
+          driveBest = Math.max(driveBest,next.gold);
+          if (record) try { localStorage.setItem("g42-drive-best",String(driveBest)); } catch {}
+          const level = DriveRules.tier(next.gold);
+          driveText = event.upgrade ? rigNames[level] + " unlocked! Break larger deposits." :
+            "+" + event.target.gold + " kg. " + (level===2 ? "Steer into the violet geodes." : DriveRules.goal(level)-next.gold + " kg to the next rig.");
+          if (!reducedMotion) for (let i=0;i<18;i++) driveChips.push({ t:0, x:event.target.x,
+            y:next.y-36, spin:i*2.4, stone:i%4===0, spread:Math.random()*60+30 });
+        } else {
+          driveText = "Too tough! That seam needs the " + rigNames[event.target.need] + ".";
+          if (!reducedMotion) for (let i=0;i<7;i++) driveChips.push({ t:0, x:event.target.x,
+            y:next.y-36, spin:i*2.1, stone:true, spread:42 });
+        }
+      }
+      const announce = event !== driveRun.event;
+      driveRun = next;
+      if (announce) driveUI();
+      if (driveRun.x-(driveTrail.at(-1)?.[0]||0)>11) driveTrail.push([driveRun.x,driveRun.y]);
+    }
+    const view = Math.max(0,driveRun.x-225);
+    const height = driveRun.y;
+    const drillTier = DriveRules.tier(driveRun.gold);
+    driveTrail = driveTrail.filter(([x])=>x>=view-40);
+    const sky = ctx.createLinearGradient(0,0,0,200);
+    sky.addColorStop(0,"#28a9e5");sky.addColorStop(1,"#b6efff");
+    rect(0,0,900,525,sky);
+    dot(785,63,35,"#fff3ae");
+    const ridge = [];
+    for (let i=-1;i<16;i++) {
+      const column = Math.floor(view/66)+i;
+      const left = column*66-view;
+      const top = 112+Math.round(Math.sin(column*.42)*2.4)*13;
+      ridge.push([left,top],[left+66,top]);
+    }
+    poly([...ridge,[1000,525],[-100,525]],"#9a503d");
+    poly([...ridge,...ridge.toReversed().map(([x,y])=>[x,y+15])],"#ffbc5b");
+    rect(0,225,900,94,"#813f37");
+    rect(0,321,900,99,"#743d38");
+    rect(0,421,900,104,"#542e33");
+    for (let band=0;band<7;band++) for (let i=-1;i<14;i++) {
+      const n = i+Math.floor(view/76);
+      const x = n*76-view;
+      const y = 183+band*48+Math.sin(n*1.65+band*3)*16;
+      poly([[x,y],[x+28,y-3],[x+40,y+4],[x+9,y+7]],(n+band)%2?"#ffcd9830":"#321d2a45");
+    }
+    if (driveTrail.length) {
+      ctx.lineWidth = 104+drillTier*15;
+      ctx.lineCap = "round";ctx.lineJoin = "round";
+      ctx.strokeStyle = "#351f27";
+      ctx.beginPath();
+      driveTrail.forEach(([x,y],i)=>i?ctx.lineTo(x-view,y-32):ctx.moveTo(x-view,y-32));
+      ctx.lineTo(driveRun.x-view,height-32);
+      ctx.stroke();
+      for (const [x,y] of driveTrail) dot(x-view,y+24+Math.sin(x)*4,4,"#ce9b77");
+    }
+    for (const rock of DriveRules.targets(view-65,view+950)) {
+      if (driveRun.visited[rock.id]==="hit") continue;
+      const x = rock.x-view;
+      const colors = ["#b87b49","#366b92","#7352b8"];
+      const edge = ["#ffe384","#89dfff","#e2baff"];
+      const radius = 24+rock.need*13;
+      poly([[x-radius,rock.y],[x-radius*.61,rock.y-radius],[x+radius*.58,rock.y-radius*1.1],
+        [x+radius,rock.y],[x+radius*.6,rock.y+radius*.65],[x-radius*.65,rock.y+radius*.65]],colors[rock.need]);
+      nugget(x-8,rock.y-8,radius*.72,rock.need===1);
+      nugget(x+radius*.56,rock.y+5,radius*.48,rock.need===1);
+      dot(x+radius*.55,rock.y-radius*.51,4,edge[rock.need]);
+      rect(x-30,rock.y-radius-22,60,20,"#2e1d25",6);
+      ctx.font="bold 16px system-ui";ctx.textAlign="center";ctx.fillStyle=edge[rock.need];
+      ctx.fillText(rock.need>drillTier ? rigNames[rock.need] : rock.gold+" kg",x,rock.y-radius-7);
+    }
+    const rigX = driveRun.x-view;
+    const angle = driveStarted&&!reducedMotion ? (holding?-.15:.15) : 0;
+    machine(rigX,height,angle,time,driveStarted&&!reducedMotion,Math.min(12,Math.ceil(driveRun.gold/2)),drillTier,true);
+    for (const chip of driveChips) {
+      chip.t += elapsed*1.8;
+      const travel = Math.min(1,chip.t);
+      const source = chip.x-view;
+      const x = chip.stone ? source+Math.cos(chip.spin)*chip.spread*travel : source+(rigX-13-source)*travel;
+      const y = chip.stone ? chip.y-Math.sin(travel*Math.PI)*chip.spread+travel*45 :
+        chip.y+(height-128-chip.y)*travel-Math.sin(travel*Math.PI)*chip.spread;
+      if (chip.stone) dot(x,y,4,"#c18e73");
+      else nugget(x,y,5+Math.cos(chip.spin)*2);
+    }
+    driveChips = driveChips.filter(chip=>chip.t<1);
+  }
+
+  function draw(time) {
+    if (driving) {
+      drawDrive(time);
+      requestAnimationFrame(draw);
+      return;
+    }
+    let portion = 1;
+    let step = animation;
+    if (step) {
+      portion = Math.min(1,(time-step.start)/470);
+      if (portion >= 1) {
+        animation = undefined;
+        step = undefined;
+        refresh();
+      }
+    }
+    terrain(time);
+    for (const past of route) if (past.action!=="D") ramp(past, past===step?portion:1);
+    let x = xFor(state.column), y = yFor(state.level), angle = 0;
+    if (step) {
+      const eased = portion * portion * (3-2*portion);
+      x = xFor(step.before.column)+columnWidth*eased;
+      y = yFor(step.before.level)+(yFor(step.after.level)-yFor(step.before.level))*eased;
+      if (step.action!=="D") angle = -.52*Math.sin(Math.PI*portion);
+      else y -= Math.sin(Math.PI*portion)*3;
+      if (portion > .12 && portion < .84 && particles.length < 65) {
+        const dirt = step.action!=="D" || particles.length%5===0;
+        const facing = step.action==="D" ? 64 : -55;
+        particles.push({ x:x+facing, y:y-33, vx:(Math.random()-.52)*3, vy:-2-Math.random()*3, ttl:28, dirt });
+      }
+    }
+    for (const chip of particles) {
+      chip.x += chip.vx; chip.y += chip.vy; chip.vy += .29; chip.ttl--;
+      if (chip.dirt) dot(chip.x,chip.y,4,"#b7a18b");
+      else nugget(chip.x,chip.y,5);
+    }
+    particles = particles.filter(chip=>chip.ttl>0);
+    machine(x,y,angle,time,Boolean(step),state.gold ? Math.min(12,2+Math.ceil(state.gold/4)) : 0);
+    requestAnimationFrame(draw);
+  }
+
+  el("dig").addEventListener("click",()=>input("D"));
+  el("up").addEventListener("click",()=>input("U"));
+  el("jump").addEventListener("click",()=>input("J"));
+  el("reset").addEventListener("click",()=>driving ? resetDrive() : reset());
+  el("mode").addEventListener("click",()=>{
+    location.hash = driving ? code() : "drive";
+  });
+  for (const surface of [canvas,el("driveHold")]) {
+    surface.addEventListener("pointerdown",event=>{
+      if (!driving||!event.isPrimary||event.button!==0) return;
+      event.preventDefault();
+      surface.setPointerCapture(event.pointerId);
+      setHold(true);
+    });
+    surface.addEventListener("pointerup",()=>setHold(false));
+    surface.addEventListener("pointercancel",()=>setHold(false));
+    surface.addEventListener("lostpointercapture",()=>setHold(false));
+  }
+  function steerKey(event, active) {
+    if (!driving || !["Space","ArrowUp"].includes(event.code)) return;
+    if (active && event.target instanceof HTMLElement && event.target.closest("button,input,summary") &&
+      event.target !== el("driveHold")) return;
+    event.preventDefault();
+    setHold(active);
+  }
+  addEventListener("keydown",event=>steerKey(event,true));
+  addEventListener("keyup",event=>steerKey(event,false));
+  addEventListener("blur",()=>setHold(false));
+  for (const button of stageButtons) button.addEventListener("click",()=>reset(Number(button.dataset.stage)));
+  el("left").addEventListener("click",()=>reset(state.stage,(state.strips[0]==="A"?"B":"A")+state.strips[1]));
+  el("right").addEventListener("click",()=>reset(state.stage,state.strips[0]+(state.strips[1]==="A"?"B":"A")));
+  el("loadClaim").addEventListener("submit",event=>{
+    event.preventDefault();
+    const value = el("claimCode").value.trim().toUpperCase();
+    const match = /^([1-3])-?([AB]{2})$/.exec(value);
+    el("codeHelp").textContent = match ? "Loaded claim " + match[1] + "-" + match[2] + "." : "Use a code such as 2-AB.";
+    if (match) reset(Number(match[1])-1,match[2]);
+  });
+  function routeMode() {
+    if (location.hash.toLowerCase()==="#drive") {
+      setMode(true);
+      return;
+    }
+    const requested = /^#([1-3])-([AB]{2})$/i.exec(location.hash);
+    if (requested) reset(Number(requested[1])-1,requested[2].toUpperCase());
+    setMode(false);
+  }
+  addEventListener("hashchange",routeMode);
+  reset();
+  routeMode();
+  draw(performance.now());
+})();
+</script>
+</body>
+</html>
