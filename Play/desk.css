@@ -1650,6 +1650,13 @@ html:has(.b41desk){scroll-padding-bottom:94px}
 .d43advice{display:grid;gap:6px;margin-top:auto;padding-top:14px;border-top:1px solid var(--rule)}
 @media(max-width:790px){#store43grid{grid-template-columns:1fr}.d43receipts>a{font-size:13px;padding:8px 10px}}
 
+.g44choices{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin:20px 0}
+.g44pick{display:grid;min-width:0;gap:10px;text-decoration:none;padding:14px;border-radius:20px;background:#ffffff08;box-shadow:inset 0 0 0 1px #a7b1c328}
+.g44pick:is(:hover,:focus-visible){box-shadow:inset 0 0 0 2px var(--loud)}
+.g44pick strong{display:flex;align-items:center;color:var(--loud);gap:8px}
+.b41 svg.g44street{display:block;width:100%;height:auto;max-width:none;max-height:none;aspect-ratio:420/406;border-radius:12px}
+.g44method summary{font-weight:700;color:var(--cyan);cursor:pointer}
+@media(max-width:760px){.g44choices{grid-template-columns:1fr;gap:10px}.g44pick{grid-template-columns:31% 1fr;grid-template-rows:auto auto;column-gap:16px;row-gap:6px;padding:12px}.g44street{grid-column:1;grid-row:1/-1;align-self:center}.g44pick .b41kicker{align-self:end}.g44pick strong{align-self:start;font-size:15px}}
 #moves44{display:grid;gap:18px;min-width:0}
 #moves44 .b41panel{min-width:0}
 #moves44 .b41panel>h2{margin-top:7px}

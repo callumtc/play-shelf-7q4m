@@ -390,7 +390,7 @@ function emit(){
    if(e.depth>0)burst(e.x,e.y-28,'#fffbcf',1,0,'tag','+'+s.local)
   }
   if(e.type==='upgrade')pop(s.tier+' cables · Bigger truck',82)
-  if(e.type==='retry')pop('Try another angle!',65)
+  if(e.type==='retry')pop(s.yard?'Crown still standing · Try again':'Try another angle!',65)
  }
 }
 function car(c,x,y,speed){
@@ -433,7 +433,7 @@ function tower(b){
  const ang=t*t*1.57,tilt=Math.sin(ang),leg=Math.cos(ang)
  const left=b.x,base=b.y,w=b.kind==='short'?12:b.kind==='mid'?15:16
  const x=left+Math.sin(b.dir)*tilt*b.h,y=base+(Math.cos(b.dir)*tilt-leg*.69)*b.h
- const wall=b.crown?['#e98407','#fff681','#ba4d0e']:glass[b.style],dw=5+1.5*b.h/90
+ const wall=b.crown?['#f5ad02','#fffaa3','#b56403']:glass[s.yard&&b.style===4?2:b.style],dw=5+1.5*b.h/90
  if(t>.96){
   const r=G.rng(b.k*456+55)
   for(let i=0;i<10;i++)rect(ctx,x+r()*50-25,y+r()*20-9,4+r()*8,4+r()*5,i%3===0?'#665e5c':'#968f86',1)
@@ -458,6 +458,7 @@ function tower(b){
   line(ctx,x,y-4,x+3,y-4,'#5a6383',1.7)
  }
  if(b.crown&&t<.7){
+  circle(ctx,x,y-18,17.5,'#201934','#fff075',2.25)
   poly(ctx,'#fff16a',[x-13,y-23,x-6,y-18,x,y-28,x+6,y-18,x+13,y-23,x+10,y-10,x-10,y-10],'#b75413',2)
   line(ctx,x-10,y-13,x+10,y-13,'#f5971c',2)
   circle(ctx,x,y-17,2.6,'#ff5b32')
@@ -501,18 +502,40 @@ function draw(){
   poly(ctx,'#ceff69',[x0+sign*85,425,x0+sign*67,415,x0+sign*67,435])
  }
  car(ctx,x,y,!s.idle)
+ const struck=s.yard&&!!s.buildings[s.yard.id].at
+ if(s.yard){
+  const b=s.buildings[s.yard.id]
+  if(s.idle){
+   const a=b.y-b.h*.69-18
+   circle(ctx,b.x,a,17,'#201934','#fff075',2.25)
+   poly(ctx,'#fff16a',[b.x-12,a-4,b.x-6,a+1,b.x,a-9,b.x+6,a+1,b.x+12,a-4,b.x+10,a+8,b.x-10,a+8],'#f8ba35',1.6)
+   circle(ctx,b.x,a+2,2.4,'#ff5b32')
+  }
+  const over=!s.idle&&(struck||st>=99)
+  const tries=3-s.misses
+  const line1=editing?'Move the crown':s.idle?'Hit the crown · '+tries+(tries===1?' try':' tries'):struck?'Crown down!':over?'Crown still stands':'Watch the crown'
+  if(!fades||!label)txt(ctx,W/2,500,13,struck?'#caff5f':'#fff8cc',s.idle?line1:s.local+(s.local===1?' building down':' buildings down'),900)
+  rect(ctx,11,10,160,29,'#122439f0',15,'#e5f4ff80')
+  txt(ctx,91,24,13,struck?'#d7ff7b':'#fff19e',s.idle?'Drop the gold tower':struck?'Challenge cleared':over?'Try another angle':'Chain reaction',900)
+  extra='Gold tower\n'+(struck?'Hit!':tries+(tries===1?' try':' tries'))
+  readout='3 cables'
+  meter=s.idle?s.power:(struck?1:0)
+  hint=over?line1:s.drag?'Release to pull!':s.idle?'Aim a fall at the crown':'Watch the crown'
+  return
+ }
  let name=['Old town','Midtown','Skyline'][s.tier-1]
- if(!fades||!label)txt(ctx,W/2,500,13,'#f5fcff',editing?'Slide the gold tower':s.idle?name+' · '+(3-s.misses)+' misses left':s.local+' / '+s.require+' down',800)
+ if(!fades||!label)txt(ctx,W/2,500,13,'#f5fcff',s.idle?name+' · '+(3-s.misses)+' misses left':s.local+' / '+s.require+' down',800)
  if(s.idle){
   rect(ctx,11,10,126,29,'#122439ec',15,'#e5f4ff80')
-  txt(ctx,74,24,13,'#fcffb0',s.yard?'Drop gold tower':'Topple '+s.require+' or more',900)
+  txt(ctx,74,24,13,'#fcffb0','Topple '+s.require+' or more',900)
  }
- extra=s.yard?'Gold tower\n'+(3-s.misses)+' tries':'Block '+s.tier+'/3\n'+s.local+' / '+s.require
+ extra='Block '+s.tier+'/3\n'+s.local+' / '+s.require
  readout=s.tier+(s.tier===1?' cable':' cables')
  meter=s.idle?s.power:Math.min(1,s.local/s.require)
- hint=s.yard?'Knock down the gold tower':s.lost?'Try a different angle':s.win?'All three blocks cleared!':s.drag?'Release to pull!':s.idle?'Drag sideways to aim the fall':'Watch the next tower'
+ hint=s.lost?'Try a different angle':s.win?'All three blocks cleared!':s.drag?'Release to pull!':s.idle?'Drag sideways to aim the fall':'Watch the next tower'
 }
 function endData(){
+ if(s.yard)return {stats:[['Crown',s.win?'Hit':'Miss'],['Last pull',s.local],['Tries',s.turn+'/3']]}
  return {head:s.win?'Skyline down!':'Out of pulls',status:'Demolition crew',stats:[['Scored',s.score],['Best pull',s.record],['Yanks',s.turn]],note:s.win?'Score more towers with fewer pulls. Challenge a friend on this exact street.':'Slide left or right until the cable lines up with a row of rooftops. Release to pull.'}
 }
 function paint(){

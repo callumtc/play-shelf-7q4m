@@ -2306,7 +2306,7 @@ function mini43(mode){
   return `<a class="b41mini" href="${url}"><span class="b41tile"><img alt="" width="360" height="203" src="${g.art}"><i>${ic('play')}</i></span><div><span class="b41kicker">${esc(heading)}</span><strong>${esc(g.title)}</strong><span class="small-link">${esc(label)} ${ic('next')}</span></div></a>`
  }
  return `<div class="d43short" data-rigs="${mode}"><a href="#charts/drill/fast" class="d43fresh">${ic('chart')} Fresh charts <b>${t43stamp(f.newest)} UTC</b><span>${f.entered} entries · ${f.both} gained rank and players</span>${ic('next')}</a>
- <div class="group">${d43go('#charts/moves','Compare games','info')}${d43go('#try/d44/yard-265','Move a tower','spark')}${d43go('#charts/moves/test',tag,'blind')}</div></div>
+ <div class="group">${d43go('#charts/moves','Compare games','info')}${d43go('#charts/moves/streets','Crown shots','spark')}${d43go('#charts/moves/test',tag,'blind')}</div></div>
  <section class="b41 b41lead d43lead" data-field="${mode}">
  ${tile('d44','#try/d44','Tow truck','Topple the block')}
  ${tile('v44','#try/v44','Gold rush','Eat the whole vein')}
@@ -2747,19 +2747,54 @@ function test43(el){
  intro()
 }
 
+function cityStreets44(z){
+ const y=z.yard,s=y.stress,t=y.angles
+ const diagram=row=>{
+  const town=row.body.slice().sort((a,b)=>a[1]-b[1]).map(([x,y,i])=>{
+   const color=['#a38af1','#1fcdb6','#32a6ff','#ffbe27'][i],h=[31,44,53,34][i]
+   return `<g transform="translate(${x} ${y})"><rect x="-14" y="${4-h}" width="30" height="${h}" rx="4" fill="#0b1324" opacity=".7"/><rect x="-13" y="${-h}" width="26" height="${h}" rx="3" stroke="#0a1b31" stroke-width="2" fill="${color}"/><rect x="-9" y="${4-h}" width="18" height="${h-9}" fill="url(#win${row.seed})"/>${i===2?`<path stroke="#ff6d43" stroke-width="6" d="M-14 ${13-h}h28"/>`:i===3?`<g transform="translate(0 ${-h-13})"><circle r="18" fill="#172137" stroke="#ffe070" stroke-width="3"/><path d="M-12 -5L-6 0L0 -9L6 0L12 -5L9 8H-9Z" fill="#ffd52c"/></g>`:''}</g>`
+  }).join('')
+  return `<svg class="g44street" viewBox="0 0 420 406" role="img" aria-label="Street ${row.seed}. Crown ${row.x<170?'on the left':row.x>250?'on the right':'near the middle'}"><defs><pattern id="win${row.seed}" patternUnits="userSpaceOnUse" width="7" height="9"><rect width="5" height="6" fill="#fff" opacity=".59" /></pattern></defs>
+  <rect width="420" height="406" fill="#234158"/><g transform="translate(0 -60)">
+  ${[140,209,278,347].map(y=>`<path stroke="#172c40" stroke-width="22" d="M0 ${y+14}H420"/><path stroke="#a6cee0" opacity=".6" stroke-dasharray="12 11" stroke-width="1.8" d="M0 ${y+14}H420"/>`).join('')}
+  <path d="M0 394H420" stroke="#ffd235" stroke-width="4"/><path d="M0 436H420" stroke="#0f1c2b" stroke-width="77"/><path d="M0 438H420" stroke-dasharray="18 15" stroke="#ebf2ff" stroke-width="4"/>
+  ${town}
+  <g transform="translate(210,431)"><rect x="-22" y="-25" width="44" height="50" rx="10" fill="#131b32" stroke="#6d8093" stroke-width="3"/>
+  ${[-12,0,12].map(x=>`<rect x="${x-5}" y="-20" width="10" height="12" rx="3" fill="#dae0ea"/>`).join('')}
+  <rect x="-18" y="-4" width="36" height="24" rx="5" fill="#cffb46"/><path d="M-12 3H12" stroke="#28334e" stroke-width="7"/></g>
+  </g></svg>`
+ }
+ const cards=y.shots.map((row,j)=>`<a class="g44pick" href="#try/d44/yard-${row.seed}-${row.x}" data-street44="${row.seed}"><span class="b41kicker">0${j+1} · Street ${row.seed}</span>${diagram(row)}<strong>${ic('play')} ${['The wrong twelve','Split the row','Seven is enough'][j]}</strong></a>`).join('')
+ const report=(name,num,n)=>`<div class="g44grade"><span>${name}</span><i><u style="width:${100*num/n}%"></u></i><b>${t43num(num)} / ${t43num(n)}</b></div>`
+ return `<article class="b41panel"><span class="b41kicker">Three tries per street</span><h2>Which building can hit the crown?</h2>
+ <p>On street 619 you can take down twelve buildings and still lose. Drag the truck sideways to change the angle of all three cables. Each falling tower can tip another.</p>
+ <div class="g44choices">${cards}</div><div class="group">${d43go('#try/d44','Learn to pull','game')}${d43go('#try/d44/yard-265','Build a challenge','spark')}</div></article>
+ <article class="b41panel"><span class="b41kicker">Test results · Scripts only</span><h2>How often does the obvious shot work?</h2>
+ <div class="g44test"><div>${report('Aim at the crown',s.straight,s.n)}${report('Try either side too',s.three,s.n)}${report('Repeat the normal route',s.original,s.n)}<p class="d43caption">A position test uses the same release timing and a 12-unit aiming grid. The two extra tries move the truck 36 units left and right. The normal route follows the last full row.</p></div>
+ <div><p>Aiming at the gold tower works in ${Math.round(100*s.straight/s.n)}% of placements. These three were chosen because a direct pull and both nearby attempts miss. Each has a winning angle with room for error.</p>
+ <p>We checked ${t43num(s.n)} placements across ${s.seeds} street codes. Some codes reuse a layout to keep the puzzle solvable. There are ${s.uniqueLayouts} different layout seeds. Only ${y.offAxis} shots on ${y.layouts} distinct streets passed the stricter selection.</p></div></div>
+ <details class="g44method"><summary>How the three streets were selected</summary>
+ <p>Start with unique layouts. Reject a placement if the direct shot, a nearby pull, a centred truck or the last-row route wins. Require a working angle at least 56 units from the crown, with a margin of at least 11 units on each side and five falling buildings. Prefer wider margins, bigger chains and less obvious angles. The three examples are deliberately difficult.</p></details></article>
+ <article class="b41panel"><span class="b41kicker">Main game · ${t.n} other maps</span><h2>Keep the first block easy</h2>
+ <div class="g44test"><div>${report('Line up the last row',t.visual,t.n)}${report('Preset pulls per block',t.fixed,t.n)}${report('Repeat a five-shot sweep',t.sweep,t.n)}${report('Keep one truck position',t.repeated,t.n)}</div>
+ <div><p>We set aside the starting map, 24 practice maps and the original 96 comparison maps. Across the remaining ${t.n} sets, extending a line through the last row cleared ${t.visual}. Even a fixed plan per block, learned from practice layouts, cleared ${t.fixed}.</p>
+ <p>Give players the easy cascade first. Then offer a crown shot as an optional rematch. If players leave after seeing the city fall once, stop before building more streets.</p></div></div><div class="group">${d43go('#charts/moves/final','Compare the finalists','star')}${d43go('#charts/moves/play','Original tests','loop')}</div></article>`
+}
+
 const moves44=['d44','v44','s44']
 const moveLinks44={
  d44:['#try/d44/yard-265','Move a tower','Topple the whole street','Your truck gets another cable after each block. Make the buildings fall into one another.','Without a reason to play another street, a paid yard buys very little.'],
- v44:['#try/v44/loose-265','Try loose gold','Feed the entire vein to your drill','One bite sucks in all the connected gold. Grow from one saw to 21 and come back for the giant nugget.','The quicker route won on time. A mindless circle still finished every mine.'],
- s44:['#try/s44/map-405','Another beach','Reach the yellow raft','Each swimmer joins hands with the next and extends your reach. Race the breaker to a raft worth five.','An automatic sweep saved more people than the direct route at the median.']
+ v44:['#try/v44/loose-265','Try loose gold','Feed the entire vein to your drill','One bite sucks in all the connected gold. Grow from one saw to 21 and come back for the giant nugget.','A simple loop finished every mine. Better steering only saved time.'],
+ s44:['#try/s44/map-405','Another beach','Reach the yellow raft','Each swimmer joins hands with the next and extends your reach. Race the breaker to a raft worth five.','A slow automatic sweep often rescued more people than a fast trip to the raft.']
 }
 function nav44(k){
- const [link,copy]=moveLinks44[k]
+ const [link,copy]=k==='d44'?['#charts/moves/streets','Crown shots']:moveLinks44[k]
  return `<div class="b41 b41nav"><a class="small-link" href="#charts/moves">${ic('game')} Compare games</a><a class="small-link" href="${link}">${ic('play')} ${esc(copy)}</a><a class="small-link" href="#charts/moves/test">${ic('blind')} Play blind</a>${related43(k)}</div>`
 }
 function showMoves44(id){
  const el=$('page'),m=DATA.drilling.fast,z=DATA.round44
  const pages={picks:['Games','game','Three games, one decision','Play all three on your phone. Each starts with one action, then gives you more reach, a wider cut or a bigger collapse.'],
+ streets:['Crown shots','spark','Three tricky streets','The gold tower is your only target. Pull the buildings in front of it like dominoes. You get three tries.'],
  play:['Play tests','loop','What did aiming change?','We set aside 96 layouts for each game. Scripts tried to finish them in one minute. These tests measure what the controls can do. They say nothing about how many people would come back.'],
  market:['Market','chart','Where could players spend?','Compare nearby games, what their shops list and what we would offer free first. All proposed prices are hypotheses.'],
  final:['All A grades','star','The best game to build first','All nine A-grade designs in the gallery entered one comparison. Eight AI reviewers ranked the same six parts of each pitch in shuffled order, with titles and previous scores removed.'],
@@ -2780,14 +2815,15 @@ function showMoves44(id){
  const foot=s=>`<p class="d43caption">${s}</p>`
  const city=()=>`<article class="d43compare b41panel"><img width="840" height="472" src="${index.get('d44').upgradeArt}" alt="Three in-game streets showing one cable, two cables, then a three-way collapse"><div>
  <span class="b41kicker">Make a challenge</span><h2>Move one gold tower</h2><p>Slide the gold tower across the street. Find the pull that knocks it over. Copy a link so a friend gets three tries at your exact layout. Your angle stays hidden.</p>
- <div class="group">${link('#try/d44/yard-265','Set a challenge','game',true)}${link('#try/d44','Learn to pull')}</div>
- ${foot(`${t43num(z.yard.checks)} checked tower positions across ${z.yard.streets} streets. All had a winning shot.`)}</div></article>`
+ <div class="group">${link('#try/d44/yard-265','Set a challenge','game',true)}${link('#charts/moves/streets','Three tricky streets','spark')}</div>
+ ${foot(`${t43num(z.yard.checks)} checked tower positions across ${z.yard.streets} street codes. All had a winning shot.`)}</div></article>`
+ if(tab==='streets'){box.innerHTML=cityStreets44(z);return}
  if(tab==='picks'){
   const tiles=moves44.map(k=>{
    const g=index.get(k),[, ,label,copy,risk]=moveLinks44[k]
    return `<article class="b41panel d43tile"><a href="#try/${k}"><img width="600" height="338" src="${g.art}" alt="Play ${esc(g.title)}"><b>${ic('play')}</b></a><div>
    <div class="b41row"><h2><a href="#idea/${k}">${esc(g.title)}</a></h2>${grade(g)}</div>
-   <span class="d43key">${ic('spark')}${esc(label)}</span><p>${esc(copy)}</p>${blind?'':`<p class="d43risk"><b>Risk</b> ${esc(risk)}</p>`}
+   <span class="d43key">${ic('spark')}${esc(label)}</span><p>${esc(copy)}</p>${blind?'':`<p class="d43risk"><b>Risk</b> · ${esc(risk)}</p>`}
    <div class="group">${link('#try/'+k,'Play','play',true)}${link('#idea/'+k+'/build','Build plan','info')}${action(g,'save')}</div></div></article>`
   }).join('')
   box.innerHTML=`<div class="d43tiles">${tiles}</div>${city()}${panel('Free Dig · Same map','Does linked gold feel better?',`<p>Mine 265 starts with one saw either way. Switch off the chain, keep the layout, then try the older cave where you collect blades on the way down.</p><div class="group">${link('#try/v44/map-265','Linked seams')}${link('#try/v44/loose-265','Loose gold')}${link('#try/f43/seed-265','Old cave')}</div>`)}${other}`
@@ -2799,7 +2835,7 @@ function showMoves44(id){
    const g=index.get(r.key)
    return `<div class="g44rank g44final"><strong><a class="small-link" href="#idea/${r.key}">${esc(g.title)}</a></strong><span><small>Avg rank</small>${(r.total/8).toFixed(3).replace(/0+$/,'').replace(/\.$/,'')}</span><span><small>First</small>${r.first} / 8</span><span><small>Hook</small>${r.hook} / 8</span><span><small>Spend</small>${r.business} / 8</span></div>`
   }).join('')
-  box.innerHTML=panel('Studio choice · First prototype','Pull Down a City!',`<p>Four first picks and six votes for the best five-second hook. The truck lets you see why a second cable matters immediately. Give it one street to prove the action, then two more streets to test the upgrade.</p><p><b>Closest rival</b> The original Free Dig split the direct vote 4–4 and finished in the top three on every ballot. It edged City by one ranking point across the eight reviews. Mow With Your Clones won five votes for potential repeat spending.</p>
+  box.innerHTML=panel('Studio choice · First prototype','Pull Down a City!',`<p>Four first picks and six votes for the best five-second hook. The truck lets you see why a second cable matters immediately. Give it one street to prove the action, then two more streets to test the upgrade.</p><p><b>The closest rival is the original Free Dig.</b> It split the direct vote 4–4 and finished in the top three on every ballot. It edged City by one ranking point across the eight reviews. Mow With Your Clones won five votes for potential repeat spending.</p>
   <div class="group">${link('#try/d44','Play City','play',true)}${link('#try/f43/seed-265','Free Dig')}${link('#try/r162','Mow With Your Clones')}${link('#list/d44,f43,r162','Three-game shortlist','star')}</div>`)+
   panel('Nine titles · lower average is better','One vote per reviewer for each question',rows+foot('First counts choices for a two-person studio with four weeks. Hook counts best immediate visual. Spend counts the strongest case for further purchases. All three proposed lead offers are one-time passes. Multiple purchases would need more than one worthwhile item. No actual spend was measured.'))+
   panel('What could change the decision?','Watch the next choice',`<p>After the third collapse, stop explaining. If someone starts another street unprompted, watch where they aim. If they move the gold tower, count whether their friend actually opens the link. A copied link alone is weak evidence.</p><p>The reviewers came from the same research group. Some already knew mining concepts. Their judgements can overlap. This comparison leaves existing grades unchanged.</p><div class="group">${link('#try/d44/yard-265','Make a challenge','game')}${link('#charts/moves/jury','New pitch review','info')}</div>`)
@@ -2818,7 +2854,7 @@ function showMoves44(id){
  }
  if(tab==='play'){
   box.innerHTML=moves44.map(k=>{
-   const g=index.get(k),t=z.tests[k],o=g.proof.controls[0].opts,low=t.summary[t.top],high=t.summary.target
+   const g=index.get(k),t=z.tests[k],o=g.proof.controls[0].opts
    const byTime=q=>q.time==null?'No finish':(q.time/60).toFixed(1)+'s'
    const line=Object.entries(o).map(([id,label])=>{const v=t.summary[id];return bar(label,per(v.w,96),v.w+'/96 · '+byTime(v))}).join('')
    const [url,title]=moveLinks44[k]
