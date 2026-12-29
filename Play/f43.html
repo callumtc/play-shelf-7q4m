@@ -120,7 +120,26 @@ globalThis.Sim=(()=>{
   return {seed,x,y,dir:Math.PI/2,t:0,tier:0,score:0,win:false,blades,core,gold:0,returnGold:0,loadout:fit,
     count:1,cells,grain,nuggets,bars:goldRun?[]:null,area:0,active:false,elapsed:0,start:0,splits:[],ascent:0,homeX:210,moving:false,boost:0,blocked:0,destination:null,events:[],damage:0,lastAttach:-300,heat:0}
  }
+ const teeth=[1,2,3,4,5,7,9,13,17,21],goals=[0,24,105,295,660,1390,2500,4200,6300,8650]
+ function charge(s){
+  const k=s.keep
+  k.energy=k.base+s.area+2*s.gold
+  k.level=goals.reduce((n,goal,i)=>k.energy>=goal?i:n,0)
+  k.next=goals[k.level+1]||0
+  k.fraction=k.next?(k.energy-goals[k.level])/(k.next-goals[k.level]):1
+  s.count=teeth[k.level]
+ }
+ function dig(seed=1,earned=0){
+  const s=start(seed)
+  s.keep={base:Number.isSafeInteger(earned)?limit(earned,0,100000000):0,goal:Math.ceil(s.cells.reduce((a,b)=>a+(b>0),0)*.8)}
+  s.blades=[];s.tier=3;s.core.charge=1;charge(s)
+  return s
+ }
  function geometry(s){
+  if(s.keep){
+   const width=(s.count-1)*6.15,rad=9
+   return {width,rad,span:width+rad,wings:[]}
+  }
   const hot=s.loadout.includes(1)
   const scale=s.ascent?1.98:1
   const width=((span(s.count)-8)*(hot?1.3:1)+(hot?4:0))*scale
@@ -175,7 +194,7 @@ globalThis.Sim=(()=>{
    s.dir+=limit(Math.atan2(Math.sin(a-s.dir),Math.cos(a-s.dir)),-.27,.27)
    const sample=limit(Math.floor((s.y+dy/d*11)/cell),0,rows-1)*cols+limit(Math.floor((s.x+dx/d*11)/cell),0,cols-1)
    const material=s.cells[sample]
-   const speed=material===0?143:material<s.tier+1?105:29+6*s.tier
+   const speed=s.keep?(material===0?194:(64+4*s.count)/(1+(material-1)*.13)):material===0?143:material<s.tier+1?105:29+6*s.tier
    const speed2=s.boost>0?Math.max(95,speed):speed
    const by=Math.min(d,speed2/60)
    const nx=limit(s.x+dx/d*by,9,W-9),ny=limit(s.y+dy/d*by,47,front)
@@ -216,6 +235,16 @@ globalThis.Sim=(()=>{
    if(q.hit||Math.abs(q.x-s.x)>135||Math.abs(q.y-(s.y-32))>18)continue
    q.hit=s.t;s.returnGold+=40;s.gold+=40;s.score+=120
    s.events.push({type:'ingot',x:q.x,y:q.y,amount:40})
+  }
+  if(s.keep){
+   charge(s)
+   if(s.count>before){
+    s.events.push({type:'build',add:s.count-before})
+    s.lastAttach=s.t;s.splits.push(s.elapsed)
+   }
+   if(s.area>=s.keep.goal)s.win=true
+   if(!s.moving||d<.3)s.destination=null
+   return s
   }
   const canReach=s.tier
   for(const q of s.blades){
@@ -310,7 +339,7 @@ globalThis.Sim=(()=>{
   }
   return r
  }
- return {W,H,cell,cols,rows,powers,layers,level,span,geometry,random,start,step,aim,ridge,roll,bankTeeth}
+ return {W,H,cell,cols,rows,powers,layers,level,span,geometry,random,start,step,aim,ridge,roll,bankTeeth,dig}
 })()
 </script>
 <script>
@@ -369,6 +398,80 @@ $('sound').onclick=()=>{
   voices=!voices;$('sound').setAttribute('aria-pressed',String(voices));note(330,.05,850)
  }catch{$('sound').disabled=true}
 }
+const keepRun=location.hash==='#keep',quarryKey='free-dig-one-machine-v1'
+let mineNo=1,localSave=true,noteAt=0
+function rememberDig(){
+ if(!keepRun||!s?.keep)return
+ const cleared=[],ore=[]
+ s.cells.forEach((q,i)=>{if(!q)cleared.push(i)})
+ s.nuggets.forEach((q,i)=>{if(q.hit)ore.push(i)})
+ try{
+  localStorage.setItem(quarryKey,JSON.stringify({mine:mineNo,energy:s.keep.energy,area:s.area,x:s.x,y:s.y,dir:s.dir,ore,cleared}))
+ }catch{localSave=false}
+}
+function quarry(advance=false){
+ let stash=null
+ if(!advance)try{stash=JSON.parse(localStorage.getItem(quarryKey))}catch{localSave=false}
+ const valid=stash&&Number.isInteger(stash.mine)&&stash.mine>=1&&stash.mine<1e7&&Number.isSafeInteger(stash.energy)&&stash.energy>=0&&Array.isArray(stash.ore)&&Array.isArray(stash.cleared)&&[stash.x,stash.y,stash.dir].every(Number.isFinite)
+ mineNo=advance?mineNo+1:valid?stash.mine:1
+ const seed=1+(264+(mineNo-1)*197)%999
+ s=Sim.dig(seed,advance?s.keep.energy:valid?stash.energy:0)
+ const spare=s.count
+ menu=false;finalAt=0;keys.clear();input=pending=null;finger=-1;time=carry=shake=flash=0;motion=[];showTill=-1;noteAt=-1
+ $('summary').hidden=$('surface').hidden=$('timer').hidden=$('restart').hidden=true
+ $('score').previousElementSibling.textContent='Clear 80%'
+ scene.setAttribute('aria-label','Steer the same drill through rock. Gold builds saws faster. Clear 80 percent and keep your machine.')
+ generate()
+ if(valid){
+  for(const k of stash.cleared){
+   if(!Number.isInteger(k)||!s.cells[k])continue
+   s.cells[k]=0;s.area++
+   rock.clearRect(k%cols*cell,Math.floor(k/cols)*cell,cell,cell)
+  }
+  for(const n of stash.ore)if(Number.isInteger(n)&&s.nuggets[n]&&!s.nuggets[n].hit){
+   s.nuggets[n].hit=1;s.gold+=s.nuggets[n].size
+  }
+  s.keep.base=Math.max(0,s.keep.energy-s.area-s.gold*2)
+  s.x=clamp(stash.x,9,W-9);s.y=clamp(stash.y,47,H-12)
+  s.dir=stash.dir
+  if(s.area>=s.keep.goal)s.win=true
+ }
+ $('advance').onclick=()=>{if(s.win){quarry(true);scene.focus({preventScroll:true})}}
+ if(advance){
+  announce(spare+' saws   ·   Mine '+mineNo,105)
+  rememberDig()
+ }
+ update();draw()
+}
+if(keepRun){
+ addEventListener('pagehide',rememberDig)
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)rememberDig()})
+}
+function progressRig(){
+ text('count',s.count+(s.count===1?' saw':' saws'))
+ text('score',Math.min(100,Math.floor(s.area*80/s.keep.goal))+'%')
+ text('pitid','Mine '+mineNo)
+ const n=Math.floor(s.keep.fraction*7)
+ Array.from($('teeth').children).forEach((el,i)=>el.classList.toggle('on',i<n))
+ const hint=s.count===21?'Max width · Clear 80%':!s.active?'Drag through rock to grow your drill':s.t-s.lastAttach<68?'Wider cut · Keep digging':s.count<=2?'Dig through gold to grow faster':'Feed the reactor with rock and gold'
+ text('hint',s.win?'Your machine comes with you':hint)
+ $('chip').style.background='#89ffcf'
+ if((s.active&&(s.t-noteAt>=100||s.t===s.lastAttach||s.t===s.start+5))||s.win){
+  rememberDig();noteAt=s.t
+ }
+}
+function nextMine(){
+ menu=true
+ rememberDig()
+ for(let id of ['rack','pair','ride','rigpreview','challenge','again','copyout','copyurl'])$(id).hidden=true
+ text('rival','Mine '+mineNo+'  ·  80% cleared')
+ text('found',s.count===21?'Full width · 21 saws':'Keep all '+s.count+' saws')
+ $('haul').innerHTML='<span><b>'+value(s.area)+'</b>Rock cut</span><span><b>'+value(s.gold)+'</b>Gold</span><span><b>'+s.count+'</b>Saws</span>'
+ text('forge',s.count===21?'You built the biggest drill in this test. Take it through a fresh mountain.':localSave?'Take this drill straight into the next mountain.':'Your drill stays while this page is open.')
+ text('advance','Dig mine '+(mineNo+1)+' →')
+ $('summary').hidden=false
+ $('advance').focus({preventScroll:true})
+}
 function begin(seed,loadout=[],rival=null){
  boss=null
  $('forge').hidden=$('rack').hidden=$('challenge').hidden=$('rigpreview').hidden=false
@@ -383,6 +486,7 @@ function begin(seed,loadout=[],rival=null){
  update();draw()
 }
 function update(){
+ if(keepRun){progressRig();return}
  const z=s.tier
  text('score',value(s.score))
  text('timer',(s.elapsed/60).toFixed(1)+'s')
@@ -427,6 +531,7 @@ $('twin').onchange=()=>{
  renderFit()
 }
 function finish(){
+ if(keepRun){nextMine();return}
  if(menu)return
  menu=true
  const p=powers[s.core.type],prior=save.found.includes(s.core.type)
@@ -455,7 +560,7 @@ function finish(){
  renderFit()
  if(document.activeElement===scene)$('advance').focus({preventScroll:true})
 }
-function restart(){if(boss)startRidge(boss.seed);else begin(s.seed,s.loadout,match)}
+function restart(){if(keepRun)return;if(boss)startRidge(boss.seed);else begin(s.seed,s.loadout,match)}
 $('advance').onclick=()=>begin(s.seed%999+1,fit)
 $('again').onclick=restart
 $('restart').onclick=restart
@@ -681,7 +786,7 @@ function rig(){
  let {rad,width,span,wings}=geometry(s)
  const a=s.ascent>0
  const pulse=low?0:Math.max(0,1-(s.t-s.lastAttach)/12)*.19
- const power=a?1.6:1,t=s.t
+ const power=s.keep?.76+Math.sqrt(s.count)*.17:a?1.6:1,t=s.t
  const v=s.tier
  const shade=a?powers[s.core.type].color:chips[Math.min(2,v)]
  ctx.save();ctx.translate(s.x,s.y)
@@ -719,6 +824,14 @@ function rig(){
   const x=s.loadout.length===1?0:-6+i*12
   circle(ctx,x,-36,6,'#2b2540',powers[id].color,1)
   jewel(ctx,x,-36,4,id)
+ }
+ if(s.keep){
+  const charge=s.keep.fraction
+  circle(ctx,0,-22,8.6,'#092d36','#18203a',1.4)
+  ctx.beginPath();ctx.arc(0,-22,7.7,-Math.PI/2,TAU*charge-Math.PI/2)
+  ctx.lineWidth=2.2;ctx.strokeStyle='#ffdc52';ctx.stroke()
+  circle(ctx,0,-22,3+2*charge,'#79ffde','#1fcdc4',1.4)
+  if(s.heat>.3)spark(ctx,0,-22,'#efffff',4)
  }
  if(a)jewel(ctx,0,-22,7.5,s.core.type)
  ctx.restore()
@@ -795,7 +908,7 @@ function draw(){
  ctx.drawImage(terrain,0,0,W,H)
  for(const q of s.nuggets)if(!q.hit)jewel(ctx,q.x,q.y,q.size+.8,0)
  for(const b of s.blades)if(!b.found)target(b)
- core()
+ if(!s.keep)core()
  if(!s.ascent){
   if(s.destination&&Math.hypot(s.destination.x-s.x,s.destination.y-s.y)>19){
    const {x,y}=s.destination
@@ -814,7 +927,8 @@ function draw(){
  for(let p of motion){
   const life=p.left/p.max
   ctx.save();ctx.globalAlpha=Math.min(1,life*1.9)
-  if(p.mode==='head')saw(ctx,p.x,p.y,7+life*6,p.left*.24,p.color,false)
+  if(p.mode==='fuel')circle(ctx,p.x,p.y,2.2,p.color)
+  else if(p.mode==='head')saw(ctx,p.x,p.y,7+life*6,p.left*.24,p.color,false)
   else if(p.mode==='zap')line(ctx,p.x,p.y,s.x,s.y,p.color,life*2.4)
   else if(p.mode==='dust'){ctx.translate(p.x,p.y);ctx.rotate(p.left*p.omega);rect(ctx,-p.r,-p.r,p.r*2,p.r*2,p.color,1)}
   else if(p.mode==='star')spark(ctx,p.x,p.y,p.color,p.r*life)
@@ -1005,7 +1119,14 @@ function ticks(){
   for(let q of s.events){
    if(q.type==='chip'){
     uncover(q)
+    if(keepRun&&cut===0&&s.t%3===0)burst(q.x,q.y,'#ffc453','fuel')
     if(cut++<8)burst(q.x,q.y,colors[q.m][2],'dust')
+   }else if(q.type==='build'){
+    burst(s.x,s.y,'#92ffec','head',2)
+    burst(s.x,s.y,'#ffd158','star',18)
+    announce(s.count+' SAWS    ·    +'+q.add,62)
+    shake=2.3;flash=.14
+    note(170+s.count*15,.045,870,.19)
    }else if(q.type==='ingot'){
     burst(q.x,q.y,'#fff799','star',12)
     burst(q.x,q.y,'#b8ff7b','head',1)
@@ -1051,7 +1172,9 @@ function ticks(){
   if(++finalAt>=52)finish()
  }
  for(const p of motion){
-  if(p.mode==='head'){
+  if(p.mode==='fuel'){
+   p.x+=(s.x+Math.sin(s.dir-Math.PI/2)*25-p.x)*.23;p.y+=(s.y-Math.cos(s.dir-Math.PI/2)*25-p.y)*.23
+  }else if(p.mode==='head'){
    p.x+=(s.x-p.x)*.35;p.y+=(s.y-p.y)*.35
   }else if(p.mode!=='zap'){
    p.x+=p.u;p.y+=p.v
@@ -1070,7 +1193,8 @@ function loop(now){
  if(!menu&&did)draw()
  requestAnimationFrame(loop)
 }
-begin(cert?dflt:save.next,battle?battle.fit:cert?[]:save.found.slice(0,1),battle)
+if(keepRun)quarry()
+else begin(cert?dflt:save.next,battle?battle.fit:cert?[]:save.found.slice(0,1),battle)
 const exhibit=location.hash.match(/^#ridge-([1-9]\d{0,2})$/)
 if(exhibit)startRidge(Number(exhibit[1]))
 requestAnimationFrame(loop)

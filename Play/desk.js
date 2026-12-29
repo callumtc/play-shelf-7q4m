@@ -35,7 +35,7 @@ const oldSaved='play-shelf:roblox:v1',studioSaved='playshelf:trials:1'
 const saved=new Set(slugs([...array(storeKey+'saved'),...priv?[]:[...array(oldSaved),...array(studioSaved)]]))
 let versus=slugs(array(storeKey+'vs')).slice(0,3),blind=read(storeKey+'blind',false),feedback=read(storeKey+'votes',{}),scene=0,route='home',batch=20,sortBy='curated',genre='',filter='',phrase='',onlyGrade='',list=[],activeTab='game',selected=null
 const heroCopy={
- f43:['#41243a','Dig up six saws. Rip back through the opening you made when you only had one.','New · Reactor run'],
+ f43:['#41243a','Cut rock to grow your drill. Take every saw you earn straight into the next mine.','One drill · Playtest'],
  t43:['#203932','Drop a whole branch with one cut. Save the amber heart to grow a golden tree.','New · Branch test'],
  b43:['#203447','Roll up whole cars. Aim at a toy city and launch every last one.','New · Crash test'],
  p42:['#102d47','Paint its arm by number. Aim the roller to finish the rest of the robot.','Colouring test'],
@@ -65,7 +65,7 @@ function feat(){
  spot.style.setProperty('--tint',tint)
  spot.innerHTML='<img fetchpriority="high" class="heroart" width="1000" height="562" alt="" src="'+g.art+'"><div class="veil"></div>'+
  '<div class="feature"><span class="overline">'+ic('star')+' Spotlight &nbsp;/&nbsp; '+group+'</span><h1 aria-live="polite">'+esc(g.title)+'</h1><p>'+esc(copy)+'</p>'+
- '<div class="group">'+(g.demo?'<button class="btn lime" data-play="'+id+'">'+ic('play')+'Play now</button>':'')+'<a class="btn '+(g.demo?'ghost':'lime')+'" href="#idea/'+id+'">'+ic('info')+'View idea</a></div></div>'+
+ '<div class="group">'+(id==='f43'?'<a class="btn lime" href="#try/f43/keep">'+ic('play')+'Play now</a>':g.demo?'<button class="btn lime" data-play="'+id+'">'+ic('play')+'Play now</button>':'')+'<a class="btn '+(g.demo?'ghost':'lime')+'" href="'+(id==='f43'?'#charts/drill':'#idea/'+id)+'">'+ic('info')+'View idea</a></div></div>'+
  '<div class="nextrow"><div class="pages">'+DATA.hero.map((i,j)=>'<button aria-label="See '+esc(index.get(i).title)+'" aria-pressed="'+(j===scene)+'" data-slide="'+j+'"></button>').join('')+'</div>'+
  '<button id="prev" class="round" aria-label="Previous featured game">'+ic('left')+'</button><button id="next" class="round" aria-label="Next featured game">'+ic('next')+'</button></div>'
 }
@@ -1511,7 +1511,7 @@ function share(fragment,heading,local=''){
 function showTrial(g,control=false,extras=false,code=''){
  if(!g?.demo)return
  let src=extras?g.demo+'#extras':control&&g.control?g.control:g.demo
- if(g.id==='f43'&&/^(?:gold|(?:ridge|seed|gold)-[1-9]\d{0,2}|(?:shaft|gold)-[1-9]\d{0,2}-(?:0|[123]{1,2})-[1-9]\d{0,5}-[1-9]\d{0,5})$/.test(code))src=g.demo+'#'+code
+ if(g.id==='f43'&&/^(?:keep|gold|(?:ridge|seed|gold)-[1-9]\d{0,2}|(?:shaft|gold)-[1-9]\d{0,2}-(?:0|[123]{1,2})-[1-9]\d{0,5}-[1-9]\d{0,5})$/.test(code))src=g.demo+'#'+code
  if((g.id==='t43'||g.id==='b43')&&/^seed-[1-9]\d{0,2}$/.test(code))src=g.demo+'#'+code
  if(g.id==='p42'&&/^R-[123]{3}$/i.test(code))src=g.demo+'#'+code
  if(g.id==='g42'&&/^(?:[123]-[AB]{2}|drive)$/i.test(code))src=g.demo+'#'+code
@@ -2288,15 +2288,15 @@ function chart43(){
 }
 function mini43(mode){
  if(phrase||genre||onlyGrade||filter)return ''
- const f=d43strong(),isPlay=mode==='arcade',tag=isPlay?'Play all three':'What would you replay?'
+ const f=d43strong(),isPlay=mode==='arcade',tag=isPlay?'Originals':'Blind test'
  const tile=(k,url,heading,label)=>{
   const g=index.get(k)
   return `<a class="b41mini" href="${url}"><span class="b41tile"><img alt="" width="360" height="203" src="${g.art}"><i>${ic('play')}</i></span><div><span class="b41kicker">${esc(heading)}</span><strong>${esc(g.title)}</strong><span class="small-link">${esc(label)} ${ic('next')}</span></div></a>`
  }
  return `<div class="d43short" data-rigs="${mode}"><a href="#charts/drill/fast" class="d43fresh">${ic('chart')} Fresh charts <b>${t43stamp(f.newest)} UTC</b><span>${f.entered} entries · ${f.both} gained rank and players</span>${ic('next')}</a>
- <div class="group">${d43go('#charts/drill','Research','info')}${d43go('#try/f43/gold-265','Gold Rig','spark')}${d43go('#charts/drill/test',tag,'blind')}</div></div>
+ <div class="group">${d43go('#charts/drill','Research','info')}${d43go('#try/f43/keep','One drill','spark')}${d43go('#charts/drill/test',tag,'blind')}</div></div>
  <section class="b41 b41lead d43lead" data-field="${mode}">
- ${tile('f43','#try/f43','Excavation','Start with one saw')}
+ ${tile('f43','#try/f43/keep','One drill','Start with one saw')}
  ${tile('t43','#try/t43','Tree cutting','Drop a whole branch')}
  ${tile('b43','#try/b43','City destruction','Launch the cars')}</section>`
 }
@@ -2324,7 +2324,7 @@ function showDrill(id){
  const intro={
  shops:['What are these games selling?','Compare 15 public offers with the three playable concepts. Pick a concept to see which purchase might make sense and what could ruin the game.'],
  day:['Did two gains last?','Four ways to pick eight games from Up & Coming. We fixed each list before the next morning and kept the same game IDs, including any that left the chart.'],
- picks:['One saw to a mountain eater','Test Free Dig and two challengers. The games are free, playable browser prototypes. You can save and share the ideas without an account.'],
+ picks:['Keep the drill you built','Try a shorter version of Free Dig. Every upgrade changes your next cut. The three earlier games and their reviews are below.'],
  fast:['What’s moving on Roblox?','Compare chart rank with active players. A game can move up while losing players. Each reading is a dated snapshot.'],
  week:['Created within a week','A fixed group of recent Roblox places found in the gallery’s searches. Creation date can precede launch. The sample favours the formulas we looked for.'],
  market:['Is there room for another digger?','Compare two weeks of player counts and inspect the games most like these concepts. Two ambiguous rivals change the size of the opportunity.'],
@@ -2360,19 +2360,20 @@ function showDrill(id){
    <div class="group">${d43go('#try/'+k,'Play','play','lime')}${d43go('#idea/'+k+'/build','Build plan','info')}${action(g,'save')}</div>
    </div></article>`
   }
-  el.innerHTML=`<div class="d43tiles">
-   ${panel('f43','Bolt six buried saws to your rig. Break the core, unfold the cutter and tear back through the tiny hole you made.','The best part may be the return. Getting there could feel like joining dots.','1 saw → 7 saws → 21-saw rig')}
-   ${panel('t43','Saw through a fork. Everything it supports falls. Save the amber heart to grow the next tree.','An easy low cut loses the heart. Will anyone care?','Hand saw → climbing sawmill')}
-   ${panel('b43','Roll up the traffic. The cars become your ammunition. Aim the ball and scatter them through fifteen toy towers.','The middle of the road is a very good shot.','Magnet → car shell → chain reaction')}
-   </div>
-   <article class="d43compare b41panel"><img width="840" height="472" src="${index.get('f43').upgradeArt}" alt="An orange excavator gains more cutters across the front"><div>
-   <span class="b41kicker">The return trip</span><h2>Keep the first hole in view</h2><p>The old rig reached full size after 2.33 seconds on a single hold. Here the cutter gets wider only when a saw clicks into place. Three different cores unlock a surface machine.</p>
-   <div class="group">${d43go('#try/g42/drive','Old drill','loop')}${d43go('#try/f43/seed-265','New cave','play')}${d43go('#try/f43/ridge-3','21 saws','spark')}</div>
-   <p>In the new Gold Rig test, drive the surface machine after one cave. Each bar you catch on the way out adds a saw for good.</p>
-   <div class="group">${d43go('#try/f43/gold-265','Play Gold Rig','spark','lime')}${d43go('#charts/drill/play','What changed','chart')}</div>
-   <p class="d43caption">Concept art illustrates the progression. The browser build uses seven cave saws and up to two auxiliary blades.</p>
+  el.innerHTML=`<article class="d43compare b41panel" data-one-drill><img width="840" height="472" src="${index.get('f43').upgradeArt}" alt="Concept art of the orange drill growing a much wider cutting head"><div>
+   <span class="b41kicker">Free Dig · New playtest · Ungraded</span><h2>One saw to 21</h2>
+   <p>Drag through the mountain. Every bite of rock powers the reactor on your drill. Gold grows saws faster. Clear 80% and drive that same machine into the next mine.</p>
+   <div class="group">${d43go('#try/f43/keep','Play One Drill','play','lime')}${d43go('#charts/drill/play','See the test','chart')}</div>
+   <p>Gold Rig made you leave your best machine on the surface. Now you can feel the difference on the very next cut.</p>
+   <p class="d43caption">Concept art. Progress saves in this browser when storage is available. Growth stops at 21 saws.</p>
    </div></article>
-   ${blind?'':`<section class="d43note"><strong>Test Free Dig against Roll Up Traffic first.</strong> Free Dig scored highest, but every reviewer in the short comparison preferred the traffic game to it. Tree Shredder won the longer pitch vote. ${d43go('#charts/drill/jury','See the split','select')}</section>`}
+   ${d43summary('The original three','These grades and the blind comparison cover the earlier games. One Drill has no player results yet.')}
+   <div class="d43tiles">
+   ${panel('f43','Bolt six buried saws to your rig. Break the core, unfold the cutter and tear back through the tiny hole you made.','Digging points you to six pickups. After the best cut, the next cave shrinks you back to one saw.','1 saw → 7 saws → 21-saw rig')}
+   ${panel('t43','Saw through a fork. Everything it supports falls. Save the amber heart to grow the next tree.','The quickest way to fell the tree breaks its heart. The reward for careful cutting gives you another tree, not a better saw.','Hand saw → climbing sawmill')}
+   ${panel('b43','Roll up the traffic. The cars become your ammunition. Aim the ball and scatter them through fifteen toy towers.','The cars really do become ammunition. But just as your ball gets huge, you stop steering it, and shooting straight works too often.','Magnet → car shell → chain reaction')}
+   </div>
+   ${blind?'':`<section class="d43note"><strong>Which one holds together?</strong> Try a second mine once the saws stop growing. If driving the drill has lost its appeal, extra currencies will not fix it. ${d43go('#charts/drill/jury','Original reviews','select')}</section>`}
    ${next}`
   return
  }
@@ -2593,7 +2594,13 @@ function detail43(el,tab,z,next){
   <div class="d43note"><strong>Paint by number follow-up</strong> The original 12 titles had ${t43num(latest.paint)} players at the latest check. The wider group of ${Object.keys(latest.rows).length-z.mountains.length} had ${t43num(latest.wider)}. ${d43go('#charts/paint','See the original study','chart')}</div>${next}`
  }else if(tab==='play'){
   const base=z.power
-  el.innerHTML=`<section class="b41panel" data-gold-rig><span class="b41kicker">New experiment · Free Dig</span><h2>Keep what you catch</h2>
+  el.innerHTML=`<section class="b41panel" data-drill-trial><span class="b41kicker">One Drill · Scripted test</span><h2>Is sweeping enough?</h2>
+  <p>Fresh rock gives one charge per tile. Gold adds two more per unit. At each threshold the cutting head gets wider on the spot. The next mine keeps the whole machine.</p>
+  <div class="group">${d43go('#try/f43/keep','Play One Drill','play','lime')}${d43go('#try/f43/gold-265','Compare Gold Rig','loop')}</div>
+  <p>Across 36 layouts, holding one point cleared none in three minutes. Simple side-to-side sweeps cleared all 36. Changing direction every two seconds brought the median first clear down to 23.9 seconds, from 39.5 with slower turns. The slower pattern hit 21 saws in mine two on every layout.</p>
+  <p><b>Weak spot</b> The same motion works everywhere. The drill looks stronger, but you can ignore where the gold is. These are simulations, with no evidence of player demand.</p>
+  <p><b>Next test</b> Offer a fresh mine once the drill reaches full width. Watch who takes it without a reward. Only then test a visible reactor finish that stays on that drill.</p></section>
+  <section class="b41panel" data-gold-rig><span class="b41kicker">Earlier experiment · Free Dig</span><h2>Keep what you catch</h2>
   <p>Dig down with one saw. Collect six more and crack the core. On the way up, catch gold bars on the green rail. Each bar bolts a permanent saw onto a second machine. Drive it from your first return and grow it to 21 saws.</p>
   <div class="group">${d43go('#try/f43/gold-265','Play Gold Rig','play','lime')}${d43go('#try/f43/seed-265','Same cave · Original','loop')}</div>
   <p>Test the change on cave 265. The original keeps the surface machine locked until you find three different cores. The two versions have separate saves. Only the original has been graded.</p>
