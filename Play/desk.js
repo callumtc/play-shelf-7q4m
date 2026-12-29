@@ -35,6 +35,8 @@ const oldSaved='play-shelf:roblox:v1',studioSaved='playshelf:trials:1'
 const saved=new Set(slugs([...array(storeKey+'saved'),...priv?[]:[...array(oldSaved),...array(studioSaved)]]))
 let versus=slugs(array(storeKey+'vs')).slice(0,3),blind=read(storeKey+'blind',false),feedback=read(storeKey+'votes',{}),scene=0,route='home',batch=20,sortBy='curated',genre='',filter='',phrase='',onlyGrade='',list=[],activeTab='game',selected=null
 const heroCopy={
+ s41:['#0b2c32','Eat a support. Chase falling floors. Catch the orange roof to keep the building in your skyline.','Physics test'],
+ j41:['#362516','Crush one car into a bridge. Get the other across. How many can you bring home?','Machinery test'],
  b061:['#2c1c32','Launch from the moving cart. Can you ring one bell with the cart and the other with your flying driver?','Physics'],
  k051:['#182238','Crash your first car into a rail. Use the wreck to launch your next one.','Physics'],
  e071:['#382136','Build a bedroom for movie night. Watch guests pile in and try to reach the popcorn.','Social building'],
@@ -156,7 +158,7 @@ function movePanel(g){
    </div>`).join('')}</div>
    <div class="move-output" aria-live="polite" aria-atomic="true"></div>
   </div>
-  <div class="move-learn"><p>${esc(q.explain)}</p>${q.example?`<a class="small-link" href="${esc(q.example)}">${ic('play')}${g.id==='t39'?'Race this fleet':g.id==='c40'?'Try this pair':'Face this shared set'}</a>`:''}</div>
+  <div class="move-learn"><p>${esc(q.explain)}</p>${q.example?`<a class="small-link" href="${esc(q.example)}">${ic('play')}${g.id==='t39'?'Race this fleet':g.id==='c40'?'Try this pair':g.id==='s41'?'Play the jet tower':g.id==='j41'?'Try road 248':'Face this shared set'}</a>`:''}</div>
   <details><summary>How we checked ${ic('more')}</summary>
     <p>${esc(q.again)}</p><p><b>Still to test with players</b> ${esc(q.action)}</p>
   </details>
@@ -187,14 +189,14 @@ function listScreen(){
  const arr=rowsFor(),count=arr.length
  if(route==='playable'){
   page=navHeader('Play before you score','Arcade',priv?'Browser sketches include private tests. The full designs describe what could come next.':'Short browser tests of one choice. Try a test, mark whether you would play again, then share your verdicts.',blindButton()+(!priv&&Object.keys(feedback).length?'<button class="btn soft" data-results>'+ic('share')+'Share reactions</button>':''))
-  page+=fieldLead('arcade')+trialStrip()+routeBanner()
+  page+=mini41('arcade')+trialStrip()+routeBanner()
   title='Pick a test'
  }else if(route==='saved'||route==='list'){
   const self=route==='saved'
   page=navHeader(self?'Saved on this device':'From a shared link',title,self?'Use the two arrows on any card to compare up to three designs.':'Your own shortlist is unchanged. Save the ones you like.',count?shareButton()+(self?'':'<button class="btn soft" data-save-group>'+ic('save')+'Save all</button>'):'')
   title=self?'Saved ideas':'Selected ideas'
  }else if(route==='home'){
-  page+=fieldLead('lead')
+  page+=mini41('lead')
   title=priv?'Private workshop':'Studio picks'
   buttons=priv?'<a class="small-link" href="#methods">Sources '+ic('next')+'</a>':'<a class="small-link" href="#collection">All '+ideas.length+' designs '+ic('next')+'</a>'
  }else if(route==='collection'){
@@ -349,7 +351,7 @@ function business(g){
  <div><div class="unit"><span class="overline">Purchase hypothesis</span>
  ${price?'<div class="price">'+esc(price[1])+' <small>Robux</small></div>':''}<p>${esc(g.offer||'No product specified.')}</p>
  <small>Proposed only. This site sells nothing.</small></div>
- ${offers.length?`<div class="textblock"><h3>Prices in nearby games</h3><p class="tiny">Sampled listings on 28 Dec 2026. Units sold are unknown.</p>
+ ${offers.length?`<div class="textblock"><h3>Prices in nearby games</h3><p class="tiny">Sampled listings on ${eat41.tests[g.id]?'29':'28'} Dec 2026. Units sold are unknown.</p>
  ${offers.map(a=>`<a class="passrow" href="https://www.roblox.com/game-pass/${a.id}" target="_blank" rel="noopener noreferrer"><span><b>${esc(a.name)}</b><small>${esc(a.game)}</small></span><strong>${fmt(a.price)} R$</strong>${ic('ext')}</a>`).join('')}</div>`:''}</div></div>
  ${block('What transfers to Roblox',g.case,'tint')}
  ${g.outside?.length?official(g.outside[0],g.outside[1]+' · Outside reference'):''}
@@ -402,6 +404,7 @@ function drawTab(tab,focus=false){
  activeTab=tab
  const b=$('panels')
  b.innerHTML=({game:playPlan,market:market,critics:criticism,build:criteria,business})[tab](g)
+ if(eat41.tests[g.id])b.insertAdjacentHTML('afterbegin','<div class="b41 b41nav"><a class="small-link" href="#charts/bites/'+(g.id==='s41'?'9351498585':'10172744706')+'">'+ic('chart')+'Compare the closest game</a>'+info41('tests','Two finalist tests')+'</div>')
  if(tab==='build')bindMoves(g,b)
  if(tab==='business'){b.insertAdjacentHTML('beforeend',whatIf(g));estimate()}
  for(let x of document.querySelectorAll('#sheet .tabs [data-tab]'))x.setAttribute('aria-pressed',String(x.dataset.tab===tab))
@@ -561,7 +564,7 @@ function market(g){
  const rival=g.rivals||[],peak=Math.max(...rival.map(q=>q.playing||0),1),pulse=charts.get(g.signal)||DATA.former[g.signal],docs=studiesFor(g.id)
  return `${evidenceBox(g)}${periodPanel(g)}${earlyWindow(g)}${actionsPanel(g)}<div class="duo">
  <div><h3>Closest Roblox games</h3>
- ${rival.some(k=>k.at)?'<p class="tiny">Active players when checked on 28 Dec. Bars share a scale within this idea.</p>':''}
+ ${rival.some(k=>k.at)?'<p class="tiny">Active players when checked on '+(eat41.tests[g.id]?'29':'28')+' Dec. Bars share a scale within this idea.</p>':''}
  ${rival.length?rival.map(r=>`<section class="rival"><div class="line">${official(gameLink(r.place),r.title)}${r.playing!=null?'<b>'+fmt(r.playing)+'</b>':''}</div>${r.playing!=null?`<div class="track"><i style="width:${100*r.playing/peak}%"></i></div>`:''}<p>${esc(r.summary)}</p>${r.at?'<small>'+fmt(r.visits)+' total visits · '+utc(r.at)+'</small>':''}</section>`).join(''):block('Review notes',g.contrast||'See the original review for the market research.')}</div>
  <div>${pulse?`<h3>Related chart snapshot</h3>${matchSource(pulse)}${g.connection?block(g.connection[0],g.connection[1]):''}`:''}
  ${g.outside?`<section class="unit"><small>Outside Roblox</small><h3>${esc(g.outside[1])}</h3><p>${esc(g.outside[2])}</p>${official(g.outside[0],'Check source')}</section>`:''}
@@ -1312,7 +1315,7 @@ function chartRows(){
 function showCharts(){
  const s=DATA.stats, feed=window.shelfLive?.current
  $('page').innerHTML=navHeader('Market research · 28 Dec 2026','Trends','Morning and midday player counts on 28 December, compared with the same time slots two days earlier. Open a game to check both readings.',(histories.length?'<a class="btn lime" href="#charts/weeks">'+ic('chart')+' Two weeks of play</a>':'')+official(chartURL+'up-and-coming','Roblox charts','btn soft')+official(srcURL,'RoCharts','btn soft'))+
- `${followLink()}${fieldChart()}<div id="trends"><div class="trendHero">${['137507173301352','84695591591923','94630599769845'].map(pairedSpot).join('')}</div>
+ `${followLink()}${chart41()}${fieldChart()}<div id="trends"><div class="trendHero">${['137507173301352','84695591591923','94630599769845'].map(pairedSpot).join('')}</div>
  <div class="pace-call"><p><b>${DATA.checks.counts.Both} of ${DATA.checks.eligible}</b> games grew faster than the group median twice. A fast weekend can flag a formula to investigate. It cannot tell us whether people return.</p>
  <a href="#charts/checks" class="btn lime">${ic('chart')} Compare both checks ${ic('next')}</a></div>
  <div class="line"><h2>Chart explorer</h2><span class="counter">${feed?feed.charts.length:DATA.charts.length} games · ${feed?feed.charts.filter(t=>t.was!==null).length:s.bridge} matched</span></div>
@@ -1364,10 +1367,10 @@ function estimate(){
 function methods(){
  let m=DATA.stats,cols=[['S+',95],['S',87],['A',77],['B',65],['C',50],['D',35],['F',0]]
  const rubric=[['First click',20],['Ambition',15],['Visible progress',25],['Social appeal',15],['Paid value',25]]
- $('page').innerHTML=navHeader('28 Dec 2026 · Study notes','How we choose a game','An illustrated design is a hypothesis. A working browser test is a reason to try it with people. Neither tells us that players will come back or buy anything.')+
- `${fieldChart()}<div class="statgrid">${[[m.fresh,'New pitches'],[m.revised,'Reworks'],[m.found,'Roblox matches'],[m.shops,'Pass catalogues'],[m.products,'Listed passes']].map(([n,t])=>`<div class="unit"><strong class="statnum">${fmt(n)}</strong><p>${t}</p></div>`).join('')}</div>
+ $('page').innerHTML=navHeader('29 Dec 2026 · Study notes','How we choose a game','An illustrated design is a hypothesis. A working browser test is a reason to try it with people. Neither tells us that players will come back or buy anything.')+
+ `${chart41()}${fieldChart()}<div class="statgrid">${[[m.fresh,'New pitches'],[m.revised,'Reworks'],[m.found,'Roblox matches'],[m.shops,'Pass catalogues'],[m.products,'Listed passes']].map(([n,t])=>`<div class="unit"><strong class="statnum">${fmt(n)}</strong><p>${t}</p></div>`).join('')}</div>
  <section class="duo notearea">
- <div><h2>All ${m.count} decisions</h2><p>Each new pitch and each revision is counted once, even if it stayed private. Four earlier controls were rescored. The toy rescue had a separate follow-up review after the controls changed.</p>
+ <div><h2>All ${m.count} decisions</h2><p>Each formal decision is counted once, including private designs. Only the two finalists from the eat-and-grow screen enter these totals. Four earlier controls were rescored. The toy rescue had a separate follow-up review after the controls changed.</p>
  ${cols.map(([letter,min])=>`<div class="dist"><b>${letter}</b><small>${min}+</small><div class="track"><i style="width:${(m.grades[letter]||0)*100/m.count}%"></i></div><strong>${m.grades[letter]||0}</strong></div>`).join('')}
  </div><div><h2>Commercial criteria</h2>
  ${rubric.map(([name,n])=>`<div class="axis"><span>${name}</span><span class="track"><i style="width:${n*4}%"></i></span><strong>${n}%</strong></div>`).join('')}
@@ -1499,6 +1502,8 @@ function share(fragment,heading,local=''){
 function showTrial(g,control=false,extras=false,code=''){
  if(!g?.demo)return
  let src=extras?g.demo+'#extras':control&&g.control?g.control:g.demo
+ if(g.id==='s41'&&/^drop-[012]{3}(?:-[0-6]-[01])?$/.test(code))src=g.demo+'#'+code
+ if(g.id==='j41'&&/^run-[1-9]\d{0,2}-[0-8]-[0-3]$/.test(code))src=g.demo+'#'+code
  if(g.id==='r162'&&code==='crew')src='Play/crew40.html'
  if(g.id==='e141'&&/^(?:guided|trip-(?:[0-9]|1[0-9]|2[0-6]))$/.test(code))src=g.demo+'#'+code
  if(g.id==='b081'&&/^[LRAB]{3}$/.test(code)&&new Set(code).size===3)src=g.demo+'#set-'+code
@@ -1553,12 +1558,308 @@ sheet.addEventListener('click',e=>{if(e.target===sheet){
 function pending(){
  $('foot').innerHTML=priv?'Local workshop · Private research · AI review':'Play Shelf · Illustrated pitches &amp; AI reviews · <a href="library.html#gallery">Original gallery</a> · <a href="Play/studio.html">Earlier trials</a>'
 }
+const eat41=DATA.bites
+const eatRows=[...eat41.sample,...eat41.extra]
+const read41=id=>eatRows.find(x=>x.id===String(id))
+const rel41=g=>'#charts/bites/'+g.id
+const info41=(slug,t,icon='next')=>`<a href="#charts/bites${slug?'/'+slug:''}" class="small-link">${esc(t)} ${ic(icon)}</a>`
+const rate41=n=>n===null?'—':(n>0?'+':'')+n.toLocaleString('en-GB',{maximumFractionDigits:1})+'%'
+const num41=n=>n===null?'—':fmt(Math.round(n))
+const money41=p=>'https://apis.roblox.com/game-passes/v1/game-passes/'+p+'/product-info'
+function little41(g){
+ const daily=g.daily,high=Math.max(...daily.filter(x=>x!==null),1)
+ return `<span class="b41spark" aria-hidden="true">${daily.map((x,i)=>`<i class="${x===null?'missing':i<7?'base':g.context?.delta<0?'down':'up'}" style="--height:${x===null?6:Math.max(4,Math.round(x*100/high))}%"></i>`).join('')}</span>`
+}
+function mini41(mode){
+ if(phrase||genre||onlyGrade||filter)return ''
+ const modeA=mode==='arcade'
+ const city=read41('9351498585')
+ const pair=(k,note,to,label)=>{
+  const g=index.get(k)
+  return `<article class="b41mini"><a href="#try/${k}" class="b41tile" aria-label="Play ${esc(g.title)}"><img alt="" src="${esc(g.art)}" width="360" height="203"><i>${ic('play')}</i></a>
+   <div><span class="b41kicker">${esc(note)}</span><strong><a href="#idea/${k}">${esc(g.title)}</a></strong><a href="${to}" class="small-link">${esc(label)} ${ic('next')}</a></div></article>`
+ }
+ const first=pair('j41','New test','#try/j41','Play a crossing')
+ const second=pair('c40','Crew test','#charts/lab','Study the claw')
+ return `<section class="b41 b41lead" data-field="${mode}" data-bites-lead>
+  ${modeA?pair('s41','New test','#try/s41','Play the diner'):''}
+  <a href="#charts/bites" class="b41mini b41read"><span class="b41blast">${little41(city)}<b>Eat The City</b></span><div><span class="b41kicker">Market study</span><strong>Eat the World &amp; rivals</strong><span class="small-link">Compare 56 games ${ic('next')}</span></div></a>
+  ${first}${!modeA?second:''}
+ </section>`
+}
+function chart41(){
+ return `<a href="#charts/bites" class="s40 s40chart b41call"><span class="s40chip mint">${ic('chart')} Eat &amp; grow</span><strong>Which games grew last week?</strong><span>56 games · 392 pass prices ${ic('next')}</span></a>`
+}
+function chip41(x,glyph=''){
+ return `<span class="b41chip">${glyph?ic(glyph):''}${esc(x)}</span>`
+}
+function miniTrend41(uid,title,insight){
+ const g=read41(uid),v=g.context
+ return `<a class="b41panel b41brief" href="${rel41(g)}">
+  <div class="b41row"><strong>${esc(title)}</strong>${ic('next')}</div>
+  <div class="b41row">${little41(g)}<span class="b41change ${v.delta<0?'fall':''}">${rate41(v.delta)}</span></div>
+  <div class="b41metric"><b>${num41(v.a)}</b> ${ic('next')} <b>${num41(v.b)}</b> <span>avg. players</span></div><p>${esc(insight)}</p>
+ </a>`
+}
+function lead41(){
+ const chart=read41('9351498585')
+ const stories=[['City holes','Five games sell the same fantasy','Two games accounted for 1,708 of 1,733 players in the 02:04 UTC check. The middle game had 19.'],['Food chains','A big fish and a long tail','Fish Evolve alone accounted for 7,429 of the 9,630 concurrent players in these nine results.'],['Click & clear','The clicker rose, too','Every Click +1 Eat grew 50.8% on its second weekly average. Both grocery games slipped.']]
+ return `<section class="b41headline">
+   <div class="b41take"><span class="b41kicker">What to test first</span>
+    <h2>Make the last bite a choice.</h2>
+    <p>In ${official(gameLink('16480898254'),'Eat the World')}, a chunk can feed you or hit a rival. In our test you can chase one more floor or turn back for the roof. Miss it and the building stays off your street.</p>
+    <div class="group"><a class="btn lime" href="#try/s41">${ic('play')} Play the first collapse</a><a class="btn ghost" href="#idea/s41">Open the pitch</a></div>
+   </div><a class="b41poster" href="#try/s41"><img src="${index.get('s41').art}" width="800" height="450" alt="A blue skyscraper tipping towards a green sinkhole"><span>${ic('play')} Eat the Skyscraper!</span></a>
+  </section>
+  <div class="b41line"><div><h2>Who actually grew?</h2><p>Mean concurrent players by day, 15–21 vs 22–28 December 2026, UTC. Each chart has its own scale.</p></div>${info41('market','All 56 games')}</div>
+  <div class="b41trio">${miniTrend41('9351498585','Eat The City!','Higher on every matched weekday. Still up 67.9% with both Mondays removed.')}${miniTrend41('5677613211','Eat the World','The larger audience of the two, despite falling on six of seven matched days.')}${miniTrend41('10775510971','Fish Evolve','The biggest food chain in this sample. A bigger audience can still be shrinking.')}</div>
+  <div class="b41split">
+   <section class="b41panel"><span class="b41kicker">Crowding</span><h2>One hit can hide four quiet streets.</h2>
+    <p>Use the bands to see where each family’s players were at 02:04 UTC on 29 December. Each segment represents one result. The bars show share within a family.</p>
+    <div data-families>${stories.map(([family,name,desc])=>{
+     let group=eat41.sample.filter(t=>t.type===family).sort((a,b)=>b.playing-a.playing)
+     const total=group.reduce((s,t)=>s+t.playing,0)
+     return `<article class="b41share"><div class="b41row"><strong>${esc(family)}</strong><span>${fmt(total)} players · ${group.length} games</span></div><div class="b41stack" aria-hidden="true">${group.map(t=>`<i style="flex-grow:${t.playing}" title="${esc(t.title)} · ${t.playing}"></i>`).join('')}</div><p>${esc(desc)}</p></article>`
+    }).join('')}</div>
+   </section>
+   <section class="b41panel b41buy"><span class="b41kicker">What players can buy</span><h2>Do you sell a bigger bite?</h2>
+    <p>${official(gameLink(chart.place),'Eat The City!')} lists six size multipliers. Select any price to check the Roblox product record.</p>
+    <div class="b41costs">${chart.listings.filter(s=>/size/i.test(s.name)).sort((a,b)=>a.price-b.price).map(p=>`<a class="b41money" href="${money41(p.id)}" target="_blank" rel="noopener"><small>${esc(p.name)}</small><b>${fmt(p.price)} R$</b>${ic('ext')}</a>`).join('')}</div>
+    <p>A permanent size boost in our tower test could erase the turn back. The free night preview changes only what friends see.</p>
+    <p class="b41foot">Listings checked 29 December. The store reveals neither units sold nor the price any individual paid.</p>${info41('tests','Compare the proposed offers')}
+   </section>
+  </div>
+  <div class="b41line"><div><h2>Try both finalists</h2><p>Free browser tests. Neither game has player retention or revenue data.</p></div>${info41('tests','Mechanics and reviews')}</div>
+  <div class="b41split">${['s41','j41'].map(k=>shortTest41(index.get(k))).join('')}</div>
+  <div class="b41line"><div><h2>Search can fool you</h2><p>Only 29 of 56 results have both full weeks. The busiest result at 02:04 UTC lets people record eating sounds. It offers little evidence for a size-growth game.</p></div>${info41('notes','Method and sources')}</div>`
+}
+function shortTest41(g){
+ return `<article class="b41panel b41test"><a href="#try/${g.id}"><img src="${g.upgradeArt}" alt="${esc(g.climb.map(a=>a[0]).join(' → '))}" width="800" height="450"></a>
+  <div class="b41row"><h3><a href="#idea/${g.id}">${esc(g.title)}</a></h3>${grade(g)}</div>
+  <p>${esc(g.hook)}</p><div class="group"><a href="#try/${g.id}" class="btn lime">${ic('play')}Play</a><a href="#idea/${g.id}/build" class="small-link">Compare moves ${ic('next')}</a>${action(g,'save')}</div></article>`
+}
+function showBites(id){
+ let game=read41(id)
+ const modes={overview:'Overview',market:'Game database',tests:'Tests & grades',notes:'Sources'}
+ if(priv)modes.queue='25 initial pitches'
+ const key=game?'market':Object.hasOwn(modes,id)?id:'overview'
+ const title={overview:'Eat the World & rivals',market:'Explore the market',tests:'Two bets on a bigger bite',notes:'What counts as evidence?',queue:'First round of reviews'}[key]
+ const salutation={overview:'One family of games, two new prototypes and a closer look at who is growing.',market:'Check the dates, compare seven-day averages and inspect listed passes.',tests:'Four pitches faced the same reviewers. Two different offers tested the business case on paper.',notes:'Compare the original Roblox listings, third-party time series and the design choices they informed.',queue:'Private workshop. Five other reviewers scored each of 25 early pitches.'}[key]
+ $('page').innerHTML=`<div class="b41 b41desk" data-bites="${key}">
+ <div class="b41crumb"><a class="small-link" href="#charts">${ic('left')} Trends</a><span>29 Dec 2026</span>${chip41('Eat & grow','chart')}</div>
+ ${navHeader('Play Shelf research',title,salutation,blindButton())}
+ <div role="navigation" aria-label="Eat and grow study" class="b41nav">${Object.entries(modes).map(([k,label])=>`<a class="b41tab" data-b41-nav="${k}" href="#charts/bites${k==='overview'?'':'/'+k}" ${key===k?'aria-current="page"':''}>${ic(({overview:'home',market:'chart',tests:'game',notes:'info',queue:'star'})[k])}${label}</a>`).join('')}</div>
+ <div id="b41body"></div></div>`
+ const dest=$('b41body')
+ if(key==='overview')dest.innerHTML=lead41()
+ if(key==='market')market41(dest,game||read41('9351498585'))
+ if(key==='tests')dest.innerHTML=tests41()
+ if(key==='notes')dest.innerHTML=notes41()
+ if(priv&&key==='queue')dest.innerHTML=queue41()
+}
+
+function clock41(t){return t.slice(11,16)+' UTC'}
+function market41(root,game){
+ const first=eat41.reads[0],list=eat41.reads
+ const categories=eat41.categories
+ const source=eat41.extra.includes(game)
+ const collection=['All 56 results',...categories,'19 comparisons']
+ root.innerHTML=`<div class="b41filter">
+  <label class="b41q"><span>Search games, products and keywords</span><div>${ic('search')}<input type="search" id="b41q" autocomplete="off" placeholder="Title, pass or search term"></div></label>
+  <label><span>Family</span><select id="b41type">${collection.map((name,i)=>`<option value="${i}" ${source&&i===collection.length-1?'selected':''}>${esc(name)}</option>`).join('')}</select></label>
+  <label><span>Order</span><select id="b41sort"><option value="size">Most playing</option><option value="rise">Fastest growth</option><option value="fall">Biggest decline</option><option value="name">Title A–Z</option><option value="recent">Newest listed</option></select></label>
+  <button type="button" class="b41tab" aria-pressed="false" id="b41complete">${ic('chart')}Full weeks</button>
+  <button type="button" class="b41tab" id="b41reset">Reset</button>
+ </div>
+ <div class="b41row b41hints">
+  <div class="b41when" id="b41when">${list.length>1?`<label>29 Dec · compare by time<select id="b41read" aria-label="Player count time">${list.map((t,i)=>`<option value="${i}">${clock41(t.at)}</option>`).join('')}</select></label>`:'29 December · '+clock41(first.at)}
+  <span id="b41count" role="status"></span></div>
+  <button id="b41jump" class="small-link">Browse results ${ic('next')}</button>
+  ${info41('notes','Sample rules','info')}
+ </div>
+ <div class="b41browse"><section id="b41results" aria-label="Matching games"></section><section id="b41detail" class="b41panel" aria-label="Game details"></section></div>`
+ const q=$('b41q'),type=$('b41type'),order=$('b41sort'),btn=$('b41complete'),detail=$('b41detail'),result=$('b41results')
+ let chosen=game,scoped=[],full=false,at=0
+ const current=g=>g.matches.length?(list[at].all[g.id]??null):g.playing
+ function pick(row,send=false){
+  if(!row){
+   detail.innerHTML='<div class="b41empty"><h3>No results here</h3><p>Clear the filters or try another keyword. The additional 19 comparisons are a separate group.</p></div>'
+   return
+  }
+  chosen=row
+  if(send){
+   routeStamp=rel41(row)
+   if(location.hash!==routeStamp)history.replaceState(null,'',routeStamp)
+  }
+  document.title=row.title+' · Play Shelf'
+  const key=row.id,coverage=row.daily.filter(r=>r!==null).length
+  const context=row.context,h=row.daily,peak=Math.max(...h.filter(x=>x!==null),1)
+  const checks=new Map(eat41.checks.filter(p=>p.uid===row.id).map(p=>[p.id,p]))
+  const full=!!context,captured=row.matches.length>0
+  result.querySelectorAll('[data-place41]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.place41===key)))
+  let price=row.listings.slice().sort((a,b)=>a.price-b.price)
+  const link='https://rblxstat.com/games/'+key
+  const connected=['s41','j41'].filter(k=>index.get(k).rivals.some(a=>a.place===row.place))
+  const extra=captured?'':'Added comparison · '
+  let when=captured?list[at].atGame[key]||list[at].at:row.at
+  detail.innerHTML=`<div data-view41="${key}" class="b41row"><span class="b41kicker">${extra}${captured?esc(row.type):'Outside the 56'}</span>${official(gameLink(row.place),'Roblox')}</div>
+   <h2>${esc(row.title)}</h2><p>${esc(row.read)}</p>
+   <div class="b41numbers">
+    <div><small>Playing · ${clock41(when)}</small><strong>${current(row)===null?'—':fmt(current(row))}</strong></div>
+    <div><small>Visits · ${clock41(row.at)}</small><strong>${fmt(row.visits)}</strong></div>
+    <div><small>Listed passes</small><strong>${price.length}${row.partial?'+':''}</strong></div>
+   </div>
+   ${captured&&list.length>1?`<div class="b41readings"><b>29 Dec</b>${list.map((t,i)=>`<button type="button" data-sample="${i}" aria-pressed="${i===at}"><small>${t.at.slice(11,16)}</small><strong>${t.all[key]===undefined?'—':fmt(t.all[key])}</strong></button>`).join('')}</div>`:''}
+   <div class="b41pair"><div><span class="b41kicker">Two weekly averages</span>
+    <h3>${full?`${num41(context.a)} → ${num41(context.b)}`:'Incomplete · '+coverage+' / 14 days'}</h3></div>
+    ${full&&context.delta!==null?`<strong class="b41change ${context.delta<0?'fall':''}">${rate41(context.delta)}</strong>`:''}</div>
+   <div class="b41bars" id="b41days" aria-label="Daily average concurrent players">${h.map((v,i)=>`<button data-day="${i}" title="${i+15} Dec · ${v===null?'No reading':fmt(v)}" aria-label="${i+15} December, ${v===null?'missing':fmt(v)+' average players'}" class="${v===null?'absent':i<=6?'early':'later'}" type="button"><i style="height:${v===null?6:Math.max(v===0?1:4,Math.round(v*100/peak))}%"></i><small>${i+15}</small></button>`).join('')}</div>
+   <div class="b41row b41legend"><span id="b41value" role="status"></span>${official(link,'RBLXStat')}</div>
+   <p>${full?`${context.up}/7 weekdays beat the same day a week earlier. ${context.without===null?'The first six-day average was zero.':'Exclude both Mondays and the change is '+rate41(context.without)+'.'}`:'Missing daily means stay blank. Growth requires both seven-day runs.'}</p>
+   <p class="b41foot">Daily mean players, 15–21 and 22–28 Dec UTC. The colours separate weeks. Select a day for its reading.</p>
+   <details class="b41fold"><summary>${ic('select')} Pass prices · ${price.length} <small>29 Dec, ${clock41(row.shopAt)}</small></summary>
+   <div class="b41passes">${price.map(s=>{
+    let checked=checks.get(s.id)
+    let ref=checked?money41(s.id):'https://www.roblox.com/game-pass/'+s.id
+    return `<a href="${ref}" rel="noopener" target="_blank"><div><b>${esc(s.name)}</b><small>${checked?'Product checked · '+clock41(checked.at):'Store listing'}</small></div><strong>${fmt(s.price)} R$</strong>${ic('ext')}</a>`
+   }).join('')||'<p>No priced passes were visible here. Other products can exist.</p>'}
+   <p class="b41foot">Public asking prices in Robux. The store provides no sales figures. ${row.partial?'More listings may exist.':''}</p></div></details>
+   ${captured?`<div class="b41matches"><strong>Found under</strong>${row.matches.map(([term,r])=>`<span>${esc(term)} · #${r}</span>`).join('')}</div>`:'<p class="b41foot">Chosen by name to check overlap. Kept out of the 56-game totals.</p>'}
+   <div class="b41row b41meta"><span>Created ${esc(row.created)}</span><span>Updated ${esc(row.updated)}</span><span>Place ${esc(row.place)}</span></div>
+   ${connected.map(k=>`<a href="#idea/${k}/market" class="small-link">Compare ${esc(index.get(k).title)} ${ic('next')}</a>`).join('')}`
+  function day41(i){
+   for(let b of $('b41days').children)b.setAttribute('aria-pressed',String(Number(b.dataset.day)===i))
+   $('b41value').textContent=(15+i)+' Dec · '+(h[i]===null?'No reading':fmt(h[i])+' avg. players')
+  }
+  day41(13)
+  $('b41days').onclick=e=>{const b=e.target.closest('[data-day]');if(b)day41(+b.dataset.day)}
+  for(let m of detail.querySelectorAll('[data-sample]'))m.onclick=()=>{at=+m.dataset.sample;$('b41read').value=String(at);apply()}
+ }
+ function apply(resetLink=false){
+  const family=Number(type.value),extended=family===collection.length-1
+  const values=extended?eat41.extra:eat41.sample
+  const search=norm(q.value).trim().split(/\s+/).filter(Boolean)
+  scoped=values.filter(g=>{
+   if(full&&!g.context)return false
+   if(family&&!extended&&g.type!==collection[family])return false
+   const text=norm([g.id,g.place,g.title,g.type,...g.listings.map(p=>p.name),...g.matches.map(m=>m[0])].join(' '))
+   return search.every(x=>text.includes(x))
+  })
+  if($('b41read'))$('b41read').disabled=extended
+  const s=order.value
+  scoped.sort((a,b)=>{
+   if(s==='name')return a.title.localeCompare(b.title)
+   if(s==='rise'||s==='fall'){
+    let a1=a.context?.delta,b1=b.context?.delta
+    if(a1==null||b1==null)return Number(a1==null)-Number(b1==null)
+    return (s==='rise'?1:-1)*(b1-a1)
+   }
+   if(s==='recent')return b.created.localeCompare(a.created)
+   return (current(b)??-1)-(current(a)??-1)
+  })
+  if(!scoped.includes(chosen))chosen=scoped[0]
+  $('b41count').textContent=scoped.length+' / '+values.length+(extended?' comparisons':' games')+' · '+scoped.filter(o=>o.context).length+' with both weeks'
+  $('b41jump').hidden=!scoped.length
+  btn.setAttribute('aria-pressed',String(full))
+  result.innerHTML=scoped.map(row=>`<button type="button" data-place41="${row.id}" class="b41pick">
+   <span><b>${esc(row.title)}</b><small>${esc(row.type)}</small></span>
+   ${little41(row)}<span><b>${current(row)===null?'—':fmt(current(row))}</b>
+    <small class="${row.context?.delta>0?'up':row.context?.delta<0?'down':''}">${row.context?rate41(row.context.delta):'—'}</small></span></button>`).join('')||'<p class="b41foot b41empty">Nothing matched.</p>'
+  pick(chosen,resetLink)
+ }
+ result.addEventListener('click',e=>{
+  const n=e.target.closest('[data-place41]')
+  if(n){
+   pick(read41(n.dataset.place41),true)
+   if(innerWidth<=910)detail.scrollIntoView({block:'start'})
+  }
+ })
+ $('b41jump').onclick=()=>result.scrollIntoView({block:'start'})
+ for(let f of [type,order])f.onchange=()=>apply(true)
+ q.oninput=()=>apply(true)
+ btn.onclick=()=>{full=!full;apply(true)}
+ if($('b41read'))$('b41read').onchange=e=>{at=Number(e.target.value);apply()}
+ $('b41reset').onclick=()=>{q.value='';type.value='0';order.value='size';full=false;chosen=read41('9351498585');apply(true)}
+ apply()
+}
+
+function tests41(){
+ const sheet=eat41.offers
+ const compare=x=>`<article class="b41panel b41compare" data-crit41="${x.id}">
+  <div class="b41row"><a class="small-link" href="#idea/${x.id}">${esc(x.title)} ${ic('next')}</a>${chip41(x.first+' / 12 first')}</div>
+  <div class="b41bar" aria-hidden="true"><i style="width:${100*x.first/12}%"></i></div>
+  ${['A','B'].map((tag,i)=>{
+   const a=x.arms[tag],swap=!!eat41.tests[x.id],name=swap?i?'Host tools':'Cosmetics':i?'Repeat panel':'Baseline'
+   return `<div class="b41arm"><div><small>${name}</small><b>${a.grade} ${Math.min(...a.scores)}</b></div>
+    <div><small>Paid appeal · / 4</small><div class="b41votes">${a.spend.map(v=>`<i>${v}</i>`).join('')}</div></div><div><small>Would test</small><b>${a.votes.filter(q=>q==='TEST').length} / 2</b></div></div>`
+  }).join('')}
+ </article>`
+ const job=(code)=>{
+  const r=eat41.tests[code],g=index.get(code),sink=code==='s41'
+  return `<article class="b41panel b41study"><div class="b41row"><span class="b41kicker">${sink?'How much can you keep?':'Can a shortcut win?'}</span>${grade(g)}</div>
+   <h2>${esc(g.title)}</h2><p>${esc(r.note)}</p>
+   <div class="b41exercise">${sink?['212','222'].map((id,n)=>{
+    const angles=r.angles.filter(t=>t.t===id)
+    return `<a href="#try/s41/drop-${id}"><span>${n?'Wind →':'← Wind'}</span>${angles.map(t=>`<strong>${t.d<0?'Left':'Right'} · ${t.top}</strong>`).join('')}${ic('play')}</a>`
+   }).join(''):r.moves.map((m,i)=>`<a href="#try/j41/run-248-${m.want}-0"><span>${['Pickup','Van','Engine'][i]}</span>${m.outcomes.map(h=>`<b class="${h.top===5?'gold':''}">${h.top||'–'}</b>`).join('')}${ic('play')}</a>`).join('')}</div>
+   <p class="b41foot">${sink?'Choose a jet tower. The numbers give the most floors you can rescue by biting either support.':'Pick a rescue on road 248. Numbers show the best convoy if you save both at stop 2, 3 or 4. A dash means the order fails.'}</p>
+   <div class="b41counter"><div class="b41row"><strong>${esc(r.counter)}</strong><b>${fmt(r.count)} / ${fmt(r.total)}</b></div>
+   <div class="b41bar"><i style="width:${100*r.count/r.total}%"></i></div></div>
+   <p>${sink?'Hold just off centre and turn the instant the last required floor lands. That script catches 46 of 54 roofs but reaches the maximum height only six times. Would you replay the other 40 wins?':'Protect the requested car. Crush the bigger alternative. Wait until stop four to use spares on both. That rule still maximises the convoy on most jobs.'}</p>
+   <details class="b41fold"><summary>How the test works</summary><p>${sink?'Across 27 designs and two directions, simply waiting at the gold ring gets zero roofs. A script aiming at every floor first wins 44. Six directions force a sacrifice at any speed the game allows. We calculated reachable intervals between landings and replayed an optimal path in all 54 cases.':'We enumerated 91,945 paths on 1,616 orders. Spending at the first opportunity maximises 1,335 orders. Waiting until the last stop maximises 1,425. Changing the order can force a different first double rescue on seven of 256 roads. A second implementation checked the totals.'}</p></details>
+   <div class="group"><a class="btn lime" href="#try/${code}">${ic('play')} Play</a><a class="small-link" href="#idea/${code}/build">Try other moves ${ic('next')}</a></div></article>`
+ }
+ const spend=(k)=>{
+  let g=index.get(k)
+  return `<article class="b41panel b41study"><span class="b41kicker">${esc(g.title)}</span>
+   <h3>${k==='s41'?'Light the skyline or build a challenge?':'Paint a convoy or host a tour?'}</h3>
+   <p><b>A · </b>${esc(g.offer.replace('[Hypothesis] ',''))}</p><p><b>B · </b>${esc(eat41.tests[k].offer.replace('[Hypothesis] ',''))}</p>
+   <div class="b41note"><b>Stop rule for the test</b><p>${esc(g.watch)}</p></div>
+   <a class="small-link" href="#idea/${k}/business">Inspect the economy ${ic('next')}</a>
+  </article>`
+ }
+ return `<section id="b41tests">
+  <div class="b41split">${job('s41')}${job('j41')}</div>
+  <p class="b41foot b41space">These are programmed inputs against game rules. They measure what is possible. There are no observed players in these counts.</p>
+  ${blind?`<div class="b41line"><h2>Grades hidden</h2>${blindButton()}</div>`:`<div class="b41line"><div><h2>Where the critics disagree</h2><p>The tower won 7 of 12 first choices. The truck got all four votes for a small test. Neither cleared the paid value hurdle.</p></div>${info41('notes','Scoring method')}</div>
+   <div class="b41split">${sheet.map(compare).join('')}</div>
+   <p class="b41foot b41space">Each row shows the lower of two panels, four individual spending marks, and two funding votes. The two older designs ran unchanged as controls. Their original catalogue grades remain separate.</p>`}
+  <div class="b41line"><div><h2>Would the paid feature matter twice?</h2><p>Both offers are proposals. The demos let everyone try the relevant looks and sharing controls without checkout. Hosting and in-server play would need a Roblox build.</p></div></div>
+  <div class="b41split">${spend('s41')}${spend('j41')}</div>
+  <div class="b41line"><div><h2>How to run a fair phone test</h2><p>Give each person the same clean start. Say only “Try this game”. After the first successful catch or delivery let them choose what to do. Record hints, retries and requests to play with a friend separately.</p></div><a href="#playable" class="btn soft">${ic('game')} More tests</a></div></section>`
+}
+function notes41(){
+ const e=eat41
+ const stories=[
+  ['What did the screenshot add?','Cut To Fit pairs a tool with a visible obstacle. Crash Down a Hill puts the vehicle in danger before the click. Our covers use a hungry rim under a tilting tower and a truck chewing a car beside a gap. The screenshot guided how to show the action. It cannot tell us how many people will play.',`<a class="small-link" href="#charts/lab">Open the 60-game review ${ic('next')}</a>`],
+  ['How were the 56 chosen?','We selected 15 phrases after seeing search returns. We kept the first five Roblox game results per phrase, taking each universe once. Off-topic games and tiny audiences stayed in. The 19 named comparisons are outside these totals. Search rank depends on the search and time. This is an exploratory sample.',`<div class="b41matches">${e.lookup.map(s=>`<span>${esc(s)}</span>`).join('')}</div>`],
+  ['How was growth calculated?','Use 14 daily averages from RBLXStat. Compare the mean from 22–28 Dec with the mean from 15–21 Dec 2026. Blank days never become zeroes. Only 29 of 56 have all 14 readings. Compare the same weekdays, then remove both Mondays to see sensitivity to the last day. These are holiday weeks. An update or holiday can move both.',info41('9351498585','Check every day for Eat The City!')],
+  ['Where do the numbers come from?',`Roblox supplied public game details and listings. The 56-game player counts were read on 29 Dec 2026 at ${e.reads.map(r=>clock41(r.at)).join(', ')}. The 19 comparisons were checked separately. We matched 392 visible priced passes to the 56. Across both groups ${e.checks.length} prices were also checked against individual Roblox product records. Regional prices and sales can differ.`,`${official('https://games.roblox.com/v1/games?universeIds=5677613211,9351498585','Roblox game details')} ${official('https://rblxstat.com/games/5677613211','Eat the World history')}`],
+  ['What did we exclude?','We do not have revenue, return rates or comparable playtime for these games. A listing describes a pitch and may be stale. One bite-sound pass even names a different tower game. We kept its price out of the offer examples. A weak result warns against copying a formula without proving why players would switch.',official(money41('2075818979'),'Check the conflicting description')],
+  ['How did two games get through?','Twenty-five research assignments led to 23 proposals and two negative findings. We added two internal options and rotated five AI critics per pitch. The strongest truck and fence ideas both converted objects into road. We combined them. The sinkhole survived because an actual falling target could distinguish it from five city holes. A higher early score alone did not guarantee a build.',info41('tests','See both stress tests')],
+  ['How did you compare the offers?','Twelve AI reviewers who had not rated the three original pitches received one of two versions. Each version had four critics and two funding votes. We kept the cosmetic offer unless host tools improved spending appeal in both pairs, kept utility at least level in each and held the lower overall score. Neither alternative cleared all three conditions.',`<a class="small-link" href="#methods">Overall rubric ${ic('next')}</a>`],
+  ['How far did this search reach?',`The broader round covered ${fmt(e.thisRun.queries)} Roblox searches, ${fmt(e.thisRun.terms)} distinct terms and ${fmt(e.thisRun.found)} game IDs. Including direct checks we read ${fmt(e.thisRun.details)} game listings and ${fmt(e.thisRun.shops)} stores. A match can be incidental. Family labels describe the public pitch. The absence of an exact duplicate in this search cannot establish exclusivity.`,info41('market','Explore the selected sample')]
+ ]
+ return `<section id="b41notes"><div class="b41split">${stories.map(([name,why,extra])=>`<section class="b41panel"><h3>${esc(name)}</h3><p>${esc(why)}</p><div class="group">${extra}</div></section>`).join('')}</div>
+ <div class="b41line"><div><h2>What to borrow from outside Roblox</h2><p>Each source suggests a rule worth testing. The commercial interpretation is ours.</p></div></div>
+ <div class="b41trio">${e.playbook.map(([title,url,hook,read])=>`<article class="b41panel">${official(url,title)}<h3>${esc(hook)}</h3><p>${esc(read)}</p></article>`).join('')}</div></section>`
+}
+function queue41(){
+ if(!priv)return ''
+ return `<section id="b41queue"><p>Provisional AI screen. Five AI reviewers assessed each pitch. A first choice earned four points and a fifth earned zero. The displayed screen uses median marks. Revised finalists keep the lower of two panel scores.</p>
+ ${eat41.screening.map(v=>`<details class="b41note"><summary><span>${esc(v.title)}</span>${blind?'':`<b>${v.grade}${v.score} · ${v.points}/20</b>`}</summary>
+ <p>${esc(v.plan.loop)}</p><p><b>Upgrade · </b>${esc(v.plan.power)}</p><p><b>Offer · </b>${esc(v.plan.paid)}</p><p><b>Collision · </b>${esc(v.plan.rival)}</p>
+ <div class="group">${v.plan.sources.map(x=>official(x.url,x.name)).join('')}</div>
+ ${blind?'':v.ballots.map(r=>`<p data-vote41><b>${esc(r.decision)} · #${r.rank} </b>${esc(r.reason)}</p>`).join('')}
+ </details>`).join('')}</section>`
+}
+
 function refresh(){
  nav();feat()
  const board=['home','playable','saved','find','collection','list'].includes(route)
  $('library').hidden=!board
  if(board)listScreen()
- else if(route==='charts'){const [,mode,id]=routeStamp.split('/');if(mode==='weeks'&&histories.length)showWeeks(id);else if(mode==='checks')showChecks(id);else if(mode==='lab')researchLab();else if(mode==='follow')showFollow(id);else if(mode==='switch')showSwitchTest();else if(mode==='decide')showDecisions(id);else if(mode==='crew')showCrew();else showCharts()}
+ else if(route==='charts'){const [,mode,id]=routeStamp.split('/');if(mode==='bites')showBites(id);else if(mode==='weeks'&&histories.length)showWeeks(id);else if(mode==='checks')showChecks(id);else if(mode==='lab')researchLab();else if(mode==='follow')showFollow(id);else if(mode==='switch')showSwitchTest();else if(mode==='decide')showDecisions(id);else if(mode==='crew')showCrew();else showCharts()}
  else if(route==='vs')comparison()
  else if(route==='revisions')reworks()
  else if(route==='methods')methods()
@@ -1580,7 +1881,7 @@ function resolve(){
   if(!g||key==='try'&&!g.demo){history.replaceState(null,'','#home');resolve();notify('This game is missing from this edition.');return}
   if(!routeStamp){route='home';refresh();routeStamp='#home'}
   if(!sheet.open){modalOrigin=document.activeElement;returnPage=routeStamp}
-  if(key==='try')showTrial(g,variant==='auto'&&!!g.control,variant==='extras'&&!!g.preview,hash.match(/^#try\/b081\/set-([LRAB]{3})$/)?.[1]||hash.match(/^#try\/t39\/fleet-(N?R?[0-3]{4})$/)?.[1]||hash.match(/^#try\/t39\/pilot-([ABC][12])$/)?.[1]||(['e141','r162','c40','p40','h40','t40'].includes(g.id)?variant:''))
+  if(key==='try')showTrial(g,variant==='auto'&&!!g.control,variant==='extras'&&!!g.preview,hash.match(/^#try\/b081\/set-([LRAB]{3})$/)?.[1]||hash.match(/^#try\/t39\/fleet-(N?R?[0-3]{4})$/)?.[1]||hash.match(/^#try\/t39\/pilot-([ABC][12])$/)?.[1]||(['s41','j41','e141','r162','c40','p40','h40','t40'].includes(g.id)?variant:''))
   else{activeTrial=null;detail(g,['market','business','critics','build'].includes(variant)?variant:'game')}
   document.title=g.title+' · Play Shelf';return
  }

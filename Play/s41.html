@@ -1,0 +1,734 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="robots" content="noindex,nofollow"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Eat the Skyscraper! · Play Shelf</title>
+<style>
+:root{color-scheme:dark;--ink:#f8fbff;--mid:#b1c7d3;--edge:#30455b;--hot:#bcf955;--pane:#152338;--night:#0b1424;--black:#081523}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.38 "Segoe UI",Arial,sans-serif;color:var(--ink);background:radial-gradient(62% 55% at 20% 0%,#24415b,transparent),var(--night);min-height:100svh;display:flex;flex-direction:column;padding:18px}
+main{margin:auto;width:min(100%,1180px);display:grid;grid-template-columns:minmax(0,1.68fr) minmax(316px,1fr);align-items:start;gap:15px}
+header,footer{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+h1,h2,p{margin:0}h1{font-size:clamp(21px,3vw,34px);line-height:1.06;letter-spacing:-.045em}h2{font-size:clamp(23px,2.35vw,29px);line-height:1.1;letter-spacing:-.033em}
+.kicker{display:flex;color:var(--hot);font-size:11px;font-weight:800;letter-spacing:.13em;text-transform:uppercase;align-items:center;gap:6px;margin-bottom:4px}
+.actions,.strip,.row,.cluster,.tools{display:flex;align-items:center;gap:8px}
+.row,.strip{justify-content:space-between}.row{flex-wrap:wrap}.strip{background:#12243a;padding:11px 15px;font-size:14px}
+.actions{gap:6px;flex-wrap:wrap}.tools{flex-wrap:wrap}
+small,p,footer{color:var(--mid)}small{font-size:13px}p b{color:white}a{color:var(--hot)}
+button,input{font:inherit;color:inherit;max-width:100%;min-width:0}
+button{display:inline-flex;cursor:pointer;align-items:center;justify-content:center;gap:6px;min-height:43px;padding:10px 14px;background:#233650;border:1px solid #40546d;border-radius:14px;font-size:14px;line-height:1.2;font-weight:700;touch-action:manipulation}
+button:hover:enabled{filter:brightness(1.14)}button:focus-visible,input:focus-visible,summary:focus-visible,canvas:focus-visible{outline:3px solid #fdd769;outline-offset:2px}
+button:active:enabled{transform:translateY(1px)}button:disabled{cursor:default;opacity:.55}
+button.main,button[aria-pressed=true]{background:var(--hot);border-color:transparent;color:var(--black)}button.path{color:#fbfdff;background:#265778;border-color:#447c9c}
+button.link{background:transparent;border-color:var(--edge);min-height:40px}
+button.square{padding:9px;min-width:42px}
+svg{width:20px;height:20px;flex-shrink:0}
+.pill{font-size:13px;font-weight:700;border-radius:24px;padding:6px 10px;background:#25405a;color:white;line-height:1.35;display:inline-flex;align-items:center;gap:6px}
+.pill.yellow{color:#ffde86;background:#533d1d}
+#driver,.box{border:1px solid var(--edge);border-radius:22px;overflow:hidden;min-width:0}
+#driver{background:#165994}
+.screen{position:relative;isolation:isolate;touch-action:none;overflow:hidden;aspect-ratio:12/7}
+canvas{position:absolute;inset:0;display:block;width:100%;height:100%}
+#overlay{pointer-events:none}
+.box{display:grid;gap:14px;background:var(--pane);padding:17px;align-content:start}
+#station{display:grid;gap:11px;min-width:0}
+.choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.wide{grid-column:1/-1;width:100%}.muted{color:#adc6d9}
+article{display:grid;align-content:start;gap:12px;min-width:0}
+.preview{background:#111e30;padding:10px 13px;border-radius:15px;display:grid;gap:7px}
+details{font-size:13px;max-width:760px}summary{cursor:pointer;color:#dce9f3;font-weight:700;min-height:28px}
+footer{align-items:baseline;font-size:13px;line-height:1.42}footer p{max-width:75ch;margin:8px 0}
+.copy{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px}input{border-radius:12px;border:1px solid #6488a3;background:#081525;padding:10px}
+[hidden]{display:none!important}
+@media(max-width:880px){body{padding:12px}main{max-width:680px;grid-template-columns:minmax(0,1fr);gap:10px}.box{gap:10px;padding:14px}article{gap:9px}.strip{padding:10px 13px}footer{gap:5px}h1{font-size:24px}.preview{padding:9px 12px}.screen{aspect-ratio:12/7}}
+@media(max-width:460px){body{padding:9px;font-size:14px}header{gap:4px}h1{font-size:clamp(18px,5.4vw,23px)}h2{font-size:21px}.kicker{font-size:10px}.pill{font-size:12px;padding:5px 8px}button{font-size:13px;padding:9px 10px}#station{gap:9px}.box{padding:12px}small{font-size:12px}.strip{font-size:13px;gap:6px;padding:9px 11px}#driver,.box{border-radius:17px}.choices{gap:7px}}
+.steps,.snacks,.collect,.collect>div,.picks{display:flex;align-items:center;gap:5px}
+.steps i{height:17px;width:13px;transform:skew(-4deg);border-radius:3px;border:2px solid #88d8ff;background:#1d5279}
+.steps i.done{background:#bcfe53;border-color:#eeffcf}
+.steps b{margin-left:4px}
+.ready{background:#3d671d;color:#d4fc93}.sky{background:#1a4f6b;color:#9ce9ff}
+#stage,#plan{touch-action:none;cursor:ew-resize}
+.screen{background:linear-gradient(#30b5ff,#8fdcfe 38%,#e6fffd 59%)}
+.snacks{justify-content:space-around;background:#0c1727;border:1px solid #283a4b;padding:11px;border-radius:16px;font-weight:700;color:#b3e0f9}
+.snacks i{font-style:normal;color:#9cafc2}
+.snacks .gone{color:var(--hot)}
+.gone:before{content:'✓ ';font-size:12px}
+.collect{border-top:1px solid var(--edge);align-items:stretch;padding-top:12px;gap:7px}
+.collect>div{flex:1;border:1px solid var(--edge);border-radius:12px;justify-content:center;background:#0d1b2c;font-size:13px;color:var(--mid);padding:8px 2px}
+.collect .lit{color:#dbffa6;border-color:#aeef50}
+.building{width:13px;height:13px;background:repeating-linear-gradient(to bottom,#75e8ff 0 3px,#236292 3px 5px);border-top:4px solid #ff8829}
+.city-1{height:19px}.city-2{height:24px}
+.rail{height:44px;position:relative;user-select:none}
+.guide{height:8px;left:6%;right:6%;top:19px;border-radius:9px;background:#2f4965;position:absolute}
+#handle{width:40px;height:35px;background:#baf655;border:2px solid #dcffa0;position:absolute;transform:translateX(-50%);border-radius:22px;top:6px;display:flex;align-items:center;justify-content:center}
+#handle:after{content:'↔';color:#172235;font-size:22px;font-weight:800;line-height:1}
+.tips{font-size:13px;color:var(--mid);font-weight:bold;margin:2px 5% 0}
+.option,.picks{display:grid;gap:6px}
+.picks{grid-template-columns:repeat(3,minmax(0,1fr))}.picks button{padding:9px 2px}
+.toggle{padding:6px 10px;min-height:36px;font-size:13px}
+@media(max-width:880px){article{gap:3px}}
+@media(max-width:460px){.collect>div{font-size:12px}.steps i{width:10px;height:14px}.snacks{padding:9px 6px}.steps b{font-size:12px}.rail{height:42px}#handle{width:34px;height:32px}.collect{padding-top:9px}.tips{font-size:12px}.strip{padding:9px 10px}.steps{gap:3px}.picks button{font-size:12px}}
+main{margin-block:clamp(0px,1.4vh,16px) auto}
+@media(max-width:880px){main{margin-block:0 auto}}
+.night .screen{background:linear-gradient(#050a25,#443486 58%,#223153)}
+.night #handle{background:#fa8ce2;border-color:#ffc9fb}
+.night #driver{border-color:#a14d99}
+</style></head>
+<body><main>
+<header><div><div id="chapter" class="kicker">Play Shelf</div><h1>Eat the Skyscraper!</h1></div><div class="actions" id="tools"><button class="square" type="button" aria-label="Restart from the beginning" title="Restart" data-op="home"><svg viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4v7h7M4 10a8.5 8.5 0 1 1 1 7"/></svg></button></div></header>
+<article><div id="driver"><div class="screen"><canvas id="stage" width="1200" height="700" role="img" aria-label="A green sinkhole slides along the street. Swallow a pillar, eat the falling blue floors and catch the orange roof."></canvas><canvas id="overlay" width="1200" height="700" aria-hidden="true"></canvas></div>
+<div class="strip" id="status"></div></div>
+<div id="plan"></div></article>
+<section class="box" id="panel"><div id="hud"></div><div id="station" aria-live="polite"></div><div id="locker"></div></section>
+<footer><small>Browser prototype · All previews are free</small><details><summary>Controls and test details</summary><p>Tap a spot in the scene, drag the green handle or use the arrow keys. Eat the row of objects, then choose which support to eat. You can hold A or D to follow the falling floors. Use Escape to pause.</p><p>The blue arrow marks the next floor. Eat enough floors for the rim to turn green on the counter, then slide to the gold mark to catch the roof. Use Slow for extra practice time. Some roofs turn around. Choose your moment to leave.</p><p>This solo trial uses scripted collapses on a straight street. It remembers your best catches locally if storage is available. A link shares the three building choices, preview and optional best score. A shared mark is a friendly claim and can be edited. No purchases or Roblox accounts.</p></details></footer>
+</main><script>
+const Pit=(()=>{
+  const base=1.64,edge=10.7,foot=1.36,lim=(x,a,b)=>Math.min(b,Math.max(a,x))
+  const make=(a,b,c)=>{
+   if(![a,b,c].every(i=>Number.isInteger(i)&&i>=0&&i<3))throw Error('Unknown tower')
+   const n=[2,4,6][a]
+   const blocks=['Diner','Hotel','Tower'],winds=['Still','West','East'],caps=['Beacon','Balloon','Jet']
+   const start=[.38,.52,.72][a]
+   const menu=[['Cone','Bin','Hydrant'],['Bin','Hydrant','Cart'],['Cart','Car','Van']][a]
+   return {a,b,c,n,start,need:a+1,snacks:menu.map((t,i)=>[[-5.26,-3.03,0][i],t]),floors:blocks[a],wind:winds[b],cap:caps[c],sway:[0,-1,1][b]}
+  }
+  const courses=[make(0,0,0),make(1,2,1),make(2,1,2)]
+  const token=k=>'drop-'+k.a+k.b+k.c
+  const read=s=>{let m=/^#drop-([012])([012])([012])$/.exec(s);return m?make(+m[1],+m[2],+m[3]):null}
+  function start(k){
+   return {k,phase:'feed',x:-7.28,radius:k.start,dir:0,morsels:k.snacks.slice(),parts:[],hits:0,roof:false,t:0,time:0,flashes:[]}
+  }
+  function paths(k,d){
+   let list=[]
+   const tilt=.835,release=1.15,g=12.4
+   const spin=1.58*tilt/release
+   for(let i=0;i<=k.n;i++){
+    const h=.55+i*1.09,roof=i===k.n
+    const cc=Math.cos(tilt),ss=Math.sin(tilt)
+    const ax=d*(foot*(cc-1)+h*ss),ay=base+cc*h-foot*ss
+    const wings=roof&&k.c===1, jet=roof&&k.c===2
+    const lateral=(h*cc-foot*ss)*spin
+    const vx=d*(jet?-4.9-.65*i:wings?lateral*.32+3.37/i:lateral*.57+(roof?.55+2.5/i:0))
+    const vy=-(foot*cc+h*ss)*spin*.30+.64*i+(wings?1.6:jet?3.65:0)
+    const accel=wings?g*.83:g,air=(vy+Math.sqrt(vy*vy+2*accel*ay))/accel
+    const wind=(roof?wings?1.81:jet?1.67:2.1:.48)*k.sway
+    let part={i,d,h,roof,tilt,release,spin,ax,ay,vx,vy,accel,wind,land:release+air,got:null}
+    part.goal=where(part,part.land).x
+    list.push(part)
+   }
+   return list
+  }
+  function where(p,t){
+   let d=p.d
+   if(t<=p.release){
+    const a=p.tilt*Math.pow(Math.max(0,t)/p.release,1.58)
+    return {x:d*(foot*(Math.cos(a)-1)+p.h*Math.sin(a)),y:base+p.h*Math.cos(a)-foot*Math.sin(a),rot:-d*a}
+   }
+   let dt=t-p.release
+   return {x:p.ax+p.vx*dt+.5*p.wind*dt*dt,y:p.ay+p.vy*dt-.5*p.accel*dt*dt,rot:-d*(p.tilt+dt*p.spin)}
+  }
+  function step(q,x,dt){
+   if(q.phase==='score'||!Number.isFinite(x)||!Number.isFinite(dt)||dt<=0)return
+   let travel=lim(x,-edge,edge)-q.x
+   const old=q.x,move=lim(travel,-dt*17,dt*17)
+   q.x+=move;q.time+=dt
+   q.flashes=q.flashes.filter(e=>q.time-e.at<.48)
+   if(q.phase==='feed'){
+    while(q.morsels.length&&q.x+q.radius*.54>=q.morsels[0][0]){
+     let [at,tag]=q.morsels.shift()
+     q.radius+=.22
+     q.flashes.push({x:at,at:q.time,tag,good:true})
+    }
+    if(q.morsels.length===0)q.phase='choose'
+    return
+   }
+   if(q.phase==='choose'){
+    if(Math.min(Math.abs(q.x-foot),Math.abs(q.x+foot))<.42){
+     q.dir=q.x<0?-1:1
+     q.parts=paths(q.k,q.dir)
+     q.phase='fall'
+    }
+    return
+   }
+   let before=q.t
+   q.t+=dt
+   for(let p of q.parts.filter(p=>p.got===null&&p.land<=q.t).sort((a,b)=>a.land-b.land)){
+    const hitX=old+move*lim((p.land-before)/dt,0,1)
+    const range=(p.roof?.81:.69)*q.radius
+    p.near=Math.abs(p.goal-hitX)<=range
+    p.got=p.near&&(!p.roof||q.hits>=q.k.need)
+    if(p.got){q.hits++;q.radius+=p.roof?.11:.125}
+    if(p.roof)q.roof=p.got
+    q.flashes.push({x:p.goal,at:q.time,tag:p.roof?'Roof':'Floor',good:p.got})
+   }
+   if(q.parts.every(p=>p.got!==null)&&q.t>=Math.max(...q.parts.map(p=>p.land))+.32)q.phase='score'
+  }
+  // For the fixed speeds and arcs above. Verified against the reachable intervals and played inputs for all 54 routes.
+  const limit=(k,d)=>k.n===6&&k.c===2?d*k.sway<0?4:5:k.n
+  const capacity=k=>Math.max(limit(k,-1),limit(k,1))
+  function height(k,city){
+   let f=city[token(k)]-1
+   return Number.isInteger(f)&&f>=k.need&&f<=capacity(k)?f:0
+  }
+  function save(q,city){
+   const f=q.hits-1
+   if(q.phase!=='score'||!q.roof||!q.dir||!Number.isInteger(f)||f<q.k.need||f>limit(q.k,q.dir)||f<=height(q.k,city))return false
+   const id=token(q.k)
+   delete city[id];city[id]=q.hits
+   return true
+  }
+  function share(k,city,night){
+   const n=height(k,city)
+   return token(k)+(n||night?'-'+n+'-'+Number(night):'')
+  }
+  function job(s){
+   const m=/^(#drop-[012]{3})(?:-([0-6])-([01]))?$/.exec(s)
+   if(!m)return null
+   const k=read(m[1]),record=Number(m[2]||0)
+   if(record>capacity(k)||record&&record<k.need)return null
+   return {k,record,night:m[3]==='1'}
+  }
+  return {base,edge,foot,make,courses,token,read,start,paths,where,step,job,height,limit,capacity,share,save}
+ })()
+ if(typeof module!=='undefined'&&module.exports)module.exports={Pit}
+const $=v=>document.getElementById(v)
+const clamp=(n,a=0,b=1)=>Math.max(a,Math.min(n,b))
+const mix=(a,b,n)=>a+(b-a)*clamp(n)
+const smooth=t=>{t=clamp(t);return t*t*(3-2*t)}
+const pi=Math.PI,cos=Math.cos,sin=Math.sin
+function Blocks(el){
+ const W=el.width,H=el.height
+ const gl=el.getContext('webgl',{alpha:true,antialias:true,preserveDrawingBuffer:true,premultipliedAlpha:true})
+ const ctx=gl?null:el.getContext('2d')
+ const tris=[],far=[],cache=new Map()
+ let cx=W/2,cy=H/2,s=1,A=1,B=0,C=1,D=0,start=0
+ const rgb=(v,l)=>{
+  let key=v+l
+  if(!cache.has(key)){
+   let k=parseInt(v.slice(1),16)
+   cache.set(key,[clamp((k>>16)*l/255),clamp(((k>>8)&255)*l/255),clamp((k&255)*l/255)])
+  }
+  return cache.get(key)
+ }
+ let buf
+ if(gl){
+  const program=gl.createProgram()
+  for(let [type,src]of [[gl.VERTEX_SHADER,'attribute vec3 aPos;attribute vec3 aCol; varying vec3 v; void main(){gl_Position=vec4(aPos,1.);v=aCol;}'],[gl.FRAGMENT_SHADER,'precision mediump float;varying vec3 v;void main(){gl_FragColor=vec4(v,1.);}']]){
+   const sh=gl.createShader(type)
+   gl.shaderSource(sh,src);gl.compileShader(sh)
+   if(!gl.getShaderParameter(sh,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(sh))
+   gl.attachShader(program,sh)
+  }
+  gl.linkProgram(program);gl.useProgram(program)
+  if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error('Drawing program unavailable')
+  buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buf)
+  for(let k of ['aPos','aCol']){
+   let n=gl.getAttribLocation(program,k)
+   gl.enableVertexAttribArray(n);gl.vertexAttribPointer(n,3,gl.FLOAT,false,24,k==='aPos'?0:12)
+  }
+  gl.viewport(0,0,W,H);gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL)
+  gl.clearColor(0,0,0,0)
+ }
+ function camera(az,el,scale,ox=W*.5,oy=H*.5){
+  A=cos(az);B=sin(az);C=cos(el);D=sin(el);s=scale;cx=ox;cy=oy
+  tris.length=0;far.length=0
+ }
+ function point(x,y,z){
+  const h=B*x+A*z
+  return [cx+(A*x-B*z)*s,cy+(D*h-C*y)*s,C*h+D*y]
+ }
+ function face(p,color,l=1){
+  const c=rgb(color,l)
+  if(gl){
+   const add=v=>tris.push(v[0]*2/W-1,1-v[1]*2/H,-v[2]/145,...c)
+   for(let i=1;i<p.length-1;i++){add(p[0]);add(p[i]);add(p[i+1])}
+  }else{
+   let d=p.reduce((m,v)=>m+v[2],0)/p.length
+   far.push({d,p,c:'rgb('+c.map(q=>Math.round(q*255))+')'})
+  }
+ }
+ function draw(){
+  if(gl){
+   gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)
+   gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(tris),gl.DYNAMIC_DRAW)
+   gl.drawArrays(gl.TRIANGLES,0,tris.length/6)
+  }else{
+   ctx.clearRect(0,0,W,H)
+   far.sort((a,b)=>a.d-b.d)
+   for(let {p,c} of far){
+    ctx.fillStyle=ctx.strokeStyle=c;ctx.lineWidth=.62
+    ctx.beginPath();for(let [x,y]of p)ctx.lineTo(x,y)
+    ctx.closePath();ctx.fill();ctx.stroke()
+   }
+  }
+ }
+ function group(x=0,y=0,z=0,angle=0,scale=1,yaw=0){
+  const ca=cos(angle),sa=sin(angle),cb=cos(yaw),sb=sin(yaw)
+  function pos(a,b,c){
+   let i=ca*a-sa*b
+   return [x+scale*(i*cb+c*sb),y+scale*(sa*a+ca*b),z+scale*(c*cb-i*sb)]
+  }
+  const dot=(a,b,c)=>point(...pos(a,b,c))
+  const nx=(B*cb-A*sb)*C,ny=D,nz=(B*sb+A*cb)*C
+  const fx=nx*ca+ny*sa>0,fy=ny*ca-nx*sa>0,fz=nz>0
+  function box(a,b,c,w,h,d,col,lit=1){
+   let m=w*.5,n=h*.5,t=d*.5
+   let l=a-m,r=a+m,u=b+n,v=b-n,k=c-t,j=c+t
+   let xside=fx?r:l,yside=fy?u:v,zside=fz?j:k
+   face([dot(l,yside,k),dot(r,yside,k),dot(r,yside,j),dot(l,yside,j)],col,(fy?1.13:.55)*lit)
+   face([dot(xside,u,k),dot(xside,v,k),dot(xside,v,j),dot(xside,u,j)],col,(fx?.84:.76)*lit)
+   face([dot(l,u,zside),dot(r,u,zside),dot(r,v,zside),dot(l,v,zside)],col,(fz?.99:.88)*lit)
+  }
+  function disc(a,b,c,w,d,color,N=20){
+   let pts=[]
+   for(let i=0;i<N;i++){let o=2*pi*i/N;pts.push(dot(a+w*cos(o),b,c+d*sin(o)))}
+   face(pts,color)
+  }
+  function tube(a,b,c,r,len,color,ax='z',n=12,tw=0,r2=r){
+   const make=(o,h,r)=>ax==='z'?dot(a+r*cos(o),b+r*sin(o),c+len*h):ax==='y'?dot(a+r*cos(o),b+len*h,c+r*sin(o)):dot(a+len*h,b+r*cos(o),c+r*sin(o))
+   const a1=[],a2=[]
+   for(let i=0;i<n;i++){
+    let o=tw+i*2*pi/n
+    a1.push(make(o,-.5,r));a2.push(make(o,.5,r2))
+   }
+   for(let i=0;i<n;i++){
+    const j=(i+1)%n,o=tw+(i+.5)*2*pi/n
+    face([a1[i],a1[j],a2[j],a2[i]],color,Math.round((.84+.22*(ax==='y'?sin(o):sin(o+1)))*100)/100)
+   }
+   let fr=ax==='z'?fz:ax==='y'?fy:fx
+   face(fr?a2:a1,color,ax==='y'?1.18:.99)
+  }
+  function poly(pts,c,l){face(pts.map(p=>dot(...p)),c,l)}
+  return {pos,box,disc,tube,poly,dot}
+ }
+ return {point,group,draw,camera,mode:gl?'webgl':'canvas',W,H,face}
+}
+const world=Blocks($('stage')),ink=$('overlay').getContext('2d'),W=world.W,H=world.H
+function rectangle(x,y,w,h,r,fill){ink.beginPath();ink.roundRect(x,y,w,h,r);ink.fillStyle=fill;ink.fill()}
+function label(x,y,t,color='#122238',bg='#fff',width=0,size=27){
+ ink.font=`bold ${size}px "Segoe UI",Arial,sans-serif`
+ const w=Math.max(width,ink.measureText(t).width+size*1.06),h=size*1.58
+ x=clamp(x,w/2+5,W-w/2-5);y=clamp(y,h/2+5,H-h/2-5)
+ rectangle(x-w/2,y-h/2+3,w,h,h/2,'#13284050')
+ rectangle(x-w/2,y-h/2,w,h,h/2,bg)
+ ink.textAlign='center';ink.textBaseline='middle';ink.fillStyle=color;ink.fillText(t,x,y+1)
+}
+function burst(x,y,t,hue='#ffd63b',count=24){
+ for(let i=0;i<count;i++){
+  let a=i*2.4,r=(51+i%6*31)*t,p=x+cos(a)*r,q=y+sin(a)*r+160*t*t-135*t
+  ink.save();ink.translate(p,q);ink.rotate(a+t*7);ink.globalAlpha=clamp((1-t)*1.6)
+  rectangle(-7,-3,16,7,1,[hue,'#fff9eb','#ff9141'][i%3]);ink.restore()
+ }
+}
+function pine(P,x,y,z,k=1){
+ P.tube(x,y+.5*k,z,.09*k,k,'#a75c37','y',6)
+ P.tube(x,y+1.16*k,z,.55*k,1.05*k,'#168054','y',7,0,.08*k)
+ P.tube(x,y+1.55*k,z,.47*k,1.03*k,'#4ec74b','y',7,0,.04*k)
+}
+const motion=matchMedia('(prefers-reduced-motion: reduce)').matches
+const btn=(k,label,kind='',prop='')=>`<button type="button" data-op="${k}" class="${kind}" ${prop}>${label}</button>`
+function getLocal(key,otherwise){try{return JSON.parse(localStorage.getItem(key))??otherwise}catch{return otherwise}}
+function setLocal(key,value){try{localStorage.setItem(key,JSON.stringify(value));return true}catch{return false}}
+function shareField(url){
+ return `<div class="copy"><input id="share" aria-label="Challenge link" readonly value="${url}">${btn('copy','Copy link')}</div><small role="status" id="cNote">The link contains this challenge. No account needed.</small>`
+}
+async function copy(){
+ let t=$('share');if(!t)return;t.select()
+ try{await navigator.clipboard.writeText(t.value);if($('cNote'))$('cNote').textContent='Copied'}
+ catch{if($('cNote'))$('cNote').textContent='Link selected. Use Copy on this device.'}
+}
+const mac='#233653',cloud='#eeffff',lime='#b8fb52',port='#ff8329',ice='#60eaff'
+ const bodies=['#ff7758','#00beef','#238aee'],fa=['#a04742','#177bad','#184c95']
+ function backdrop(P){
+  const towers=night?['#263254','#232553','#39366f','#342951']:['#b3e6ff','#8ed9ef','#cceefe','#b5ddff']
+  for(let i=-6;i<=6;i++){
+   const x=i*3.13-1.7,h=3+((i+44)*13.147%5.4)
+   P.box(x,h*.5,-14,3.04,h,3.6,towers[(i+8)%4])
+   P.box(x,h+.2,-14,2.15,.44,2.8,'#baedff')
+   for(let y=.5;y<h-.36;y+=1.22)P.box(x,y,-12.16,2.25,.52,.04,night?'#a589ff':'#81c9e0')
+  }
+  P.box(0,-.44,-6.68,81,.56,9.02,'#78c780')
+  P.box(0,-.12,0,60,.24,8.78,night?'#1d264b':'#6c7d98')
+  for(let u of [-1,1]){
+   P.box(0,.026,3.94*u,55,.034,.08,cloud)
+   P.box(0,.078,4.95*u,58,.22,1.36,'#c3d3d8')
+   P.box(0,.014,4.33*u,55,.25,.1,'#fdf5c9')
+   for(let i=-7;i<=7;i++)P.box(i*2.5,.022,3.3*u,1.35,.032,.11,'#ffcf6d')
+  }
+  for(let i=-4;i<4;i++){
+   let x=i*4.29+2.14,h=[2.5,3.71,3.32,2.8][(i+4)%4]
+   let col=night?'#444987':['#f3988e','#1fc2aa','#f6be61','#788ad2'][(i+5)%4]
+   P.box(x,h*.5,-8,4.03,h,3.6,col)
+   P.box(x,h,-8,4.29,.32,3.8,'#ffeed3')
+   P.box(x,h+.25,-8,2.69,.28,2.85,col)
+   P.box(x,1.05,-6.19,3.35,1.55,.08,'#1d769d')
+   for(let j of [-1,1])P.box(x+j*.57,1.06,-6.14,.11,1.68,.12,'#fff5bb')
+   for(let j=-3;j<=3;j++)P.box(x+j*.516,1.91,-5.94,.515,.29,.62,j%2?'#fff6d7':col)
+   if(h>3)P.box(x,2.76,-6.19,3.13,.52,.15,'#ceebff')
+   if(i%2)pine(P,x+1.85,.12,-4.96,.94)
+  }
+  for(let x of [-10,10]){
+   P.box(x,1.38,-4.13,.11,2.74,.12,mac)
+   P.box(x,2.8,-3.81,.14,.14,.87,mac)
+   P.box(x,2.73,-3.45,.24,.21,.63,'#ffe377')
+   P.box(x,2.65,-3.45,.21,.1,.48,cloud)
+  }
+ }
+ function treat(x,k){
+  let p=world.group(x,.047,0)
+  p.disc(0,.013,0,.77,.47,'#485773',16)
+  if(k==='Cone'){
+   p.box(0,.084,0,.76,.15,.75,'#ff5e21')
+   for(let i=0;i<3;i++)p.tube(0,.32+i*.31,0,.37-i*.1,.32,i===1?cloud:port,'y',8,0,.27-i*.10)
+  }else if(k==='Bin'){
+   p.box(0,.53,0,.79,1,.75,'#16cf9a')
+   p.box(0,.99,0,.91,.17,.83,'#137867')
+   p.box(0,.67,.386,.39,.23,.02,cloud)
+  }else if(k==='Hydrant'){
+   p.tube(0,.55,0,.3,1,'#ed3925','y')
+   p.tube(0,1.07,0,.37,.31,'#ff5041','y',10,0,.19)
+   p.tube(0,.67,0,.17,.84,'#be2830','x')
+   p.tube(0,.67,.26,.178,.23,cloud)
+   p.tube(0,.17,0,.35,.18,mac,'y')
+  }else{
+   let van=k==='Van',cart=k==='Cart',w=cart?1.25:van?2:1.83,c=cart?'#ff534c':van?'#ffd134':'#ed3767'
+   p.box(0,.401,0,w,.49,1,c)
+   p.box(-.09,.82,0,w*(van?.9:.64),van?.68:.49,.96,c)
+   p.box(-.04,.85,.49,w*(van?.72:.54),.33,.04,'#254e86')
+   p.box(w*.5-.21,.46,.508,.27,.15,.01,'#fffacf')
+   if(cart){
+    p.box(0,.77,.52,.97,.74,.02,ice)
+    for(let x=-2;x<=2;x++)p.box(x*.26,1.17,0,.26,.18,1.18,x%2?port:cloud)
+   }
+   for(let j of [-1,1]){p.tube(j*w*.31,.21,.506,.22,.17,mac,'z',9);p.tube(j*w*.31,.21,.604,.1,.03,cloud,'z',8)}
+  }
+ }
+ function storey(p,k,i){
+  let col=night?'#4d49a1':bodies[k.a]
+  p.box(0,0,0,3.53,1.03,2.29,col)
+  p.box(0,-.44,0,3.76,.18,2.55,cloud)
+  for(let j=-1;j<=1;j++){
+   p.box(j*1.082,.029,1.161,.97,.68,.092,fa[k.a])
+   p.box(j*1.082,.088,1.223,.82,.48,.07,night?['#ff75c8','#34f3ff','#ffc953'][(i+2+j)%3]:k.a===0?'#ffdf91':i%2&&j===1?'#c5fcff':ice)
+   p.box(j*1.082-.31,.07,1.271,.066,.42,.035,cloud)
+  }
+  for(let d of [-1,1]){
+   p.box(d*1.749,.048,1.102,.156,.91,.24,'#d3e9fc')
+   p.box(d*1.784,.02,-.061,.074,.64,1.87,fa[k.a])
+   p.box(d*1.831,.069,.16,.034,.42,1.12,ice)
+  }
+ }
+ function crown(p,k){
+  p.box(0,-.19,0,3.84,.53,2.55,'#fc6711')
+  p.box(0,.046,0,3.95,.21,2.69,'#ffb522')
+  p.box(0,-.124,1.31,2.93,.21,.08,'#ffe45a')
+  for(let i of [-1,1])p.box(i*1.56,.23,0,.25,.23,2,cloud)
+  p.tube(0,.274,0,.68,.26,mac,'y',12)
+  p.tube(0,.468,0,.51,.16,'#fff6bc','y',12)
+  p.tube(0,.75,0,.38,.52,'#fa291a','y',12,0,.31)
+  p.box(-.17,.8,.34,.11,.32,.05,'#ffd9a6')
+  if(k.c===1)for(let s of [-1,1]){
+   p.box(s*1.07,.69,0,.058,1.02,.06,mac)
+   p.tube(s*1.07,1.04,0,.15,.37,'#ed2778','y',8,0,.405)
+   p.tube(s*1.07,1.39,0,.408,.4,'#ff4a92','y',8,0,.27)
+   p.box(s*1.07-.11,1.44,.36,.12,.22,.064,'#fffad2')
+  }
+  if(k.c===2)for(let j of [-1,1]){
+   p.tube(j*1.14,.41,0,.369,.98,'#30416b','x',9)
+   p.tube(j*1.14,.41,0,.39,.28,'#1bdfff','x',9)
+  }
+ }
+ function ring(p,x,r,win=false){
+  for(let [h,s,c]of [[.052,1.083,'#335a42'],[.062,1.047,night?'#ff7cf4':'#a4f638'],[.069,.941,'#edffc0'],[.076,.872,'#357e2f'],[.081,.81,'#070918']])p.disc(x,h,0,s*r*1.18,s*r*1.25,win&&s>1?'#ffce30':c,36)
+ }
+ function towerPlot(q){
+  const P=world.group(),k=q.k
+  backdrop(P)
+  for(let [x,t]of q.morsels)treat(x,t)
+  const falling=q.phase==='fall'||q.phase==='score'
+  if(!falling)P.disc(0,.025,-.04,2.19,1.75,'#485372',12)
+  const ends=falling?Math.max(.001,1-smooth((q.t-.76)/.78)):1
+  for(let d of [-1,1]){
+   if(q.dir===d||ends<.02)continue
+   let l=Pit.foot*d
+   let Z=world.group(l,.02,0,0,ends)
+   Z.box(0,.81,0,.46,1.66,1.76,q.phase==='choose'?lime:cloud)
+   for(let h of [.18,1.39])Z.box(0,h,0,.57,.24,1.91,mac)
+   for(let h of [.46,1.08])Z.box(0,h,.91,.41,.21,.069,'#ffcc44')
+  }
+  ring(P,q.x,q.radius,q.roof)
+  if(!falling){
+   for(let i=0;i<=k.n;i++){
+    const p=world.group(0,Pit.base+.55+i*1.09,0)
+    if(i===k.n)crown(p,k);else storey(p,k,i)
+   }
+  }else{
+   for(let piece of q.parts){
+    const mt=Pit.where(piece,Math.min(piece.land,q.t)),done=piece.got!==null
+    const burst=clamp((q.t-piece.land)/.24)
+    if(done&&burst>=1)continue
+    const shrink=done?1-smooth(burst):1
+    const b=piece.got?mix(mt.x,q.x,burst):mt.x
+    const p=world.group(b,mt.y+(done?piece.got?-burst:.63*sin(burst*pi):0),0,mt.rot+(piece.got?burst*2:0),shrink)
+    if(!done&&q.t>.28&&piece.roof===false)P.disc(piece.goal,.041,0,.34,.49,'#bbf3ff',12)
+    if(piece.roof){crown(p,k)
+     if(k.c===2&&q.t>piece.release&&!done)p.tube(1.97*q.dir,.41,0,.27,.7,'#ffd326','x',9)
+    }else storey(p,k,piece.i)
+   }
+  }
+ }
+const tones=['#ffbd43','#77f1ff','#bbfb4d']
+ function dotRing(x,y,w,h,c,fill=false){
+  ink.beginPath();ink.ellipse(x,y,w,h,0,0,2*pi)
+  if(fill){ink.fillStyle=c;ink.fill()}else{ink.strokeStyle=c;ink.lineWidth=7;ink.stroke()}
+ }
+ function skyline(){
+  document.body.classList.toggle("night",night)
+  let b=inBuild?Pit.start(draft):q
+  const k=b.k
+  world.camera(.065,.415,49,600,525)
+  towerPlot(b)
+  world.draw()
+  ink.clearRect(0,0,1200,700)
+  const proj=x=>600+x*49
+  if(inBuild)return
+  const m=q.phase,cap=b.parts.at(-1)
+  if(m==='feed'){
+   if(b.morsels.length===3)label(proj(-6.98),423,'You',mac,lime,121,37)
+   const x0=proj(b.x)
+   if(x0<470){
+    ink.save();ink.lineWidth=8;ink.shadowColor='#112d47';ink.shadowOffsetY=4
+    ink.lineCap='round';ink.lineJoin='round';ink.strokeStyle='#d1ff86'
+    for(let x=x0+42;x<596;x+=49){
+     ink.beginPath();ink.moveTo(x,592);ink.lineTo(x+16,608);ink.lineTo(x,624);ink.stroke()
+    }
+    ink.restore()
+   }
+   label(600,649,'Slide to eat',cloud,mac,0,35)
+  }
+  if(m==='choose'){
+   for(let d of [-1,1]){
+    let x=proj(d*Pit.foot)
+    label(x+104*d,490,d<0?'Left  →':'←  Right',mac,lime,0,33)
+   }
+   label(600,643,'Bite a leg',cloud,mac,0,38)
+  }
+  if(m==='fall'){
+   const need=k.need-b.hits
+   const last=cap.goal
+   if(cap.got===null){
+    let col=need>0?'#ffc653':'#ffc82a'
+    dotRing(proj(last),543,43,20,col)
+    ink.beginPath()
+    ink.strokeStyle='#ffcd45';ink.lineWidth=5
+    ink.moveTo(proj(last),569);ink.lineTo(proj(last),593);ink.stroke()
+    label(proj(last),620,need>0?'Roof':'Catch!',mac,col,0,34)
+   }
+   if(b.t>.1&&need>0){
+    let step=b.parts.find(t=>t.got===null&&!t.roof)
+    if(step){
+     const x=proj(step.goal)
+     dotRing(x,524,38,19,'#75eaff')
+     label(x,450,'↓',ice,mac,64,43)
+    }
+   }
+   let msg=need>0?`Catch ${need} floor${need>1?'s':''}`:b.roof?'Roof caught!':'Now the roof!'
+   const pt=Pit.where(cap,Math.max(b.t,0))
+   label(pt.x<0?963:237,69,msg,mac,need>0?ice:lime,0,37)
+  }
+  if(m==='score'){
+   let live=q.roof
+   if(live){
+    let count=0,x=0
+    const cityKeys=Object.keys(city).filter(t=>Pit.height(Pit.read('#'+t),city)>0&&t!==Pit.token(k)).slice(-4).concat(Pit.token(k))
+    for(let key of cityKeys){
+     let h=Pit.read('#'+key)
+     if(!h)continue
+     let n=Pit.height(h,city)+1
+     let x=(count++-(cityKeys.length-1)*.5)*4
+     for(let i=0;i<n;i++){
+      let p=world.group(x,.61+i*1.04,0,0,.954)
+      if(i===n-1)crown(p,h);else storey(p,h,i)
+     }
+    }
+    world.draw()
+    if(!motion)burst(595,236,.73,lime,43)
+   }
+   label(600,85,live?improved?'★  Skyline upgraded':'★  Roof caught':cap.near?'Hole too small':'Roof missed',live?mac:cloud,live?lime:'#922f44',0,42)
+  }
+  if(!motion&&m!=='score'){
+   for(let e of b.flashes){
+    let elapsed=(b.time-e.at)/.48
+    if(elapsed>=0&&elapsed<1)burst(proj(e.x),499,elapsed,e.good?lime:'#ffa05c',13)
+   }
+  }
+ }
+const townKey='ps-41-streets',memo=getLocal(townKey,{})
+ const city=Object.fromEntries(Object.entries(memo&&typeof memo==='object'?memo:{}).filter(([k,v])=>Pit.read('#'+k)&&Number.isInteger(v)&&v>=1&&v<=7))
+ let q,index=0,target=0,inBuild=false,draft=null,share='',frame=0,last=0,freeze=false,keyMove=0,slower=false
+ const stage=$('stage')
+ stage.tabIndex=0
+ let night=false,record=0,firstBest=0,improved=false
+ const toUrl=k=>'https://callumtc.github.io/play-shelf-7q4m/#try/s41/'+Pit.share(k,city,night)
+ const weather=k=>['Still air','Wind ←','Wind →'][k.b]
+ const meaning=k=>['The beacon lands on the falling side.','The balloon floats on the wind.','The jets throw the roof back across the street.'][k.c]
+ const short=k=>k.floors+' · '+k.cap
+ const amount=n=>n+' floor'+(n===1?'':'s')
+ const aimText=k=>'Catch '+amount(k.need)+', then the orange roof.'
+ function begin(k,i=-1,high=0){
+  record=high;firstBest=Pit.height(k,city);improved=false
+  if(frame)cancelAnimationFrame(frame)
+  frame=last=0;inBuild=freeze=false;share='';keyMove=0
+  q=Pit.start(k);target=q.x;index=i;draft=k
+  refresh()
+ }
+ function loadTower(){
+  const challenge=Pit.job(location.hash)
+  night=!!challenge?.night
+  if(challenge)begin(challenge.k,-1,challenge.record)
+  else begin(Pit.courses[0],0)
+ }
+ function ribbon(){
+  let n=q.k.need,h=Math.max(0,q.hits-(q.roof?1:0)),enough=h>=n
+  $('status').innerHTML=`<div class="steps">${[0,1,2].slice(0,n).map((v)=>`<i class="${h>v?'done':''}"></i>`).join('')}<b>${h} of ${q.k.n} floors</b></div><span class="pill ${enough?'ready':'yellow'}">${q.roof?'Roof saved':enough?'Ready for roof':'Need '+amount(n-h)}</span>`
+  $('plan').innerHTML=inBuild?'':`<div class="rail" id="rail" aria-hidden="true"><div class="guide"></div><i id="handle"></i></div><div class="row tips"><span>${weather(q.k)}</span><span>${q.k.cap} roof</span></div>`
+  slider()
+ }
+ function slider(){
+  const handle=$('handle')
+  if(handle)handle.style.left=50+q.x*49/12+'%'
+ }
+ function refresh(){
+  const p=q.phase,k=q.k,floors=q.hits-Number(q.roof),count=Object.keys(city).length,custom=index<0
+  let bits=''
+  $('chapter').textContent=inBuild?'Build a challenge':custom?'Custom street':`City block ${index+1} / 3`
+  $('hud').innerHTML=`<div class="row"><span class="pill sky">${short(inBuild?draft:k)}</span>${p!=='score'&&!inBuild?btn('speed',slower?'Slow':'Speed ×1','toggle',`aria-pressed="${slower}" title="Toggle practice speed"`):`<b>${count} / 27 saved</b>`}</div>`
+  ribbon()
+  if(inBuild){
+   let row=(id,name,set,at)=>`<div class="option"><b>${name}</b><div class="picks">${set.map((v,i)=>btn(id+i,v,'',`aria-pressed="${i===at}"`)).join('')}</div></div>`
+   bits=`<h2>Make a skyline challenge</h2>${row('floors','Height',['2 floors','4 floors','6 floors'],draft.a)}${row('wind','Wind',['Still','← West','East →'],draft.b)}${row('cap','Rooftop',['Beacon','Balloon','Jet'],draft.c)}<p>${meaning(draft)} ${Pit.height(draft,city)?'Shared mark · '+amount(Pit.height(draft,city))+'.':''}</p>`
+   $('status').innerHTML=`<b>${aimText(draft)}</b>`
+   bits+=`${share?shareField(share):btn('make','Create a link','main wide')}<div class="choices">${btn('preview','Play this tower','path')}${btn('back','Back','link')}</div>`
+  }else if(p==='feed'){
+   bits=`<h2>Eat your way to the tower</h2><p>Slide the ${night?'pink':'green'} hole over the ${k.snacks[0][1].toLowerCase()}, then keep going. You’ll grow big enough to eat a pillar.</p>
+    <div class="snacks">${k.snacks.map(([x,t])=>`<span class="${q.morsels.some(y=>x===y[0])?'':'gone'}">${t}</span>`).join('<i>›</i>')}</div>
+    ${btn('feed','Eat the row →','main wide')}<p>${aimText(k)} <b>${record?`Friend’s mark · ${amount(record)}.`:firstBest?`Your best · ${amount(firstBest)}.`:'Keep every floor you catch.'}</b></p>`
+  }else if(p==='choose'){
+   bits=`<h2>Which way should it fall?</h2><p>Eat one support to tip the building that way. <b>${meaning(k)}</b> ${k.a===2&&k.c===2?`The roof can return before you get all six floors.`:''}</p>
+    <div class="choices">${btn('left','← Left leg','main')}${btn('right','Right leg →','main')}</div>
+    <p>${aimText(k)} Slide over the blue marks first. The gold ring shows where the roof lands.</p>`
+  }else if(p==='fall'){
+   const need=k.need-q.hits
+   bits=freeze?`<h2>Paused</h2><p>Pick up where you left off.</p>${btn('pause','Resume','main wide')}`:
+    `<h2>${need>0?`Catch ${amount(need)}`:q.roof?'Roof caught!':'Go for the roof!'}</h2><p>Slide the hole under ${need>0?'the blue arrow. Catch enough falling floors to widen the rim.':'the gold ring. '+meaning(k)}</p>${btn('pause','Pause','link')}`
+  }else{
+   const cap=q.parts.at(-1),all=q.roof&&q.hits===k.n+1
+   const best=Pit.height(k,city),allowed=Pit.limit(k,q.dir),max=Pit.capacity(k)
+   let title=!q.roof?cap.near?'Too small for the roof':'The roof got away':all?'Clean sweep!':improved?firstBest?'New personal best!':'Building saved!':'Roof caught!'
+   let sub=q.roof?`You caught the roof and ${floors} of ${k.n} floors. ${index===2?'You own the skyline. Try mixing the three roofs with a new tower.':all?'You caught every piece.':'Can you take another floor before you turn?'}`:cap.near?`The roof landed on you. You needed ${amount(k.need)} to eat it. Start at the blue arrow.`:`You ate ${amount(floors)}. ${meaning(k)} End on the gold ring.`
+   bits=`<h2>${title}</h2><p>${sub}</p>`
+   if(q.roof){
+    const vs=record?floors===record?'You matched your friend. ':floors>record?'You beat the shared mark! ':'Your friend saved '+amount(record)+'. ':''
+    const tip=floors===max?'That’s the tallest possible catch.':allowed<max&&floors===allowed?'Try the other leg. It gives you one more floor.':floors<allowed?'Go for one more floor before the roof.':''
+    bits=`<h2>${title}</h2><p>${vs}This catch saved <b>${amount(floors)}</b>. Your skyline keeps ${amount(best)}. ${tip}</p>`
+   }
+   if(!q.roof)bits+=btn('retry','Try again','main wide')
+   if(q.roof&&index>=0&&index<2)bits+=btn('next','Next · '+Pit.courses[index+1].floors,'main wide')
+   if((q.roof&&index===2)||custom)bits+=btn('build','Build a challenge',q.roof?'main wide':'path wide')
+   if(q.roof)bits+='<div class="choices">'+btn('retry','Play again','link')+btn('night',night?'Daylight':'Night preview','link')+'</div>'
+   if(q.roof&&index>=0&&index<2)bits+=btn('build','Send this tower','link')
+   if(q.roof&&(custom||index===2)&&count<27)bits+=btn('another','Find a new street','path')
+   if(index===2||custom)bits+=btn('home','First street','link wide')
+  }
+  $('station').innerHTML=bits
+  let levels=Pit.courses
+  $('locker').innerHTML=inBuild||p==='fall'?'':`<div class="collect">${levels.map((z,i)=>`<div class="${i===index?'lit':''}"><span class="building city-${i}"></span><b>${z.floors} ${Pit.height(z,city)||''}</b></div>`).join('')}</div>`
+  skyline()
+ }
+ function wake(){if(!frame&&!freeze&&!inBuild&&q.phase!=='score'){last=performance.now();frame=requestAnimationFrame(loop)}}
+ function loop(now){
+  frame=0
+  if(inBuild||freeze||q.phase==='score')return
+  const dt=clamp((now-last)*.001,0,.048)
+  last=now
+  let phase=q.phase,hits=q.hits,remain=q.morsels.length
+  const factor=phase==='fall'?(q.t<.98?1:.395)*(slower?.61:1):1
+  let sec=dt*factor
+  while(sec>1e-7){
+   let part=Math.min(.008,sec)
+   if(keyMove&&phase==='fall')target=clamp(target+keyMove*10*part,-Pit.edge,Pit.edge)
+   Pit.step(q,target,part)
+   sec-=part
+   if(q.phase!==phase){
+    if(q.phase==='choose')target=0
+    if(q.phase==='fall')target=Pit.foot*q.dir
+    if(q.phase==='score'&&q.roof){
+     improved=Pit.save(q,city)
+     if(improved)setLocal(townKey,city)
+    }
+    break
+   }
+  }
+  if(phase!==q.phase||hits!==q.hits||remain!==q.morsels.length)refresh()
+  else{skyline();slider()}
+  if(q.phase==='fall'||q.phase!=='score'&&(Math.abs(target-q.x)>.002||q.flashes.length))frame=requestAnimationFrame(loop)
+ }
+ function steer(x){
+  if(inBuild||freeze||q.phase==='score')return
+  target=clamp(x,-Pit.edge,Pit.edge)
+  wake()
+ }
+ function action(k){
+  if(k==='home')return begin(Pit.courses[0],0)
+  if(k==='copy')return copy()
+  if(k==='retry')return begin(q.k,index,record)
+  if(k==='night'){night=!night;share=''}
+  if(k==='another'){
+   for(let i=1;i<=27;i++){
+    let no=(q.k.a*9+q.k.b*3+q.k.c+5*i)%27
+    let row=Pit.make(Math.floor(no/9),Math.floor(no/3)%3,no%3)
+    if(!Pit.height(row,city))return begin(row)
+   }
+  }
+  if(k==='next'&&index>=0&&index<2)return begin(Pit.courses[index+1],index+1)
+  if(k==='feed')return steer(0)
+  if(k==='left'||k==='right')return steer(Pit.foot*(k==='left'?-1:1))
+  if(k==='speed')slower=!slower
+  if(k==='pause'){freeze=!freeze;if(!freeze)wake()}
+  if(k==='build'){draft=q.k;share='';inBuild=true}
+  if(k==='back')inBuild=false
+  if(k==='preview')return begin(draft)
+  if(k==='make')share=toUrl(draft)
+  if(/^(floors|wind|cap)[012]$/.test(k)){
+   const dim=+k.at(-1)
+   draft=Pit.make(k.startsWith('floors')?dim:draft.a,k.startsWith('wind')?dim:draft.b,k.startsWith('cap')?dim:draft.c)
+   share=''
+  }
+  refresh()
+ }
+ document.addEventListener('click',e=>{const b=e.target.closest('[data-op]');if(b)action(b.dataset.op)})
+ let drag=null
+ function position(e){
+  const z=stage.getBoundingClientRect()
+  steer(((e.clientX-z.left)/z.width-.5)*1200/49)
+ }
+ for(let node of [stage,$('plan')]){
+  node.addEventListener('pointerdown',e=>{
+   if(inBuild||!e.isPrimary||e.button!==0)return
+   drag=e.pointerId;node.setPointerCapture(drag);position(e)
+  })
+  node.addEventListener('pointermove',e=>{if(drag===e.pointerId)position(e)})
+  node.addEventListener('lostpointercapture',()=>{drag=null})
+ }
+ document.addEventListener('keydown',e=>{
+  if(e.altKey||e.ctrlKey||e.metaKey||inBuild||e.target.closest('input'))return
+  if(e.key==='Escape'&&q.phase==='fall'&&!e.repeat)return action('pause')
+  const d=['a','ArrowLeft'].includes(e.key)?-1:['d','ArrowRight'].includes(e.key)?1:0
+  if(!d||q.phase==='score'||freeze)return
+  e.preventDefault()
+  if(q.phase==='feed')return action('feed')
+  if(q.phase==='choose')return action(d===1?'right':'left')
+  if(!e.repeat){target=q.x;keyMove=d}
+ })
+ document.addEventListener('keyup',e=>{if(['a','d','ArrowLeft','ArrowRight'].includes(e.key))keyMove=0})
+ window.addEventListener('blur',()=>keyMove=0)
+ document.addEventListener('visibilitychange',()=>{if(document.hidden&&q.phase==='fall'&&!freeze)action('pause')})
+ window.addEventListener('hashchange',loadTower)
+ loadTower()
+</script></body></html>
