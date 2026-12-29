@@ -35,8 +35,12 @@ footer span{font-size:clamp(11px,2.8vw,14px);color:#d3e9f4;font-weight:600}
 #enamel::before{content:"";display:inline-block;width:12px;height:12px;margin-right:5px;vertical-align:-2px;border-radius:50%;background:radial-gradient(circle at 30% 25%,#ffe3bd,#e39562 40%,#a34e31 75%,#6e392a);border:1px solid #f4bd8e}
 @media(max-width:380px){header,footer{padding:7px 8px;gap:6px}button{padding:7px 8px}.hud{top:6px;left:6px;right:6px}}
 </style>
-</head>
-<body>
+<style>
+body[data-loading] #scene{visibility:hidden}
+#gameLoad43{position:fixed;inset:0;z-index:9999;display:flex;justify-content:center;align-items:center;gap:10px;background:#14151e;color:#f0f1f7;font:bold 15px system-ui,sans-serif}
+#gameLoad43::before{content:"";width:10px;height:10px;border-radius:50%;background:#bef655;box-shadow:0 0 14px #bef65577}
+</style></head>
+<body data-loading><div id="gameLoad43" role="status">Loading game…</div>
 <header><div class="badge" aria-hidden="true"></div><h1>Roll Up Traffic!</h1><button id="sound" aria-pressed="false">Sound off</button></header>
 <main>
 <canvas id="scene" tabindex="0" aria-label="Drag left and right to steer the magnetic wreckball"></canvas>
@@ -647,7 +651,7 @@ globalThis.Sim = (() => {
   updateHud();frame=requestAnimationFrame(loop);
 })();
 </script>
-<script>
+<script>document.body.removeAttribute('data-loading');document.getElementById('gameLoad43').remove()</script><script>
 if(location.search==='?round=1'&&parent!==self){
  const step=Sim.step
  const starts=new WeakSet(),ends=new WeakSet()

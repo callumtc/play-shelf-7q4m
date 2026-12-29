@@ -33,8 +33,12 @@ button:focus-visible{outline:2px solid #ffd46d}
 #next{background:linear-gradient(#ffdb6d,#f5a437);color:#473019;box-shadow:inset 0 2px #fff1b5,0 3px #a56223;width:100%}
 @media(max-height:590px){header{padding:6px 10px}.badge{width:30px;height:30px;font-size:19px}footer{padding:5px 9px}}
 </style>
-</head>
-<body>
+<style>
+body[data-loading] #scene{visibility:hidden}
+#gameLoad43{position:fixed;inset:0;z-index:9999;display:flex;justify-content:center;align-items:center;gap:10px;background:#14151e;color:#f0f1f7;font:bold 15px system-ui,sans-serif}
+#gameLoad43::before{content:"";width:10px;height:10px;border-radius:50%;background:#bef655;box-shadow:0 0 14px #bef65577}
+</style></head>
+<body data-loading><div id="gameLoad43" role="status">Loading game…</div>
 <main class="app">
 <header><div class="badge" aria-hidden="true">⚙</div><div><h1>Tree Shredder!</h1><div class="sub" id="familyName">WOODWORKS · BROAD CROWN</div></div><div class="power"><b id="tierName">Scout saw</b><div class="pips" aria-hidden="true"><i class="on"></i><i></i><i></i></div></div></header>
 <section class="stage">
@@ -760,7 +764,7 @@ globalThis.Sim=(()=>{
   if(!document.hidden)raf=requestAnimationFrame(loop);
 })();
 </script>
-<script>
+<script>document.body.removeAttribute('data-loading');document.getElementById('gameLoad43').remove()</script><script>
 if(location.search==='?round=1'&&parent!==self){
  const step=Sim.step
  const starts=new WeakSet(),ends=new WeakSet()

@@ -46,8 +46,12 @@ footer{min-height:54px;border-top:1px solid #483755;gap:9px}
 .fleet i{width:11px;height:11px;border:2px dotted #74576f;border-radius:50%;background:#301d39}
 .fleet .owned{border-color:#ffa742;background:radial-gradient(#623f3a 1px,#ffd780 2px)}
 .fleet .earned{border-color:#b0ff75;background:radial-gradient(#27614c 1px,#7bffaa 2px);box-shadow:0 0 5px #7bffac69}
+</style><style>
+body[data-loading] #scene{visibility:hidden}
+#gameLoad43{position:fixed;inset:0;z-index:9999;display:flex;justify-content:center;align-items:center;gap:10px;background:#14151e;color:#f0f1f7;font:bold 15px system-ui,sans-serif}
+#gameLoad43::before{content:"";width:10px;height:10px;border-radius:50%;background:#bef655;box-shadow:0 0 14px #bef65577}
 </style></head>
-<body><main>
+<body data-loading><div id="gameLoad43" role="status">Loading game…</div><main>
 <header><div class="brand">FREE<span>DIG!</span></div>
 <div><div class="sub" id="count">1 of 7 saws</div><div id="teeth" aria-hidden="true"><b></b><b></b><b></b><b></b><b></b><b></b><b></b></div></div>
 <div><div class="sub">Haul</div><strong id="score">0</strong></div><span id="timer">0.0s</span>
@@ -1072,7 +1076,7 @@ if(exhibit)startRidge(Number(exhibit[1]))
 requestAnimationFrame(loop)
 })()
 </script>
-<script>
+<script>document.body.removeAttribute('data-loading');document.getElementById('gameLoad43').remove()</script><script>
 if(location.search==='?round=1'&&parent!==self){
  const step=Sim.step
  const starts=new WeakSet(),ends=new WeakSet()

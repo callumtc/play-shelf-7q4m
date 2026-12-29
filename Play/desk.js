@@ -2320,8 +2320,9 @@ function showDrill(id){
  const z=DATA.drilling,m=z.fast
  const pages={picks:'Games',fast:'Fresh charts',week:'New games',market:'Market',play:'Play tests',pass:'Passes',jury:'Critics',test:'Blind test'}
  if(priv)pages.drafts='Drafts'
- const tab=id==='day'?'day':Object.hasOwn(pages,id)?id:'picks'
+ const tab=['day','shops'].includes(id)?id:Object.hasOwn(pages,id)?id:'picks'
  const intro={
+ shops:['What are these games selling?','Compare 15 public offers with the three playable concepts. Pick a concept to see which purchase might make sense and what could ruin the game.'],
  day:['Did two gains last?','Four ways to pick eight games from Up & Coming. We fixed each list before the next morning and kept the same game IDs, including any that left the chart.'],
  picks:['One saw to a mountain eater','Test Free Dig and two challengers. The games are free, playable browser prototypes. You can save and share the ideas without an account.'],
  fast:['What’s moving on Roblox?','Compare chart rank with active players. A game can move up while losing players. Each reading is a dated snapshot.'],
@@ -2337,10 +2338,11 @@ function showDrill(id){
  $('page').innerHTML=`<div class="b41 b41desk d43" data-d43="${tab}">
  <div class="b41crumb"><a href="#charts" class="small-link">${ic('left')} Trends</a><span>Last chart read ${t43stamp(m.points.at(-1)['up-and-coming'][0])} UTC</span></div>
  ${navHeader('Play Shelf',intro[0],intro[1],['picks','jury'].includes(tab)?blindButton():'')}
- <div class="b41nav" role="navigation" aria-label="Machine study">${Object.entries(pages).map(([k,n],i)=>`<a href="#charts/drill/${k}" class="b41tab" ${tab===k?'aria-current="page"':''}>${ic(ico[i])}${n}</a>`).join('')}</div>
+ <div class="b41nav" role="navigation" aria-label="Machine study">${Object.entries(pages).map(([k,n],i)=>`<a href="#charts/drill/${k}" class="b41tab" ${(tab===k||tab==='day'&&k==='fast'||tab==='shops'&&k==='pass')?'aria-current="page"':''}>${ic(ico[i])}${n}</a>`).join('')}</div>
  <section id="drill43"></section></div>`
  const el=$('drill43')
  if(tab==='test'){test43(el);return}
+ if(tab==='shops'){shops43(el,m);return}
  if(tab==='day'){matched43(el,m.matched);return}
  if(tab==='fast'||tab==='week'){rapid43(el,tab,m);return}
  if(tab==='drafts'){
@@ -2454,7 +2456,7 @@ function rapid43(el,mode,m){
    ['Entered this chart',newcomers.length,'Absent in the previous sample'],
    ['Higher rank, fewer players',moved.length?falseRise.length+' / '+moved.length:'—',moved.length?'Of games that rose in rank':'No rank gains this interval','d43amber']
   ]
-  $('d43stats').innerHTML=d43metrics(metrics)+`<div class="d43context">${young?`<b>${t43stamp(recent)} UTC</b> · ${m.windows.length} ${m.windows.length===1?'reading':'readings'}. Of ${t43num(m.all)} experience records reviewed, ${m.selected} were created in the seven days ending ${t43stamp(m.base)} UTC. Some games may be re-releases. ${m.windows.length>1?'Counts compared with '+t43stamp(m.windows.at(-2))+' UTC.':''}`:`<b>${t43stamp(lo)} → ${t43stamp(hi)} UTC</b> · ${intervalText(deltaMin)}. ${deltaMin>90?'This spans different times of day. ':''}${current[1].length} organic positions. ${best?esc(best.title)+' gained the most players ('+t43diff(best.delta)+').':'No verified positive change.'} ${d43out('https://www.roblox.com/charts/'+board,'Roblox chart')} · <a class="small-link" href="#charts/drill/day">Next-day test ${ic('next')}</a>`}</div>`
+  $('d43stats').innerHTML=d43metrics(metrics)+`<div class="d43context">${young?`<b>${t43stamp(recent)} UTC</b> · ${m.windows.length} ${m.windows.length===1?'reading':'readings'}. Of ${t43num(m.all)} experience records reviewed, ${m.selected} were created in the seven days ending ${t43stamp(m.base)} UTC. Some games may be re-releases. ${m.windows.length>1?'Counts compared with '+t43stamp(m.windows.at(-2))+' UTC.':''}`:`<b>${t43stamp(lo)} → ${t43stamp(hi)} UTC</b> · ${intervalText(deltaMin)}. ${deltaMin>90?'This spans different times of day. ':''}${current[1].length} organic positions. ${best?esc(best.title)+' gained the most players ('+t43diff(best.delta)+').':'No verified positive change.'} ${d43out('https://www.roblox.com/charts/'+board,'Roblox chart')} · <a class="small-link" href="#charts/drill/day">Next-day test ${ic('next')}</a> · <a class="small-link" href="#charts/drill/shops">9 shops ${ic('next')}</a>`}</div>`
   $('d43filters').innerHTML=Object.entries(names).filter(([a])=>a!=='twice'||trio).map(([a,b])=>button(a,b,a===category)).join('')
   if(pair)rows=pace.rising
   else if(category==='tie')rows=rows.filter(q=>q.tags)
@@ -2482,7 +2484,7 @@ function rapid43(el,mode,m){
   $('d43body').innerHTML=hint+`<div class="d43table">${rows.slice(0,take).map(item).join('')||'<p class="d43caption">No games match this view. Try a different category.</p>'}</div><div class="d43nav d43more"><span>${Math.min(take,rows.length)} of ${rows.length} games</span>${take<rows.length?'<button id="more43" class="btn soft">Show more '+ic('plus')+'</button>':''}</div>`
   $('more43')?.addEventListener('click',()=>{take+=18;display()})
   const cross=m.check.at(-1)
-  $('d43foot').innerHTML=young?`<section class="b41panel"><h3>What to borrow</h3><p>Car Durability Test makes the crash the point. Robot Ragdoll shows the damage by changing how the robot moves. In Roll Up Traffic, cars should peel off in sequence and the last tower should fall after the player has stopped steering.</p><div class="group">${d43go('#try/b43','Try the chain reaction','play','lime')}${d43game(134507741892512,'Car Durability Test')}${d43game(126514698358828,'Robot Ragdoll')}</div></section><p class="d43caption">Created means the Roblox experience record was created. A missing count is not zero. This cohort stays fixed across checks. Lines show consecutive reads at equal spacing. The newest gap is ${m.windows.length>1?Math.round((Date.parse(recent)-Date.parse(m.windows.at(-2)))/60000)+' minutes':'not available yet'}.</p>`:
+  $('d43foot').innerHTML=young?`<section class="b41panel"><h3>What to borrow</h3><p>Car Durability Test makes the crash the point. Robot Ragdoll shows the damage by changing how the robot moves. In Roll Up Traffic, cars should peel off in sequence and the last tower should fall after the player has stopped steering.</p><div class="group">${d43go('#charts/drill/shops','Compare 9 shops','star')}${d43go('#try/b43','Try the chain reaction','play','lime')}${d43game(134507741892512,'Car Durability Test')}${d43game(126514698358828,'Robot Ragdoll')}</div></section><p class="d43caption">Created means the Roblox experience record was created. A missing count is not zero. This cohort stays fixed across checks. Lines show consecutive reads at equal spacing. The newest gap is ${m.windows.length>1?Math.round((Date.parse(recent)-Date.parse(m.windows.at(-2)))/60000)+' minutes':'not available yet'}.</p>`:
   `<div class="d43note"><strong>Look for a usable mechanic.</strong> Custom Tank Combat puts the parts you chose into the fight. Roll Up Traffic spends the exact cars you picked up. In Free Dig, look for a saw that visibly changes the next cut. ${d43go('#charts/drill/week','Explore new games','spark')}</div>
   <details class="b41panel d43source"><summary>Source check · RoCharts and Roblox</summary><p>The ${d43out('https://www.rocharts.com/leaderboards','RoCharts leaderboard')} supplied these six names at ${t43stamp(cross[0].when)} UTC. Roblox returned the following concurrent counts at ${t43stamp(cross[0].at)} UTC. The providers disagree, so chart changes above use Roblox on both sides.</p>
   <div class="d43table">${cross.map(q=>`<div class="d43row d43price">${d43game(q.place,q.title)}${stat('RoCharts',esc(q.provider))}${stat('Roblox',t43num(q.roblox))}</div>`).join('')}</div></details>
@@ -2531,6 +2533,37 @@ function matched43(el,study){
  }
  el.addEventListener('click',e=>{let b=e.target.closest('[data-matched]');if(!b)return;method=b.dataset.matched;display()})
  display()
+}
+
+function shops43(el,m){
+ const values=m.products
+ const cards={'all':'All 9',f43:'Free Dig',t43:'Tree Shredder',b43:'Roll Up Traffic'}
+ let game='all'
+ function trend(x){
+  if(m.first[x.u]){
+   const r=m.first[x.u][3].at(-1)
+   return `<a class="d43pill" href="#charts/drill/week">${ic('chart')}${t43num(r[1])} playing · ${t43stamp(r[0])} UTC</a>`
+  }
+  for(let i=m.points.length-1;i>0;i--)for(const b of ['up-and-coming','top-trending']){
+   const [at,list]=m.points[i][b],hit=list.find(r=>r[0]===x.u)
+   if(hit)return `<a class="d43pill" href="#charts/drill/fast/${b}/${x.u}/${i}">${ic('chart')}${t43num(hit[2])} playing · ${t43stamp(at)} UTC</a>`
+  }
+  return ''
+ }
+ const spot=x=>`<article class="b41panel d43store" data-daypass="${x.u}">
+ <div class="d43nav">${d43game(x.place,x.title)}${trend(x)}</div>
+ <h3>${esc(x.type)}</h3><p>${esc(x.what)}</p>
+ <div class="d43receipts">${x.refs.map(([id,title,price])=>`<a href="https://www.roblox.com/game-pass/${id}" target="_blank" rel="noopener noreferrer"><span>${esc(title)} ${ic('ext')}</span><b>${t43num(price)} Robux</b></a>`).join('')||'<small>No priced passes returned</small>'}</div>
+ <div class="d43advice"><a class="small-link" href="#idea/${x.game}">${ic('spark')} ${esc(cards[x.game])} ${ic('next')}</a><p>${esc(x.lesson)}</p></div></article>`
+ el.innerHTML=`<div class="d43note"><strong>Try two cores first.</strong> Offer two earned cores together in Free Dig. Keep the gold rail the same width for everyone. In Roll Up Traffic, make copper earnable before asking anyone to pay for it. ${d43go('#charts/drill/pass','Core tests','play')}</div>
+ <div class="b41nav" id="store43picks"></div><div id="store43grid"></div>
+ <p class="d43caption">Nine handpicked games. We counted ${values.reduce((t,x)=>t+x.n,0)} priced passes on ${t43stamp(values[0].at)} UTC and matched 15 against Roblox product records. Each price links to its listing. Counts use each title’s most recent available sample. These examples give no sales or conversion figures. They exclude purchases outside the pass catalogue.</p>`
+ function show(){
+  $('store43picks').innerHTML=Object.entries(cards).map(([k,n])=>`<button class="b41tab" data-storepick="${k}" aria-pressed="${game===k}">${n}</button>`).join('')
+  $('store43grid').innerHTML=values.filter(r=>game==='all'||r.game===game).map(spot).join('')
+ }
+ el.addEventListener('click',e=>{const key=e.target.closest('[data-storepick]')?.dataset.storepick;if(key){game=key;show()}})
+ show()
 }
 
 function detail43(el,tab,z,next){
@@ -2586,12 +2619,15 @@ function detail43(el,tab,z,next){
    const bars=(arr,title)=>`<div class="d43cell"><small>${title} · 1st to 6th</small><div class="d43votes" aria-label="Positions ${arr.join(', ')}">${arr.map(n=>`<b style="--pos:${(7-n)*14}%">${n}</b>`).join('')}</div></div>`
    return `<div class="d43row d43rank"><div><span class="d43faint">${j<3?'Finalist':j===3?'Previous pitch':'Shipped reference'}</span>${j<3?`<a href="#idea/${r.key}/critics" class="small-link">${esc(r.title)} ${ic('next')}</a>`:`<strong>${esc(r.title)}</strong>`}</div>${field('Design',r.grade+' '+r.score)}${bars(r.rank,'Long')}${bars(r.short,'Short')}${field('Test votes',r.tests+' / 2')}</div>`
    }).join('')}</div>`+
+   d43summary('Would a better reason to return be enough?', 'Free Dig scored 78. All four critics gave replay value 4 out of 5. The median for paid value was 3. Change only those scores on paper and keep everything else fixed.')+
+   d43metrics([['Replay set to 5/5','82','Paid value unchanged'],['Paid value set to 5/5','84','Replay unchanged'],['Both set to 5/5','88','Best case for these two changes']])+
+   note('The scores above are hypothetical.','Gold Rig lets you use your second machine sooner. Watch for someone who starts another cave to earn one more saw, then uses two cores a second time when the free choice is available. Either result can still fail a price test.',d43go('#try/f43/gold-265','Play Gold Rig','play'))+
    note('The references are a warning.','The short summaries of Dig the Desert and Eat the World scored poorly despite established audiences. They left out parts of live games. No letter predicts concurrent users or sales. The ramp puzzle is a new assessment of the earlier pitch. Its original gallery grade is unchanged.')+
    d43summary('How the design grade works','Two panels each averaged two critics. Immediate action, visible power and repeat appeal count 20% each. Paid value and social pull count 15% each. Distinction counts 10%. The lower panel sets the grade. The two separate investment votes and build estimates cannot raise or lower it.')+
    `<p>S starts at 87. It also requires median marks of at least four out of five on visible progression, repeat play and paid appeal, and at least four of the six long-pitch reviews to prefer it over at least one shipped reference. S+ needs 95 and medians of four or higher in all six areas.</p>
    <p>The titles and player counts were withheld. Reviewers could recognise a familiar loop. The 25 AI agents had different jobs across idea generation, competitor checks, prototypes, art and review. Six ranked the detailed descriptions and six others ranked the short pitches. Older games keep their earlier grading rules.</p>${next}`
  }else if(tab==='pass'){
-  el.innerHTML=note('Twin Socket · 149 Robux proposed','Every player can earn every core. Try the second socket after two different cores. A shared challenge loans the same loadout, so a faster rig confers no exclusive advantage on that run.',link('f43','Earn both cores'))+
+  el.innerHTML=note('Twin Socket · 149 Robux proposed','Every player can earn every core. Try the second socket after two different cores. A shared challenge loans the same loadout, so a faster rig confers no exclusive advantage on that run.',link('f43','Earn both cores')+d43go('#charts/drill/shops','Compare 9 shops','star'))+
   d43summary('Two powers needed a visible payoff','Originally no pair beat Magma alone on median haul. Two fitted cores now extend a side saw at either end of the face on ascent. Across 36 simulated caves, Magnet helped speed while Volt helped collect gold.')+
   `<div class="d43table">${z.perks.map(r=>`<div class="d43row d43load" data-cores="${r.id}"><strong>${esc(r.label)}</strong>
    <div class="d43bars"><i style="width:${r.coverage}%"></i><span>${r.coverage}% cleared</span></div>
