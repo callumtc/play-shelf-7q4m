@@ -404,7 +404,7 @@ function drawTab(tab,focus=false){
  activeTab=tab
  const b=$('panels')
  b.innerHTML=({game:playPlan,market:market,critics:criticism,build:criteria,business})[tab](g)
- if(eat41.tests[g.id])b.insertAdjacentHTML('afterbegin','<div class="b41 b41nav"><a class="small-link" href="#charts/bites/'+(g.id==='s41'?'9351498585':'10172744706')+'">'+ic('chart')+'Compare the closest game</a>'+info41('tests','Two finalist tests')+'</div>')
+ if(eat41.tests[g.id])b.insertAdjacentHTML('afterbegin','<div class="b41 b41nav"><a class="small-link" href="#charts/bites/'+(g.id==='s41'?'9351498585':'10172744706')+'">'+ic('chart')+'Compare the closest game</a>'+info41('tests','Two finalist tests')+(g.id==='s41'?info41('width','Try five widths'):'')+'</div>')
  if(tab==='build')bindMoves(g,b)
  if(tab==='business'){b.insertAdjacentHTML('beforeend',whatIf(g));estimate()}
  for(let x of document.querySelectorAll('#sheet .tabs [data-tab]'))x.setAttribute('aria-pressed',String(x.dataset.tab===tab))
@@ -1611,6 +1611,7 @@ function lead41(){
     <div class="group"><a class="btn lime" href="#try/s41">${ic('play')} Play the first collapse</a><a class="btn ghost" href="#idea/s41">Open the pitch</a></div>
    </div><a class="b41poster" href="#try/s41"><img src="${index.get('s41').art}" width="800" height="450" alt="A blue skyscraper tipping towards a green sinkhole"><span>${ic('play')} Eat the Skyscraper!</span></a>
   </section>
+  <section class="b41proofLink"><div><strong>Two games held 96.8% of the players in 21 city-hole games.</strong><p>We looked down to rank 40 for 15 searches. Then we tried another 20 searches and removed the repeats.</p></div><div class="group">${info41('competition','325 games')}${info41('food','282 more')}</div></section>
   <div class="b41line"><div><h2>Who actually grew?</h2><p>Mean concurrent players by day, 15–21 vs 22–28 December 2026, UTC. Each chart has its own scale.</p></div>${info41('market','All 56 games')}</div>
   <div class="b41trio">${miniTrend41('9351498585','Eat The City!','Higher on every matched weekday. Still up 67.9% with both Mondays removed.')}${miniTrend41('5677613211','Eat the World','The larger audience of the two, despite falling on six of seven matched days.')}${miniTrend41('10775510971','Fish Evolve','The biggest food chain in this sample. A bigger audience can still be shrinking.')}</div>
   <div class="b41split">
@@ -1625,7 +1626,7 @@ function lead41(){
    <section class="b41panel b41buy"><span class="b41kicker">What players can buy</span><h2>Do you sell a bigger bite?</h2>
     <p>${official(gameLink(chart.place),'Eat The City!')} lists six size multipliers. Select any price to check the Roblox product record.</p>
     <div class="b41costs">${chart.listings.filter(s=>/size/i.test(s.name)).sort((a,b)=>a.price-b.price).map(p=>`<a class="b41money" href="${money41(p.id)}" target="_blank" rel="noopener"><small>${esc(p.name)}</small><b>${fmt(p.price)} R$</b>${ic('ext')}</a>`).join('')}</div>
-    <p>A permanent size boost in our tower test could erase the turn back. The free night preview changes only what friends see.</p>
+    <p>At 25% wider, a late turn can still catch the roof. At 50% wider, two towers have a higher possible score.</p><div class="group">${info41('width','Test five widths')}${info41('growth','Compare upgrades')}</div>
     <p class="b41foot">Listings checked 29 December. The store reveals neither units sold nor the price any individual paid.</p>${info41('tests','Compare the proposed offers')}
    </section>
   </div>
@@ -1640,20 +1641,25 @@ function shortTest41(g){
 }
 function showBites(id){
  let game=read41(id)
- const modes={overview:'Overview',market:'Game database',tests:'Tests & grades',notes:'Sources'}
+ const modes={overview:'Overview',market:'Game database',competition:'Competition',growth:'Upgrades',tests:'Tests & grades',notes:'Sources'}
  if(priv)modes.queue='25 initial pitches'
- const key=game?'market':Object.hasOwn(modes,id)?id:'overview'
- const title={overview:'Eat the World & rivals',market:'Explore the market',tests:'Two bets on a bigger bite',notes:'What counts as evidence?',queue:'First round of reviews'}[key]
- const salutation={overview:'One family of games, two new prototypes and a closer look at who is growing.',market:'Check the dates, compare seven-day averages and inspect listed passes.',tests:'Four pitches faced the same reviewers. Two different offers tested the business case on paper.',notes:'Compare the original Roblox listings, third-party time series and the design choices they informed.',queue:'Private workshop. Five other reviewers scored each of 25 early pitches.'}[key]
+ const key=game?'market':String(id).startsWith('growth-')?'growth':id==='width'?'width':id==='food'||String(id).startsWith('food-')?'food':Object.hasOwn(modes,id)?id:'overview'
+ const active=key==='width'?'growth':key==='food'?'competition':key
+ const title={overview:'Eat the World & rivals',market:'Explore the market',competition:'How crowded is it?',food:'Food tools or city holes?',growth:'What makes growth visible?',width:'Would you sell a bigger bite?',tests:'Two bets on a bigger bite',notes:'What counts as evidence?',queue:'First round of reviews'}[key]
+ const salutation={overview:'One family of games, two new prototypes and a closer look at who is growing.',market:'Check the dates, compare seven-day averages and inspect listed passes.',competition:'See who holds the audience as you dig deeper into the search results.',food:'What happens when the best-known games are removed from the search?',growth:'Explore six games through the targets they set and the tools they sell.',width:'Compare a free upgrade with standard width on the same 54 falling buildings.',tests:'Four pitches faced the same reviewers. Two different offers tested the business case on paper.',notes:'Compare the original Roblox listings, third-party time series and the design choices they informed.',queue:'Private workshop. Five other reviewers scored each of 25 early pitches.'}[key]
  $('page').innerHTML=`<div class="b41 b41desk" data-bites="${key}">
  <div class="b41crumb"><a class="small-link" href="#charts">${ic('left')} Trends</a><span>29 Dec 2026</span>${chip41('Eat & grow','chart')}</div>
  ${navHeader('Play Shelf research',title,salutation,blindButton())}
- <div role="navigation" aria-label="Eat and grow study" class="b41nav">${Object.entries(modes).map(([k,label])=>`<a class="b41tab" data-b41-nav="${k}" href="#charts/bites${k==='overview'?'':'/'+k}" ${key===k?'aria-current="page"':''}>${ic(({overview:'home',market:'chart',tests:'game',notes:'info',queue:'star'})[k])}${label}</a>`).join('')}</div>
+ <div role="navigation" aria-label="Eat and grow study" class="b41nav">${Object.entries(modes).map(([k,label])=>`<a class="b41tab" data-b41-nav="${k}" href="#charts/bites${k==='overview'?'':'/'+k}" ${active===k?'aria-current="page"':''}>${ic(({overview:'home',market:'chart',competition:'select',growth:'star',tests:'game',notes:'info',queue:'star'})[k])}${label}</a>`).join('')}</div>
  <div id="b41body"></div></div>`
  const dest=$('b41body')
  if(key==='overview')dest.innerHTML=lead41()
  if(key==='market')market41(dest,game||read41('9351498585'))
  if(key==='tests')dest.innerHTML=tests41()
+ if(key==='competition')competition41(dest)
+ if(key==='food')more41(dest,id)
+ if(key==='growth')growth41(dest,id)
+ if(key==='width')width41(dest)
  if(key==='notes')dest.innerHTML=notes41()
  if(priv&&key==='queue')dest.innerHTML=queue41()
 }
@@ -1724,6 +1730,7 @@ function market41(root,game){
     return `<a href="${ref}" rel="noopener" target="_blank"><div><b>${esc(s.name)}</b><small>${checked?'Product checked · '+clock41(checked.at):'Store listing'}</small></div><strong>${fmt(s.price)} R$</strong>${ic('ext')}</a>`
    }).join('')||'<p>No priced passes were visible here. Other products can exist.</p>'}
    <p class="b41foot">Public asking prices in Robux. The store provides no sales figures. ${row.partial?'More listings may exist.':''}</p></div></details>
+   ${count41(row.id)}
    ${captured?`<div class="b41matches"><strong>Found under</strong>${row.matches.map(([term,r])=>`<span>${esc(term)} · #${r}</span>`).join('')}</div>`:'<p class="b41foot">Chosen by name to check overlap. Kept out of the 56-game totals.</p>'}
    <div class="b41row b41meta"><span>Created ${esc(row.created)}</span><span>Updated ${esc(row.updated)}</span><span>Place ${esc(row.place)}</span></div>
    ${connected.map(k=>`<a href="#idea/${k}/market" class="small-link">Compare ${esc(index.get(k).title)} ${ic('next')}</a>`).join('')}`
@@ -1781,6 +1788,298 @@ function market41(root,game){
  if($('b41read'))$('b41read').onchange=e=>{at=Number(e.target.value);apply()}
  $('b41reset').onclick=()=>{q.value='';type.value='0';order.value='size';full=false;chosen=read41('9351498585');apply(true)}
  apply()
+}
+
+const badge41=k=>eat41.growth.observations[k]
+const prize41=k=>eat41.growth.lessons.find(q=>q.uid===k)
+function count41(k){
+ const a=badge41(k),detail=prize41(k)
+ return `<section id="b41awards"><div class="b41row"><b>${a.count?`${a.count} enabled badge${a.count===1?'':'s'}`:'No enabled badges found'}</b>${official(a.url,'Roblox badges')}</div>
+ <span>29 Dec · ${clock41(a.at)} · public listing</span>${detail?info41('growth-'+k,'Compare milestones & passes'):''}</section>`
+}
+function growth41(el,route){
+ const list=eat41.growth.lessons
+ let key=String(route).slice(7)
+ let row=prize41(key)||list[0]
+ el.innerHTML=`<div class="b41tools">
+ <label class="b41field41"><span>Compare a game</span><select id="biteGame">${list.map(q=>`<option value="${q.uid}"${q.uid===row.uid?' selected':''}>${esc(q.name)}</option>`).join('')}</select></label>
+ <a class="btn ghost" href="#charts/bites/width">${ic('select')} Test a wider bite ${ic('next')}</a>
+ </div><div id="biteCompare"></div>
+ <div class="b41line"><div><h2>What the badges can tell us</h2><p>These six examples illustrate different ways to show progress. Click a product to inspect its Roblox record. Posted prices reveal what is on offer. They cannot establish what sold.</p></div></div>
+ <div class="b41split"><article class="b41panel"><span class="b41kicker">Coverage</span><h3>29 of 56 had enabled badges</h3>
+ <p>Those games listed 234 badges. Nine of the 19 direct comparisons listed 74 more. We selected 35 milestones across six examples. Some games may track progress privately.</p>
+ <div class="group">${info41('market','All games')}${info41('notes','Method')}</div></article>
+ <article class="b41panel"><span class="b41kicker">Different people can earn each award</span><h3>One reason to avoid a retention claim</h3>
+ <p>Eat the World recorded 88,638 holiday awards and 54,790 welcome awards in a day. A returning player could earn only the holiday badge. No player histories were collected.</p>
+ ${info41('5677613211','See the Roblox listing and passes')}</article></div>`
+ function draw(){
+  const record=badge41(row.uid),max=Math.max(1,...row.steps.map(q=>q.day))
+  const product=i=>{
+   const sku=eat41.checks.find(g=>g.id===i)
+   return `<a href="${money41(i)}" rel="noopener" target="_blank"><b>${esc(sku.name)}</b><span>${fmt(sku.price)} R$ ${ic('ext')}</span></a>`
+  }
+  $('biteCompare').innerHTML=`<div class="b41split b41skills" data-guide="${row.uid}">
+   <section class="b41panel">
+    <div class="b41row"><span class="b41kicker">Past-day badge awards</span>${chip41(row.uid==='10777397124'?'Comparison':'In sample','chart')}</div>
+    <h2>${esc(row.name)}</h2>
+    <p>${esc(row.how)}</p>
+    <div class="b41goals" role="list" aria-label="Awards by milestone">${row.steps.map((r,i)=>`<div role="listitem" data-award="${r.day}">
+     <div class="b41row"><b>${esc(r.label)}</b><strong>${fmt(r.day)}</strong></div>
+     <span aria-hidden="true"><i style="width:${Math.round(10000*r.day/max)/100}%"></i></span>
+    </div>`).join('')}</div>
+    <p class="b41foot">Counts cover different players. Each bar is relative to this game’s largest displayed count. Read 29 Dec at ${clock41(record.at)}.</p>
+    <div class="group">${official(record.url,'Badge data')}${info41(row.uid,'Market record')}</div>
+   </section>
+   <section class="b41panel b41story"><span class="b41kicker">What players see</span><h2>${esc(row.topic)}</h2><p>${esc(row.take)}</p>
+    <div class="b41try"><b>Try this in a prototype</b><p>${esc(row.tryThis)}</p></div>
+    <span class="b41kicker">What is for sale?</span>
+    <p>${esc(row.paid)}</p><div class="b41receipts">${row.products.map(product).join('')}</div>
+    <p class="b41foot">Selected passes · prices in Robux · checked 29 Dec 2026</p>
+   </section>
+  </div>`
+ }
+ $('biteGame').onchange=e=>{
+  row=prize41(e.target.value)||list[0]
+  const nextRoute='#charts/bites/growth-'+row.uid
+  if(location.hash!==nextRoute)history.replaceState(null,'',nextRoute)
+  draw()
+ }
+ draw()
+}
+function width41(el){
+ const options=eat41.growth.widths
+ let width=125
+ el.innerHTML=`<div class="b41split" id="b41width">
+  <section class="b41panel b41config"><div class="b41row"><span class="b41kicker">Scripted tower test</span>${chip41('54 falls','game')}</div>
+   <h2>How wide is too wide?</h2>
+   <p>Eat the Earth lists a ${official(money41('2130151371'),'25% wider tunnel')} for 99 Robux. What would a similar boost do to a score in Eat the Skyscraper?</p>
+   <div><span class="b41setting">Extra catch width</span><div class="b41pills" role="group" aria-label="Extra catch width">${options.map(q=>`<button type="button" data-rule="${q.width}" aria-pressed="${q.width===width}">${q.width===100?'None':q.width===200?'2×':'+'+(q.width-100)+'%'}</button>`).join('')}</div></div>
+   <div class="b41controlrow">
+    <label class="b41field41"><span>Frame rate</span><select id="b41fps"><option value="60">60 fps</option><option value="30">30 fps</option></select></label>
+    <label class="b41field41"><span>Turn delay</span><select id="b41wait"><option value="0">Instant</option><option value="100" selected>100 ms</option><option value="200">200 ms</option></select></label>
+   </div>
+   <p class="b41foot">A script waits near the centre until the minimum floor count is due. After the chosen delay, it heads for the exact roof landing point. Only the catch width changes between the two runs.</p>
+  </section>
+  <section class="b41panel b41out" id="b41out" aria-live="polite"></section>
+ </div>
+ <div class="b41line"><div><h2>Keep friend challenges on equal terms</h2><p>At 25% extra width the script can pick up late catches. At 50% extra width, two tower designs allow a score that no one can match at normal width. A shared challenge needs the same ceiling for both players.</p></div></div>
+ <div class="b41split">
+ <article class="b41panel"><span class="b41kicker">What to try next</span><h3>Earn the rim. Preview the lights.</h3>
+  <p>Test a 25% wider rim as a free solo upgrade after the first diner clear. Keep friend scores on standard width. See whether players still come back for taller buildings before testing a paid night look.</p>
+  <p class="b41foot">This is a design proposal. The playable game still uses standard width and has no sales.</p>
+  <div class="group"><a class="btn lime" href="#try/s41">${ic('play')} Play the diner</a>${info41('growth-10772616501','Compare Eat the Earth')}</div></article>
+ <article class="b41panel"><span class="b41kicker">What we measured</span><h3>Two different questions</h3>
+  <p>How often does a late turn work? The two rows replay the same inputs at the selected frame rate. A perfect catch here means saving the most floors possible on that side.</p>
+  <p>Can the best player get a higher score? For this we calculated how far the hole can move between impacts, then reproduced the maximum for every tower, side and width. That ceiling is independent of the delay selector.</p>
+  <p class="b41foot">27 towers × two supports × five widths · 270 verified maxima · 1,620 timed replays. No observed players or purchase data.</p>
+  ${info41('tests','Playtest and critic decisions')}</article></div>`
+ function respond(){
+  const v=options.find(s=>s.width===width)
+  const f=$('b41fps').value+'-'+$('b41wait').value
+  const a=options[0].frames[f],c=v.frames[f]
+  const delta=c.caught-a.caught
+  const row=(tag,m,color)=>`<div data-wins="${m.caught}" class="b41win ${color}"><div class="b41row"><b>${esc(tag)}</b><strong>${m.caught} / 54</strong></div>
+  <div class="b41blocks" aria-hidden="true">${Array.from({length:54},(_,i)=>`<i class="${i<m.caught?'on':''}"></i>`).join('')}</div>
+  <p>${m.perfect} perfect catches · ${m.banked} floors kept</p></div>`
+  for(const b of el.querySelectorAll('[data-rule]'))b.setAttribute('aria-pressed',String(+b.dataset.rule===width))
+  const label=width===100?'No extra width':width===200?'Double width':(width-100)+'% wider'
+  $('b41out').innerHTML=`<span class="b41kicker">Roof catches</span>
+   <h2>${delta===0?'Same number of roofs':Math.abs(delta)+(delta>0?' more roofs caught':' fewer roofs caught')}</h2>
+   ${row('Standard',a,'base')}${row(label,c,'boost')}
+   <div class="b41try" data-top="${v.tower}"><b>${v.tower} / 27 tower records change</b><p>${v.side?`${v.side} of the 54 approaches allow a taller skyline with this boost. ${v.tower} buildings have a higher maximum even after choosing the better side.`:'With perfect movement the same heights are possible from either starting choice as before.'}</p></div>`
+ }
+ for(const b of el.querySelectorAll('[data-rule]'))b.onclick=()=>{width=+b.dataset.rule;respond()}
+ $('b41fps').onchange=$('b41wait').onchange=respond
+ respond()
+}
+
+const deep41=eat41.crowd
+const competitionIndex41=new Map(deep41.games.map(g=>[g.uid,g]))
+const deepPick41=(id,label,items,selected)=>`<label class="b41field41"><span>${esc(label)}</span><select id="${id}">${items.map(([k,s])=>`<option value="${k}"${k===selected?' selected':''}>${esc(s)}</option>`).join('')}</select></label>`
+function range41(q){const [a,b]=q.map(x=>x.slice(11,16));return a===b?a+' UTC':a+'–'+b+' UTC'}
+function mid41(list){
+ const a=list.slice().sort((a,b)=>a-b),n=a.length
+ return n?(a[Math.floor((n-1)/2)]+a[Math.floor(n/2)])/2:null
+}
+const game41=n=>competitionIndex41.get(n)
+const capReviews41=(g,code,mode)=>mode==='either'?g.labels.includes(code):g.labels===code
+const snapshot41=(g,t)=>g.read[t][1]
+const fixed41=n=>Number(n).toLocaleString('en-GB',{maximumFractionDigits:1})
+const share41=(a,b)=>b?(100*a/b).toFixed(1)+'%':'—'
+function deepLine41(g,idx,small){
+ let isRelated=read41(g.uid),inMenu=deep41.food.concat(deep41.shops).some(q=>q.uid===g.uid)
+ const dest=inMenu?'#charts/bites/food-'+g.uid:isRelated?rel41(isRelated):''
+ const time=g.read[idx][0].slice(11,19)
+ const clicks=g.matches.reduce((a,b)=>a[1]<=b[1]?a:b)
+ return `<div class="b41item" data-universe="${g.uid}" data-num="${snapshot41(g,idx)}">
+ <div><div class="b41itemTitle">${official(gameLink(g.place),g.title)}</div>
+ <small>${esc(clicks[0])} · #${g.rank}${g.labels.length>1?' · disputed':''}</small>
+ ${dest?`<a class="b41explore" href="${dest}">${inMenu?'Offers':'Market'} ${ic('next')}</a>`:''}</div>
+ <div class="b41itemCount">${small?g.read.map(([at,n])=>`<div><small>${at.slice(11,16)}</small><b>${fmt(n)}</b></div>`).join(''):`<div><b>${fmt(snapshot41(g,idx))}</b><small>${time} UTC</small></div>`}</div></div>`
+}
+function competition41(root){
+ const pick=deepPick41,day=deep41.sessions,groups=deep41.groups
+ let cap=40
+ const glossary={
+  C:'The player controls a hole that can eat street furniture, vehicles, buildings or a whole town.',
+  H:'Players steer a hungry hole. The listing gives no clear street-scale target. Space games can land here.',
+  W:'The player eats the terrain, blocks or large structures. The description need not mention a hole.',
+  F:'An animal or monster eats to grow or evolve.',
+  T:'Eating feeds a repeatable upgrade, currency, win or training loop. Includes clickers and shop-based games.',
+  A:'Eating makes you larger or stronger. Includes blob and player-eating games without a clearer category.',
+  R:'A moving body collects material and grows as it rolls. This group is very small.'
+ }
+ root.innerHTML=`<div class="b41tools b41way"><div><span class="b41kicker">15 searches · 325 games</span><h2>Go past the first five</h2></div><a class="btn ghost" href="#charts/bites/food">Check 282 more ${ic('next')}</a></div>
+ <div class="b41deepControls">
+  ${pick('deepGroup','Game formula',groups.map(g=>[g.code,g.title]),'C')}
+  <div><span class="b41setting">Results per search</span><div class="b41pills" role="group" aria-label="Results per search">${[5,10,20,40].map(n=>`<button type="button" data-depth="${n}" aria-pressed="${n===cap}">${n}</button>`).join('')}</div></div>
+  ${pick('deepTime','29 Dec · capture',day.map((s,i)=>[i,range41(s.first)]),0)}
+  ${pick('deepInclusion','Matching reviewers',[['both','Both reviewers'],['either','At least one']],'both')}
+ </div>
+ <div id="deepResult"></div>
+ <div class="b41line"><div><h2>What changes the conclusion?</h2><p>We checked how the verdict holds up when discovery goes deeper or the reviewers disagree.</p></div></div>
+ <div class="b41split">
+  <section class="b41panel"><span class="b41kicker">City holes · first capture</span><h3>Two leaders, 19 others</h3>
+   <p>The two busiest games held 96.8% of players across 21 agreed matches. Even counting Grow a Hole, an alien colony with domes and vehicles, the same two held 94.3%.</p>
+   <p>Eat the World belongs under World eating. Its player tears off chunks and can throw them. The two biggest world-eating games held 98.4% in the same check.</p>
+   <div class="group">${info41('5677613211','Inspect Eat the World')}${info41('food','Find other examples')}</div></section>
+  <section class="b41panel"><span class="b41kicker">How we counted</span><h3>Two AI classifications per game</h3>
+   <p>25 AI researchers saw the title and description, with search rank and player totals removed. They agreed on 296 of 325 labels, including 156 outside these formulas. A keyword can be incidental. Ambiguous matches may belong to more than one group when either reviewer counts.</p>
+   <p class="b41foot">We kept games showing zero players. The first sweep used 02:03–02:05 UTC across all results. The original 56 listings had a separate reading at 02:04. Counts can change within seconds. The searches are a convenience sample.</p>
+   <details class="b41note"><summary>Show the 15 searches</summary><p>${deep41.terms.slice(0,15).map(esc).join(' · ')}</p></details>
+  </section>
+ </div>`
+ function update(){
+  const mode=$('deepInclusion').value,group=$('deepGroup').value,t=+$('deepTime').value
+  const candidates=deep41.games.filter(r=>r.pool==='first'&&r.rank<=cap)
+  const rows=candidates.filter(r=>capReviews41(r,group,mode)).sort((a,b)=>snapshot41(b,t)-snapshot41(a,t))
+  const values=rows.map(r=>snapshot41(r,t)),total=values.reduce((v,a)=>v+a,0),pair=values.slice(0,2).reduce((v,a)=>v+a,0)
+  let m=mid41(values),over=values.filter(n=>n>=100).length
+  for(let b of root.querySelectorAll('[data-depth]'))b.setAttribute('aria-pressed',String(+b.dataset.depth===cap))
+  const title=groups.find(g=>g.code===group).title
+  $('deepResult').innerHTML=`<div class="b41split b41spread">
+   <section class="b41panel b41duo"><span class="b41kicker">${esc(title)} · ${rows.length} of ${candidates.length} results</span><h2>Share held by the top two</h2>
+    <strong id="deepTop2">${share41(pair,total)}</strong>
+    <div class="b41meter" aria-hidden="true">${[values[0]||0,values[1]||0,total-pair].map(v=>`<i style="width:${total?100*v/total:0}%"></i>`).join('')}</div>
+    <div class="b41listpair">${[...rows.slice(0,2).map(r=>[r.title,snapshot41(r,t)]),['All others',total-pair]].map(([name,n])=>`<div><span>${esc(name)}</span><b>${fmt(n)}</b></div>`).join('')}</div>
+    <p>${esc(glossary[group])}</p>${rows.length<5?'<p class="b41warn">Only a handful of titles qualify. Treat this percentage with care.</p>':''}
+   </section>
+   <section class="b41panel"><span class="b41kicker">Snapshot · ${range41(day[t].first)}</span>
+    <div class="b41kpis">
+    <div><small>Total players</small><b id="deepPlayers" data-n="${total}">${fmt(total)}</b></div>
+    <div><small>Median players</small><b>${m===null?'—':fixed41(m)}</b></div>
+    <div><small>Games at 100+</small><b>${over} / ${rows.length}</b></div>
+    <div><small>Creator IDs</small><b>${new Set(rows.map(r=>r.studio)).size}</b></div>
+    </div>
+    <p>${rows.filter(r=>r.visits>=1e6).length} of these games had at least a million total visits when first checked. That covers the game’s lifetime. Player counts cover one moment.</p>
+    <p class="b41foot">The two leaders are recalculated for the selected time. Compare different times to see if the order changes.</p>
+   </section>
+  </div>
+  <div class="b41line"><div><h2>All ${rows.length} matches</h2><p>Sorted by player count. The rank shown is the best position across the 15 searches.</p></div></div>
+  <div id="deepTable" class="b41roster">${rows.map(r=>deepLine41(r,t,false)).join('')||'<p>No matching games at this depth.</p>'}</div>`
+ }
+ for(let b of root.querySelectorAll('[data-depth]'))b.onclick=()=>{cap=+b.dataset.depth;update()}
+ for(let e of root.querySelectorAll('select'))e.onchange=update
+ update()
+}
+
+function more41(root,route){
+ const d=deep41,byGame=game41,db=d.food.concat(d.shops)
+ const requested=String(route).slice(5)
+ const item=db.find(v=>v.uid===requested)||d.food.find(q=>q.uid==='10782331009')
+ const option=(r)=>`<option value="${r.uid}"${r.uid===item.uid?' selected':''}>${esc(byGame(r.uid).title)}</option>`
+ const totals=skip=>{
+  const x=d.food.filter(r=>r.weeks&&(!skip||r.uid!==d.outlier))
+  const sum=offset=>x.reduce((acc,q)=>acc+q.days.slice(offset,offset+7).reduce((n,a)=>n+a,0),0)/7
+  const before=sum(0),after=sum(7)
+  return `<div class="b41cook"><div><b>${skip?'Without the cookie game':'All seven histories'}</b><small>${num41(before)} → ${num41(after)} avg. players</small></div><strong id="${skip?'restCookie':'bigCookie'}">${rate41(100*(after/before-1))}</strong></div>`
+ }
+ root.innerHTML=`<div id="menuStudy">
+ <div class="b41tools b41way"><div><span class="b41kicker">A second search · 20 phrases</span><h2>Can we find more than one hit?</h2></div>${info41('competition','Original 325 games','left')}</div>
+ <div class="b41split">
+  <section class="b41panel"><span class="b41kicker">The first clue</span><h3>One cookie game flips the trend</h3>
+   <p>We picked 14 games that advertise improved tools for clearing a giant food target. Seven had both complete weeks. Compare their combined daily averages with and without the largest one.</p>
+   ${totals(false)}${totals(true)}
+   <p class="b41foot">15–21 vs 22–28 Dec · Does not include the seven missing histories. These examples were selected after seeing player counts.</p>
+   <div class="group">${official('https://rblxstat.com/games/'+d.outlier,'Eat 1 Million Cookies history')}</div>
+  </section>
+  <section class="b41panel b41story"><span class="b41kicker">A second sample</span><h3>Remove the original 325</h3>
+   <p>After 20 additional searches we removed all 117 games that appeared in both samples. Of the 282 left, AI reviewers agreed on 14 with upgradeable food tools and five with a controllable hole eating street objects.</p>
+   <p>Before collecting these 20 searches we set a target of three additional creators with a game at 100+ players at all three checks. The winning group also needs two more qualifying creators than the other group.</p>
+   <div class="b41try"><b>Check the biggest example</b><p>${official(gameLink(byGame(d.exception).place),'Eat the Cake Mountain')} describes digging and selling cake. Whether players actually eat it is unclear. Try excluding it below.</p></div>
+  </section>
+ </div>
+ <div class="b41line"><div><h2>Who clears the bar?</h2><p>One game must clear the chosen count every time. A creator is counted once.</p></div></div>
+ <div class="b41controlrow b41newSelect">
+  ${deepPick41('newInclude','What counts?',[['both','Both reviewers'],['audit','Exclude Cake Mountain'],['either','At least one reviewer']],'both')}
+  ${deepPick41('newThreshold','Minimum concurrent players',[[25,'25 players'],[100,'100 players · original rule'],[500,'500 players']],100)}
+ </div><div id="newResult"></div>
+ <div id="menuFocus" class="b41line"><div><h2>Check the offer in a specific game</h2><p>14 original references and 21 new matches, including two disputed listings.</p></div></div>
+ <label class="b41field41 b41menuchoice"><span>Game</span><select id="caseGame"><optgroup label="Original food references">${d.food.map(option).join('')}</optgroup><optgroup label="New matches and disputed cases">${d.shops.map(option).join('')}</optgroup></select></label>
+ <div id="menuCard"></div>
+ <div class="b41line"><div><h2>What could a machine pass sell?</h2><p>Product descriptions show different ways to sell the next upgrade. There are no sales or conversion figures here.</p></div></div>
+ <div class="b41trio">
+ <article class="b41panel"><h3>Start with it</h3><p>Feed Your FAT Friend offers a permanent spoon for 29 Robux. At 1,199, an excavator and driver are already at work when you spawn.</p>${official(money41('2133527350'),'Excavator and driver')}</article>
+ <article class="b41panel"><h3>Earn more per bite</h3><p>Eat Tiramisu lists gold versions of its drill, claw and vacuum at 149, 199 and 299 Robux. Each mentions the same 40% extra cash.</p>${official(money41('2130292962'),'Gold drill')}</article>
+ <article class="b41panel"><h3>Skip the return trip</h3><p>Eat Everything In A Grocery Store sells relief from a full stomach. Before copying this, test whether the treadmill is a chore or the part people enjoy.</p>${official(money41('2057358950'),'Bottomless stomach')}</article>
+ </div>
+ <div class="b41line"><div><h2>How this search can be wrong</h2></div></div>
+ <div class="b41split"><article class="b41panel">
+  <p>Each game had two AI readers. They agreed on 268 of 282 categories. They saw the title and description without player counts or search positions. The tool rule requires a named food job and an upgradeable implement or machine. A number or pet alone does not qualify.</p>
+  <p>All 282 were new to this comparison. Of those, ${d.oldOverlap} had already appeared elsewhere in the wider research. Reviewers can share the same biases.</p>
+ </article><article class="b41panel"><p>Roblox search is ranked. Some phrases overlap actual game names. The results describe what surfaced, and do not estimate the chance that a new release will succeed. We counted distinct creator IDs. One team could use multiple IDs.</p>
+ <details class="b41note"><summary>Show the 20 phrases</summary><p>${d.terms.slice(15,25).map(esc).join(' · ')}</p><p>${d.terms.slice(25).map(esc).join(' · ')}</p></details>
+ </article></div></div>`
+ function test(){
+  const threshold=+$('newThreshold').value,mode=$('newInclude').value,t=d.sessions.length-1
+  const choices=(k,m=mode)=>d.games.filter(r=>r.pool==='fresh'&&capReviews41(r,k,m)&&!(m==='audit'&&r.uid===d.exception)).sort((a,b)=>snapshot41(b,t)-snapshot41(a,t))
+  const clear=(r,n=threshold)=>r.read.every(([,p])=>p>=n)
+  const tally=(group,n)=>new Set(group.filter(g=>clear(g,n)).map(q=>q.studio)).size
+  const promised=d.sessions.length===3
+  const left=tally(choices('T'),threshold),right=tally(choices('C'),threshold)
+  const comparison=left>=3&&left-right>=2?'Food tools pass':right>=3&&right-left>=2?'City holes pass':'Neither group passes'
+  const panel=(k,ct)=>{
+   const s=choices(k),values=s.map(x=>snapshot41(x,t)),total=values.reduce((a,b)=>a+b,0)
+   return `<section class="b41panel" data-pool41="${k}" data-creators="${ct}">
+    <div class="b41row"><h3>${k==='T'?'Food tools':'City holes'}</h3>${chip41(s.length+' games')}</div>
+    <div class="b41threshold"><b>${ct}</b><span>creator${ct===1?'':'s'} at ${threshold}+<br>on every check so far</span></div>
+    <p class="b41foot">Most recent check · ${fixed41(mid41(values))} median · ${fmt(total)} players · ${share41((values[0]||0)+(values[1]||0),total)} in the two largest</p>
+    <div class="b41timeline"><small>Player counts by time · UTC</small>${s.map(g=>deepLine41(g,t,true)).join('')}</div>
+   </section>`
+  }
+  const regular=mode==='both'&&threshold===100
+  $('newResult').innerHTML=`<div class="b41checkresult"><b>${regular?'Original rule':'Alternative scenario'} · ${!promised?`${t+1} of 3 checks recorded`:comparison}</b>
+   <p>${d.sessions.map(s=>range41(s.fresh)).join(' · ')} on 29 Dec</p>
+   <p>${promised?'Removing the cake digging game leaves '+tally(choices('T','audit'),100)+' qualifying food creators at the original 100-player threshold.':'The first check sets an upper limit. A title that missed once cannot pass the three-check rule.'}</p></div>
+   <div class="b41split b41fresh">${panel('T',left)}${panel('C',right)}</div>`
+ }
+ function display(){
+  const sel=$('caseGame').value
+  const v=db.find(o=>o.uid===sel),g=byGame(sel),checks=new Map(d.receipts.map(r=>[r.id,r]))
+  const n=v.days.filter(r=>r!==null).length,high=Math.max(1,...v.days.filter(a=>a!==null))
+  $('menuCard').innerHTML=`<div class="b41split">
+   <section class="b41panel"><span class="b41kicker">${g.pool==='first'?'Original example':g.labels.length===2?'Disputed listing':'Additional comparison'}</span>
+    <h3>${official(gameLink(g.place),g.title)}</h3>
+    <div class="b41row b41timechips">${g.read.map(([t,n])=>`<div><small>${clock41(t)}</small><b>${fmt(n)}</b></div>`).join('')}</div>
+    <p>${v.weeks?`Daily averages changed from ${num41(v.weeks.a)} to ${num41(v.weeks.b)} (${rate41(v.weeks.delta)}).`:`Only ${n} of 14 complete daily readings were available. No weekly comparison.`}</p>
+    ${n?`<div class="b41diet">${v.days.map((val,i)=>`<i title="Dec ${15+i} · ${val===null?'Unavailable':fmt(val)}" style="height:${val===null?0:Math.max(1,Math.round(val/high*100))}%" class="${i<7?'':'new'}"></i>`).join('')}</div>
+     <div class="b41row"><small>Daily averages · 15–28 Dec</small>${official('https://rblxstat.com/games/'+sel,'RBLXStat')}</div>`:''}
+    <p class="b41foot">Best search position · ${esc(g.matches.find(r=>r[1]===g.rank)[0])} #${g.rank}. The chart uses its own scale. Missing days are blank.</p>
+   </section>
+   <section class="b41panel"><div class="b41row"><span class="b41kicker">Passes · ${v.offers.length}</span><small>29 Dec · ${clock41(v.at)}</small></div>
+    <p class="b41foot">Links marked ✓ led to matching individual product records. Other prices came from the public store.</p>
+    <div class="b41receipts b41offers">${v.offers.slice().sort((a,b)=>a.price-b.price).map(z=>`<a data-offer="${z.id}" href="${checks.has(z.id)?money41(z.id):'https://www.roblox.com/game-pass/'+z.id}" rel="noopener" target="_blank"><b>${checks.has(z.id)?'✓ ':''}${esc(z.name)}</b><span>${fmt(z.price)} R$ ${ic('ext')}</span></a>`).join('')||'<p>No priced passes were visible. Other ways to pay may exist.</p>'}</div>
+   </section>
+  </div>`
+ }
+ $('newInclude').onchange=$('newThreshold').onchange=test
+ $('caseGame').onchange=()=>{
+  const route='#charts/bites/food-'+$('caseGame').value
+  if(location.hash!==route)history.replaceState(null,'',route)
+  display()
+ }
+ test();display()
+ if(item.uid===requested)requestAnimationFrame(()=>$('menuFocus')?.scrollIntoView({block:'start'}))
 }
 
 function tests41(){
