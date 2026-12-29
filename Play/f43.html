@@ -42,6 +42,10 @@ footer{min-height:54px;border-top:1px solid #483755;gap:9px}
 @media(max-width:366px){header,footer{padding-inline:9px;gap:9px}#teeth{gap:2px}#teeth b{width:7px}.brand{font-size:16px}.brand span{font-size:20px}#score{font-size:17px}#tools{gap:4px}#tools button{width:33px;min-height:33px}#hint{font-size:13px}#timer{font-size:11px;min-width:38px}}
 @media(max-height:605px){.card{padding:12px;gap:7px;border-radius:18px}.card h1{font-size:21px}.card p{font-size:12px}#haul{padding:4px 0}#advance{padding:6px}header,footer{padding-block:5px}footer{min-height:40px}}
 @media(max-height:410px) and (min-width:570px){main{grid-template-columns:120px 1fr 120px;grid-template-rows:1fr;width:100%;max-width:790px}header,footer{flex-direction:column;justify-content:center;text-align:center}#tools{margin:6px auto}#hint{flex:0}}
+.fleet{display:grid;grid-template-columns:repeat(7,11px);gap:3px;padding:3px}
+.fleet i{width:11px;height:11px;border:2px dotted #74576f;border-radius:50%;background:#301d39}
+.fleet .owned{border-color:#ffa742;background:radial-gradient(#623f3a 1px,#ffd780 2px)}
+.fleet .earned{border-color:#b0ff75;background:radial-gradient(#27614c 1px,#7bffaa 2px);box-shadow:0 0 5px #7bffac69}
 </style></head>
 <body><main>
 <header><div class="brand">FREE<span>DIG!</span></div>
@@ -75,7 +79,7 @@ globalThis.Sim=(()=>{
  const span=n=>8.4+(n-1)*8.6
  const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y)
  const random=(seed)=>()=>{seed=(Math.imul(1664525,seed)+1013904223)>>>0;return seed/4294967296}
- function start(seed=1,loadout=[]){
+ function start(seed=1,loadout=[],goldRun=false){
   if(!Number.isInteger(seed)||seed<=0||seed>999)seed=1
   const rng=random((Math.imul(seed,4436277)^0xf5d)*3)
   const between=(a,b)=>a+rng()*(b-a)
@@ -109,8 +113,8 @@ globalThis.Sim=(()=>{
   }
   for(const [xx,yy]of [[209,88],[207,96],[209,105]])nuggets.push({x:xx,y:yy,size:5,z:0,hit:0})
   const fit=Array.from(new Set(loadout.filter(i=>[1,2,3].includes(i)))).slice(0,2)
-  return {seed,x,y,dir:Math.PI/2,t:0,tier:0,score:0,win:false,blades,core,gold:0,loadout:fit,
-    count:1,cells,grain,nuggets,area:0,active:false,elapsed:0,start:0,splits:[],ascent:0,homeX:210,moving:false,boost:0,blocked:0,destination:null,events:[],damage:0,lastAttach:-300,heat:0}
+  return {seed,x,y,dir:Math.PI/2,t:0,tier:0,score:0,win:false,blades,core,gold:0,returnGold:0,loadout:fit,
+    count:1,cells,grain,nuggets,bars:goldRun?[]:null,area:0,active:false,elapsed:0,start:0,splits:[],ascent:0,homeX:210,moving:false,boost:0,blocked:0,destination:null,events:[],damage:0,lastAttach:-300,heat:0}
  }
  function geometry(s){
   const hot=s.loadout.includes(1)
@@ -124,6 +128,10 @@ globalThis.Sim=(()=>{
  }
  function aim(s){
   if(s.ascent){
+   if(s.bars){
+    const next=s.bars.find(q=>!q.hit&&q.y<=s.y-14)
+    if(next)return {x:next.x/W,y:0,held:true}
+   }
    const near=s.nuggets.filter(q=>!q.hit&&q.y<s.y&&q.y>s.y-100)
    return {x:near.length?near.reduce((b,q)=>b+q.x,0)/near.length/W:.5,y:0,held:true}
   }
@@ -196,8 +204,14 @@ globalThis.Sim=(()=>{
   }
   if(cut)s.heat=Math.min(1,s.heat+cut*.15)
   for(const q of s.nuggets)if(!q.hit&&q.z<=s.tier&&bites(q.x,q.y,volts?54:4)){
-   q.hit=s.t;s.gold+=q.size;s.score+=3*q.size
+   q.hit=s.t;s.gold+=q.size;if(s.ascent&&!s.bars)s.returnGold+=q.size;s.score+=3*q.size
    s.events.push({type:'gold',x:q.x,y:q.y,amount:q.size,zap:volts})
+  }
+  if(s.ascent&&s.bars)for(const q of s.bars){
+   // All rigs use the same front bar. Saw wings still harvest ore.
+   if(q.hit||Math.abs(q.x-s.x)>135||Math.abs(q.y-(s.y-32))>18)continue
+   q.hit=s.t;s.returnGold+=40;s.gold+=40;s.score+=120
+   s.events.push({type:'ingot',x:q.x,y:q.y,amount:40})
   }
   const canReach=s.tier
   for(const q of s.blades){
@@ -211,6 +225,15 @@ globalThis.Sim=(()=>{
    if(s.core.charge>=1-1e-6){
     s.core.charge=1;s.ascent=s.t;s.score+=750;s.homeX=s.x;s.splits.push(s.elapsed)
     s.dir=-Math.PI/2
+    if(s.bars){
+     const roll=random((s.seed*5903)^0x138B1)
+     let right=roll()>.5
+     for(let i=0;i<6;i++){
+      if(i===2||i===4||i===5&&roll()>.5)right=!right
+      const offset=33+Math.round(roll()*34)
+      s.bars.push({x:right?W-offset:offset,y:363-i*54,hit:0})
+     }
+    }
     s.events.push({type:'crack',x:s.core.x,y:s.core.y})
    }
   }
@@ -225,10 +248,15 @@ globalThis.Sim=(()=>{
   if((!s.moving||d<.3)&&s.count===before&&!s.win)s.destination=null
   return s
  }
- function ridge(seed=1){
+ function bankTeeth(grams){
+  return 7+Math.min(14,Math.floor(Math.max(0,Number.isFinite(grams)?grams:0)/40))
+ }
+ function ridge(seed=1,num=21){
+  const n=Number.isInteger(num)?limit(num,7,21):21
+  const centre=(n-1)*.5,reach=centre*11.8+8
   const rng=random((seed*1741)^0x80253)
   const tiles=[],prizes=[],teeth=[],bands=[]
-  for(let i=0;i<21;i++)teeth.push({x:(i-10)*11.8,y:i>=7&&i<14?16:0})
+  for(let i=0;i<n;i++)teeth.push({x:(i-centre)*11.8,y:Math.abs(i-centre)<=3?16:0})
   for(let j=2;j<94;j++){
    const y=j*14+7
    const band=1+Math.floor((j-2)/23)
@@ -247,12 +275,12 @@ globalThis.Sim=(()=>{
    prizes.push({x:side?x:W-x,y:109+i*162,taken:false})
   }
   for(const tile of tiles){const j=(tile.y-7)/14;(bands[j]||=[]).push(tile)}
-  return {seed,tiles,bands,prizes,teeth,remaining:tiles.length,x:210,y:354,target:210,area:0,active:false,travel:0,t:0,win:false,total:0,plate:0,events:[]}
+  return {seed,tiles,bands,prizes,teeth,centre,reach,remaining:tiles.length,x:210,y:354,target:210,area:0,active:false,travel:0,t:0,win:false,total:0,plate:0,events:[]}
  }
  function roll(r,q){
   r.events=[]
   if(r.win)return r
-  if(q.held&&Number.isFinite(q.x)){r.target=limit(q.x*W,124,296);r.active=true}
+  if(q.held&&Number.isFinite(q.x)){r.target=limit(q.x*W,r.reach-2,W-r.reach+2);r.active=true}
   if(!r.active)return r
   r.t++;r.travel+=2.46;r.x+=limit(r.target-r.x,-4.3,4.3)
   const first=Math.floor(r.travel/14)
@@ -261,15 +289,15 @@ globalThis.Sim=(()=>{
    for(let a of r.bands[j]){
     if(a.cut)continue
     const dx=a.x-r.x
-    if(Math.abs(dx)>126)continue
-    const near=r.teeth[limit(Math.round(dx/11.8)+10,0,20)]
+    if(Math.abs(dx)>r.reach)continue
+    const near=r.teeth[limit(Math.round(dx/11.8+r.centre),0,r.teeth.length-1)]
     if(Math.abs(a.y-r.travel-near.y)>9)continue
     a.cut=true;r.remaining--;r.area++
     r.events.push({type:'shred',x:a.x,y:r.y+r.travel-a.y,m:a.band})
    }
   }
   for(let a of r.prizes){
-   if(!a.taken&&Math.abs(a.y-r.travel)<16&&Math.abs(a.x-r.x)<132){
+   if(!a.taken&&Math.abs(a.y-r.travel)<16&&Math.abs(a.x-r.x)<r.reach+6){
     a.taken=true;r.total++;r.events.push({type:'gem',x:a.x,y:r.y+r.travel-a.y})
    }
   }
@@ -278,7 +306,7 @@ globalThis.Sim=(()=>{
   }
   return r
  }
- return {W,H,cell,cols,rows,powers,layers,level,span,geometry,random,start,step,aim,ridge,roll}
+ return {W,H,cell,cols,rows,powers,layers,level,span,geometry,random,start,step,aim,ridge,roll,bankTeeth}
 })()
 </script>
 <script>
@@ -289,11 +317,12 @@ const {W,H,cell,cols,rows,powers,layers,geometry}=Sim
 const low=matchMedia('(prefers-reduced-motion: reduce)').matches
 const clamp=(x,a,b)=>Math.min(Math.max(x,a),b)
 const value=n=>Math.round(n).toLocaleString('en-GB')
-const key='free-dig-43-v1'
-const cert=location.hash.slice(1).match(/^(seed|shaft)-([1-9]\d{0,2})(?:-(0|[123]{1,2})-([1-9]\d{0,5})-([1-9]\d{0,5}))?$/)
-const battle=cert&&cert[1]==='shaft'&&cert[3]?{score:+cert[4],t:+cert[5],fit:Array.from(new Set([...cert[3]].map(Number).filter(i=>i>0)))}:null
+const goldRun=/^#gold(?:-|$)/.test(location.hash)
+const key=goldRun?'free-dig-43-gold-v1':'free-dig-43-v1'
+const cert=location.hash.slice(1).match(/^(seed|shaft|gold)-([1-9]\d{0,2})(?:-(0|[123]{1,2})-([1-9]\d{0,5})-([1-9]\d{0,5}))?$/)
+const battle=cert&&(cert[1]==='shaft'||cert[1]==='gold')&&cert[3]?{score:+cert[4],t:+cert[5],fit:Array.from(new Set([...cert[3]].map(Number).filter(i=>i>0)))}:null
 const dflt=cert?+cert[2]:1
-let boss=null,save={found:[],best:{},next:1,plate:0}
+let boss=null,save={found:[],best:{},next:1,plate:0,bank:0}
 const badge=['Standard','Bronze','Silver','Gold']
 const trims=['#ffc44d','#e98d60','#ddecfa','#fff173']
 try{
@@ -301,10 +330,13 @@ try{
  if(old&&Array.isArray(old.found)&&old.best&&typeof old.best==='object'){
   save.found=Array.from(new Set(old.found.filter(i=>[1,2,3].includes(i))))
   save.best=old.best
+  if(goldRun&&Number.isSafeInteger(old.bank)&&old.bank>0)save.bank=Math.min(560,old.bank)
   if([1,2,3].includes(old.plate))save.plate=old.plate
   if(Number.isInteger(old.next)&&old.next>=1&&old.next<=999)save.next=old.next
  }
 }catch{}
+const teethOnRig=(extra=0)=>goldRun?Sim.bankTeeth(save.bank+extra):21
+const rigReady=()=>save.found.length>=(goldRun?1:3)
 const store=()=>{try{localStorage.setItem(key,JSON.stringify(save))}catch{}}
 let s,finalAt=0,time=0,carry=0,match=null,fit=[],input=null,pending=null,finger=-1,shake=0,sound=null,voices=false
 let message='',showTill=-1,menu=false,flash=0,motion=[],ready=0
@@ -338,7 +370,7 @@ function begin(seed,loadout=[],rival=null){
  $('forge').hidden=$('rack').hidden=$('challenge').hidden=$('rigpreview').hidden=false
  $('ride').hidden=true
  $('again').textContent='Replay'
- s=Sim.start(seed,loadout);fit=s.loadout.slice();match=rival
+ s=Sim.start(seed,loadout,goldRun);fit=s.loadout.slice();match=rival
  finalAt=0;keys.clear();pending=null;input=null;finger=-1;carry=time=0
  menu=false;motion=[];shake=flash=0;showTill=-1;ready=0
  $('summary').hidden=true;$('copyout').hidden=$('copyurl').hidden=true
@@ -350,16 +382,22 @@ function update(){
  const z=s.tier
  text('score',value(s.score))
  text('timer',(s.elapsed/60).toFixed(1)+'s')
- text('count',s.ascent?'Max power':`${s.count} of 7 saws`)
- Array.from($('teeth').children).forEach((x,i)=>x.classList.toggle('on',i<s.count))
+ text('count',s.ascent?(goldRun?'Rig '+teethOnRig(s.returnGold)+'/21':'Max power'):`${s.count} of 7 saws`)
+ Array.from($('teeth').children).forEach((x,i)=>x.classList.toggle('on',goldRun&&s.ascent?i<teethOnRig(s.returnGold)/3:i<s.count))
  let line=s.win?'Try another cave':s.ascent?'Steer sideways to scoop up gold':!z?'Tap the glowing saw to dig':z===1?(s.count===2?'Collect both gold saws':'Get the last gold saw'):z===2?(s.count===6?'Get the last pink saw':'Collect '+(7-s.count)+' pink saws'):'Crack the giant crystal'
  if(s.blocked>0&&z!==3)line='Find the glowing saws first'
  if(s.active&&s.elapsed>150&&!s.ascent&&s.t-s.lastAttach>280&&z<3)line='Tap any glowing saw to reach it'
+ if(goldRun){
+  if(!s.active)line='Dig up the glowing saw'
+  else if(s.ascent&&!s.win)line=teethOnRig(s.returnGold)<21?'Catch bars on the green rail':'Rig full · Sweep for gold!'
+  else if(s.tier===3&&!s.win)line='Crack the core for gold bars'
+ }
  text('hint',line)
  $('chip').style.background=s.ascent?'#f9c33c':z===3?powers[s.core.type].color:chips[z]
- $('surface').hidden=!!match||save.found.length<3||s.active
+ text('surface',teethOnRig()+' saws')
+ $('surface').hidden=!!match||!rigReady()||s.active
  $('pitid').hidden=!$('surface').hidden
- text('pitid',match?'Beat '+value(match.score):'Cave '+s.seed)
+ text('pitid',goldRun&&s.ascent?(s.returnGold/40)+' / 6':goldRun&&!match?'Gold rig':match?'Beat '+value(match.score):'Cave '+s.seed)
 }
 function renderFit(){
  $('rack').replaceChildren()
@@ -392,6 +430,8 @@ function finish(){
  const k=`${s.seed}/${s.loadout.join('')}`,pb=Number(save.best[k])||0
  save.best[k]=Math.max(pb,s.score)
  save.next=s.seed%999+1
+ const before=teethOnRig()
+ if(goldRun)save.bank=Math.min(560,save.bank+s.returnGold)
  store()
  $('summary').hidden=false
  text('rival',match?(match.score===s.score?'Tied on points':value(Math.abs(match.score-s.score))+(s.score>match.score?' points ahead':' points behind')):(pb&&pb<s.score?'New best haul':`Cave ${s.seed} · Back at the surface`))
@@ -401,7 +441,13 @@ function finish(){
  $('twin').checked=s.loadout.length===2&&save.found.length>1
  fit=save.found.slice(0,$('twin').checked?2:1)
  $('rigpreview').innerHTML=[1,2,3].map(n=>'<b style="color:'+(save.found.includes(n)?powers[n].color:'#8c7796')+'">'+(save.found.includes(n)?'7':'–')+'</b>').join('')+'<span>'+((save.found.length<3)?'Find '+(3-save.found.length)+' more core'+(save.found.length===1?'s':'')+' for 21 saws':'Surface rig assembled!')+'</span>'
- $('ride').hidden=save.found.length<3
+ if(goldRun){
+  const n=teethOnRig(),extra=n-before
+  if(!match)text('rival',(s.returnGold/40)+' of 6 bars · '+(extra?'+'+extra+' permanent saw'+(extra===1?'':'s'):n===21?'Full rig':'Try for gold bars'))
+  $('rigpreview').innerHTML='<div class="fleet" aria-label="'+n+' of 21 saws">'+Array.from({length:21},(_,i)=>'<i class="'+(i<n?(i<before?'owned':'earned'):'')+'"></i>').join('')+'</div><span>'+(n===21?'21 saws assembled':n+' of 21 saws fitted')+'</span>'
+  text('ride','Drive your '+n+'-saw rig →')
+ }
+ $('ride').hidden=!rigReady()
  renderFit()
  if(document.activeElement===scene)$('advance').focus({preventScroll:true})
 }
@@ -410,7 +456,7 @@ $('advance').onclick=()=>begin(s.seed%999+1,fit)
 $('again').onclick=restart
 $('restart').onclick=restart
 $('challenge').onclick=async()=>{
- const tag=`shaft-${s.seed}-${s.loadout.join('')||0}-${s.score}-${Math.min(s.elapsed,999999)}`
+ const tag=`${goldRun?'gold':'shaft'}-${s.seed}-${s.loadout.join('')||0}-${s.score}-${Math.min(s.elapsed,999999)}`
  const u=location.pathname.endsWith('/Play/f43.html')?new URL('../#try/f43/'+tag,location.href):new URL('#'+tag,location.href)
  $('copyout').hidden=false
  text('copyout','Preparing challenge link…')
@@ -700,6 +746,42 @@ function rig(){
  }
  ctx.restore()
 }
+function loader(){
+ if(!s.ascent||!s.bars)return
+ let x=s.x,y=s.y-32
+ const light='#bdff71'
+ for(let side of [-1,1]){
+  line(ctx,x+side*53,s.y-5,x+side*85,y,'#29182f',9)
+  line(ctx,x+side*53,s.y-5,x+side*85,y,'#ff9826',5)
+ }
+ rect(ctx,x-120,y-6,240,12,'#292030',4,'#151429',2)
+ rect(ctx,x-117,y-4,234,3,light,1)
+ for(let i=-5;i<=5;i++){
+  const dx=x+i*21
+  line(ctx,dx-3,y+1,dx+1,y+4,'#ffcb50',3)
+ }
+ for(let i of [-1,1]){
+  rect(ctx,x+i*117-4,y-11,8,20,light,3,'#2e2042',2)
+  if(!low)spark(ctx,x+i*116,y-12,light,2+.8*Math.cos(s.t*.22))
+ }
+ for(const [i,q]of s.bars.entries()){
+  if(q.hit)continue
+  ctx.save()
+  ctx.translate(q.x,q.y)
+  const ready=Math.abs(q.x-x)<=135
+  const shine=low?0:Math.sin(s.t*.14-i*.46)
+  const a=Math.min(1,(s.t-s.ascent+1)/11)
+  if(!low)ctx.scale(.65+.35*a,.65+.35*a)
+  circle(ctx,0,0,23+shine,'#241632ac',ready?light:'#ffd25e',2)
+  poly(ctx,'#cd5f0a',[-17,5,-10,-7,13,-7,17,7,12,12,-18,12],'#371632',2)
+  poly(ctx,'#ffbb0e',[-17,4,-11,-9,10,-9,14,4,10,7,-17,7],'#6d311f',1.5)
+  poly(ctx,'#ffed64',[-13,-6,-9,-11,12,-11,9,-6],'#fff895',1.5)
+  line(ctx,-5,0,4,0,'#8c3a1f',2.6)
+  line(ctx,-.5,-4,-.5,4,'#8c3a1f',2.6)
+  spark(ctx,12,-10,'#fffce6',3.8+shine)
+  ctx.restore()
+ }
+}
 function draw(){
  if(boss){drawRidge();return}
  const r=low?0:shake
@@ -724,6 +806,7 @@ function draw(){
   }
  }
  rig()
+ loader()
  for(let p of motion){
   const life=p.left/p.max
   ctx.save();ctx.globalAlpha=Math.min(1,life*1.9)
@@ -748,10 +831,10 @@ function draw(){
 }
 $('ride').onclick=$('surface').onclick=()=>startRidge(s.seed)
 function startRidge(seed){
- boss=Sim.ridge(seed);finger=-1;keys.clear();menu=false;input=pending=null;finalAt=0;carry=time=0
+ boss=Sim.ridge(seed,teethOnRig());finger=-1;keys.clear();menu=false;input=pending=null;finalAt=0;carry=time=0
  $('summary').hidden=$('surface').hidden=true
  $('pitid').hidden=false;motion=[];shake=0
- text('count','21 saws')
+ text('count',boss.teeth.length+' saws')
  text('hint','Steer into the green crystals')
  text('pitid','Surface');text('score','0');text('timer','0 / 8')
  Array.from($('teeth').children).forEach(x=>x.classList.add('on'))
@@ -781,6 +864,7 @@ function tickRidge(){
   $('found').style.color=trims[save.plate]
   $('haul').innerHTML=`<span><b>${value(r.area)}</b>Blocks cut</span><span><b>${Math.round(r.area/r.tiles.length*100)}%</b>Ridge cleared</span><span><b>${badge[save.plate]}</b>Best cab</span>`
   text('forge',save.plate===3?'Your gold cab stays on every machine.':'Your cab stays fitted. Collect '+(save.plate===1?'4 for silver or 7 for gold.':'7 for gold.'))
+  if(goldRun&&teethOnRig()<21)text('forge','Keep your '+teethOnRig()+' saws. Catch bars in the next cave for a wider cut.')
   $('rack').hidden=$('pair').hidden=$('challenge').hidden=$('rigpreview').hidden=$('copyout').hidden=$('copyurl').hidden=$('ride').hidden=true
   text('advance','Dig cave '+(s.seed%999+1)+' →')
   text('again','Replay this ridge')
@@ -850,6 +934,9 @@ function drawRidge(){
  }
  ctx.save()
  ctx.translate(r.x+(low?0:Math.sin(r.t)*shake),r.y)
+ ctx.save()
+ const fraction=r.teeth.length/21
+ ctx.scale(Math.max(.38,fraction),.54+.46*fraction)
  rect(ctx,-113,24,226,105,'#22213166',14)
  for(let x of [-82,-25,25,82]){
   rect(ctx,x-20,30,40,92,'#251b33',8,'#170c1b',2)
@@ -880,6 +967,7 @@ function drawRidge(){
   rect(ctx,x-37,dy+13,74,7,'#67374a',2)
   rect(ctx,x-31,dy+14,62,3,chips[i+1],2)
  }
+ ctx.restore()
  for(let [i,tooth]of r.teeth.entries()){
   saw(ctx,tooth.x,-tooth.y,7.6,r.t*(i%2?.22:-.22),chips[Math.floor(i/7)])
  }
@@ -888,7 +976,7 @@ function drawRidge(){
   if(p.mode==='dust')rect(ctx,p.x,p.y,p.r*1.75,p.r*1.9,p.color,2)
   else spark(ctx,p.x,p.y,p.color,p.r*1.2)
  }
- const t=r.win?'Ridge cleared!':!r.active?'Drag to drive all 21 saws':r.total>=7?'Gold cab earned!':r.total>=4?'Silver cab   ·   7 for gold':'4 for silver   ·   7 for gold'
+ const t=r.win?'Ridge cleared!':!r.active?'Drag to drive all '+r.teeth.length+' saws':r.total>=7?'Gold cab earned!':r.total>=4?'Silver cab   ·   7 for gold':'4 for silver   ·   7 for gold'
  rect(ctx,101,14,218,29,'#241830ed',13,'#ffd874',1.5)
  txt(ctx,210,28,13,'#fffad7',t,850)
 }
@@ -907,12 +995,17 @@ function ticks(){
  if(menu)return
  if(boss){tickRidge();return}
  if(!s.win){
+  const had=goldRun?teethOnRig(s.returnGold):0
   Sim.step(s,controls())
   let cut=0,ore=0
   for(let q of s.events){
    if(q.type==='chip'){
     uncover(q)
     if(cut++<8)burst(q.x,q.y,colors[q.m][2],'dust')
+   }else if(q.type==='ingot'){
+    burst(q.x,q.y,'#fff799','star',12)
+    burst(q.x,q.y,'#b8ff7b','head',1)
+    shake=2.5
    }else if(q.type==='gold'){
     ore+=q.amount
     burst(q.x,q.y,'#ffe568','star',3)
@@ -924,7 +1017,7 @@ function ticks(){
     burst(q.x,q.y,chips[q.z],'star',18);shake=2.9;flash=.16
    }else if(q.type==='crack'){
     note(90,.1,580,.4,'sawtooth')
-    announce('MAX POWER   ·   Sweep the gold!',130)
+    announce(goldRun?'Catch the bars!  1 bar = 1 saw':'MAX POWER   ·   Sweep the gold!',goldRun?79:130)
     burst(q.x,q.y,powers[s.core.type].color,'star',44)
     shake=4;flash=.3
    }else if(q.type==='exit'){
@@ -932,6 +1025,12 @@ function ticks(){
     announce('Surface reached!',60)
     burst(s.x,54,'#c3f8ff','star',48);shake=2.5
    }
+  }
+  if(goldRun&&s.ascent&&!s.win&&teethOnRig(s.returnGold)>had){
+   const n=teethOnRig(s.returnGold)
+   announce(n===21?'21 SAWS  ·  RIG COMPLETE':'+1 RIG SAW   ·   '+n+' / 21',43)
+   note(310,.05,930,.19)
+   burst(s.x,s.y-12,'#b2ff84','star',7)
   }
   if(ore){
    note(690,.02,950,.06)

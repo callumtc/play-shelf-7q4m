@@ -113,7 +113,7 @@ const groups={
 const trialList=ideas.filter(g=>g.demo)
 const studioList=ideas.filter(g=>g.kind==='studio')
 const fresh=DATA.fresh.map(id=>index.get(id)).filter(Boolean)
-const activeRows=priv?ideas:[...fresh.filter(q=>q.status!=='Hold'),...studioList,...ideas.filter(s=>s.kind==='classic'&&s.status==='Earlier pick')]
+const activeRows=priv?ideas:[...fresh.filter(q=>q.status!=='Hold'||(q.trialDecision&&q.demo)),...studioList,...ideas.filter(s=>s.kind==='classic'&&s.status==='Earlier pick')]
 let showFilters=false,returnPage='#home',modalOrigin=null
 for(let g of ideas){
  const loose=[g.title,g.formula,g.genre,g.keywords,...g.titles,g.status].filter(Boolean).join(' ')
@@ -977,7 +977,7 @@ function showSwitchTest(){
 function followLink(){
  const f=DATA.forward
  if(!f?.observations?.length)return ''
- return `<a href="#charts/follow" class="s40 s40chart trail"><span class="s40chip mint">${ic('chart')} ${f.primary?'Next-day result':'Interim readings'}</span><strong>Did fast growth beat chart rank?</strong><span>83 games · 24 from the grid ${ic('next')}</span></a>`
+ return `<a href="#charts/follow" class="s40 s40chart trail"><span class="s40chip mint">${ic('chart')} ${f.primary?'Next-day result':'Incomplete study'}</span><strong>Did fast growth beat chart rank?</strong><span>83 games · 24 from the grid ${ic('next')}</span></a>`
 }
 function showFollow(place){
  const f=DATA.forward
@@ -1003,8 +1003,8 @@ function showFollow(place){
  }
  const settled=f.primary
  const firstTime=entries[0].first,latest=entries.at(-1).last
- const seal=`<span class="s40chip mint">${ic('pin')} ${settled?'Both checks complete':'Interim only'}</span>`
- const note=settled?'Each list had 25 picks. How many grew faster than the median twice on 29 December?':'The four lists were fixed before these readings. The result needs both morning and midday on 29 December.'
+ const seal=`<span class="s40chip mint">${ic('pin')} ${settled?'Both checks complete':'Incomplete'}</span>`
+ const note=settled?'Each list had 25 picks. How many grew faster than the median twice on 29 December?':'We missed both required readings on 29 December. The two earlier observations describe individual time slots and cannot decide which ranking worked best.'
  $('page').innerHTML=navHeader('Roblox · 28–29 December 2026','Did the momentum last?',note,
   `<a class="btn soft" href="#charts">${ic('left')}Trends</a><a class="btn soft" href="#charts/lab">${ic('game')}Field test</a>`)+
  `<section id="followStudy" class="s40">
@@ -1012,7 +1012,7 @@ function showFollow(place){
    <div class="s40heading"><div><div class="overline">83 games · Global · UTC</div><h2>Growth vs chart rank</h2></div>${seal}</div>
    <div class="f40waves" role="group" aria-label="Choose an observation">
     ${settled?'<button type="button" data-wave="both"><b>Both</b><span>29 Dec</span></button>':''}
-    ${Object.entries(f.due).map(([k,t])=>`<button type="button" data-wave="${k}" ${dates[k]?'':'disabled'}><b>${dates[k]?rawWhen(dates[k].first):rawWhen(t)}</b><span>${dates[k]?days(t):t<latest?'Missed':'Due '+days(t)}</span></button>`).join('')}
+    ${Object.entries(f.due).map(([k,t])=>`<button type="button" data-wave="${k}" ${dates[k]?'':'disabled'}><b>${dates[k]?rawWhen(dates[k].first):rawWhen(t)}</b><span>${dates[k]?days(t):'Missed'}</span></button>`).join('')}
    </div>
    <div id="followResult" aria-live="polite"></div>
    <div class="f40key"><span><i></i>Passed</span><span><i></i>Below target</span><span><i></i>No reading</span><small>One square per game</small></div>
@@ -1034,7 +1034,7 @@ function showFollow(place){
     <p>Roblox’s global Up-and-Coming chart supplied 83 games with four usable player counts across 26 and 28 Dec. We kept the same games even if they left the chart later. All four lists were fixed on ${when(f.locked)} UTC, before this follow-up began.</p>
     <p><b>Growth rate</b> ranked each game by its weaker result across the two earlier comparisons. We divided its change ratio by the group median ratio for each time of day first. <b>Chart rank</b> used the best positions at midday on 28 Dec. <b>Player count</b> ranked the same group by concurrent players at midday. <b>Players added</b> used the change in headcount from midday on 26 Dec. Ties went by chart rank and then game ID.</p>
     <p><b>Pass rule.</b> At each reading, divide the concurrent player count by the count one day before. It has to exceed 1 and the median of the available ratios. The main test requires a pass at both times on 29 Dec. Each reading must have at least 75 games. We score only games with both observations and show the denominator.</p>
-    <p>We accepted samples within 15 minutes of the previous day’s time. The final check was scheduled ten minutes early. The 15:26 UTC reading on 28 Dec was missed. Other early readings are descriptive. Each game’s chart position comes from a separate chart request. A missing rank says nothing about how many people were playing.</p>
+    <p>We accepted samples within 15 minutes of the previous day’s time. The final check was scheduled ten minutes early. Four scheduled readings were missed. We have no morning or midday result for 29 December. Each game’s chart position comes from a separate chart request. A missing rank says nothing about how many people were playing.</p>
     <p>The two main lists share ${f.shared} games. Only ${25-f.shared} picks on each side differ. A busy holiday and an unusually high starting count can change the comparison. This small sample cannot tell us which game to build or how much it will earn.</p>
     <p>Measured from ${when(firstTime)} to ${when(latest)} UTC. The dates for the first two comparisons are available under each game.</p>
     <div class="s40links">${official('https://www.roblox.com/charts/up-and-coming','Roblox Up-and-Coming')}${link('#charts/checks','26–28 Dec comparison')}${link('#charts/lab','Thumbnail study')}</div>
@@ -1323,7 +1323,7 @@ function chartRows(){
 }
 function showCharts(){
  const s=DATA.stats, feed=window.shelfLive?.current
- $('page').innerHTML=navHeader('Market research · 28 Dec 2026','Trends','Morning and midday player counts on 28 December, compared with the same time slots two days earlier. Open a game to check both readings.',(histories.length?'<a class="btn lime" href="#charts/weeks">'+ic('chart')+' Two weeks of play</a>':'')+official(chartURL+'up-and-coming','Roblox charts','btn soft')+official(srcURL,'RoCharts','btn soft'))+
+ $('page').innerHTML=navHeader('Market research · Roblox','Trends','Fresh charts compare consecutive readings. The earlier 26–28 December study below compares counts from the same time of day.',(histories.length?'<a class="btn lime" href="#charts/weeks">'+ic('chart')+' Two weeks of play</a>':'')+official(chartURL+'up-and-coming','Roblox charts','btn soft')+official(srcURL,'RoCharts','btn soft'))+
  `${followLink()}${chart43()}${chart42()}${chart41()}${fieldChart()}<div id="trends"><div class="trendHero">${['137507173301352','84695591591923','94630599769845'].map(pairedSpot).join('')}</div>
  <div class="pace-call"><p><b>${DATA.checks.counts.Both} of ${DATA.checks.eligible}</b> games grew faster than the group median twice. A fast weekend can flag a formula to investigate. It cannot tell us whether people return.</p>
  <a href="#charts/checks" class="btn lime">${ic('chart')} Compare both checks ${ic('next')}</a></div>
@@ -1511,7 +1511,7 @@ function share(fragment,heading,local=''){
 function showTrial(g,control=false,extras=false,code=''){
  if(!g?.demo)return
  let src=extras?g.demo+'#extras':control&&g.control?g.control:g.demo
- if(g.id==='f43'&&/^(?:(?:ridge|seed)-[1-9]\d{0,2}|shaft-[1-9]\d{0,2}-(?:0|[123]{1,2})-[1-9]\d{0,5}-[1-9]\d{0,5})$/.test(code))src=g.demo+'#'+code
+ if(g.id==='f43'&&/^(?:gold|(?:ridge|seed|gold)-[1-9]\d{0,2}|(?:shaft|gold)-[1-9]\d{0,2}-(?:0|[123]{1,2})-[1-9]\d{0,5}-[1-9]\d{0,5})$/.test(code))src=g.demo+'#'+code
  if((g.id==='t43'||g.id==='b43')&&/^seed-[1-9]\d{0,2}$/.test(code))src=g.demo+'#'+code
  if(g.id==='p42'&&/^R-[123]{3}$/i.test(code))src=g.demo+'#'+code
  if(g.id==='g42'&&/^(?:[123]-[AB]{2}|drive)$/i.test(code))src=g.demo+'#'+code
@@ -2294,7 +2294,7 @@ function mini43(mode){
   return `<a class="b41mini" href="${url}"><span class="b41tile"><img alt="" width="360" height="203" src="${g.art}"><i>${ic('play')}</i></span><div><span class="b41kicker">${esc(heading)}</span><strong>${esc(g.title)}</strong><span class="small-link">${esc(label)} ${ic('next')}</span></div></a>`
  }
  return `<div class="d43short" data-rigs="${mode}"><a href="#charts/drill/fast" class="d43fresh">${ic('chart')} Fresh charts <b>${t43stamp(f.newest)} UTC</b><span>${f.entered} entries · ${f.both} gained rank and players</span>${ic('next')}</a>
- <div class="group">${d43go('#charts/drill','Research','info')}${d43go('#charts/drill/test',tag,'blind')}</div></div>
+ <div class="group">${d43go('#charts/drill','Research','info')}${d43go('#try/f43/gold-265','Gold Rig','spark')}${d43go('#charts/drill/test',tag,'blind')}</div></div>
  <section class="b41 b41lead d43lead" data-field="${mode}">
  ${tile('f43','#try/f43','Excavation','Start with one saw')}
  ${tile('t43','#try/t43','Tree cutting','Drop a whole branch')}
@@ -2304,29 +2304,30 @@ const d43chips=(place)=>active43.filter(k=>links43[k].includes(String(place))).m
 function related43(key){
  const d=DATA.drilling.fast,p=d.points.at(-1),v=d.points.at(-2)
  const refs=[]
- for(const k of ['up-and-coming','top-trending']){
+ for(const k of ['up-and-coming','top-trending','top-earning']){
   const a=new Map(v[k][1].map(i=>[i[0],i]))
   for(const [u,pos,count] of p[k][1]){
-   if(!links43[key].includes(d.games[u][0])||refs.some(i=>i.u===u))continue
+   if(!links43[key].includes(d.games[u][0]))continue
    let y=a.get(u)
    refs.push({u,pos,count,k,old:y,score:y&&pos<y[1]&&count>y[2]?2:y&&count>y[2]?1:0})
   }
  }
  let q=refs.sort((a,b)=>b.score-a.score||a.pos-b.pos)[0]
- return q?`<a href="#charts/drill/fast" class="d43pill">${ic('chart')}${esc(d.games[q.u][1])} · #${q.pos} ${q.k==='up-and-coming'?'Up &amp; Coming':'Trending'}${q.old?' · '+t43diff(q.count-q.old[2])+' playing':' · New entry'}</a>`:''
+ return q?`<a href="#charts/drill/fast/${q.k}/${q.u}/${d.points.length-1}" class="d43pill">${ic('chart')}${esc(d.games[q.u][1])} · #${q.pos} ${q.k==='up-and-coming'?'Up &amp; Coming':q.k==='top-trending'?'Trending':'Top Earning'}${q.old?' · '+t43diff(q.count-q.old[2])+' playing':' · New entry'}</a>`:''
 }
 let dispose43=null
 function showDrill(id){
  const z=DATA.drilling,m=z.fast
  const pages={picks:'Games',fast:'Fresh charts',week:'New games',market:'Market',play:'Play tests',pass:'Passes',jury:'Critics',test:'Blind test'}
  if(priv)pages.drafts='Drafts'
- const tab=Object.hasOwn(pages,id)?id:'picks'
+ const tab=id==='day'?'day':Object.hasOwn(pages,id)?id:'picks'
  const intro={
+ day:['Did two gains last?','Four ways to pick eight games from Up & Coming. We fixed each list before the next morning and kept the same game IDs, including any that left the chart.'],
  picks:['One saw to a mountain eater','Test Free Dig and two challengers. The games are free, playable browser prototypes. You can save and share the ideas without an account.'],
  fast:['What’s moving on Roblox?','Compare chart rank with active players. A game can move up while losing players. Each reading is a dated snapshot.'],
  week:['Created within a week','A fixed group of recent Roblox places found in the gallery’s searches. Creation date can precede launch. The sample favours the formulas we looked for.'],
  market:['Is there room for another digger?','Compare two weeks of player counts and inspect the games most like these concepts. Two ambiguous rivals change the size of the opportunity.'],
- play:['What does steering change?','Each game ran on the same 36 layout numbers. The controls are scripted, so the results show what the games allow. They cannot measure enjoyment.'],
+ play:['What does steering change?','All three games ran on 36 common layouts. The separate Gold Rig experiment used 96 further caves. Scripted controls test the mechanics. Player appeal is still open.'],
  pass:['Would a second socket earn its place?','Try both cores free. The prices below come from public Roblox offers. Listings tell us what developers ask, with no sales figures.'],
  jury:['Which game deserves two days?','Four critics graded each design. Two more reviewers decided whether to fund a small Roblox test. All are AI judgements.'],
  test:['Which one would you play again?','Three short games in shuffled order. No grades or hints about the favourites. Try each, then pick one to play again or finish.'],
@@ -2340,6 +2341,7 @@ function showDrill(id){
  <section id="drill43"></section></div>`
  const el=$('drill43')
  if(tab==='test'){test43(el);return}
+ if(tab==='day'){matched43(el,m.matched);return}
  if(tab==='fast'||tab==='week'){rapid43(el,tab,m);return}
  if(tab==='drafts'){
   el.innerHTML=z.drafts.map(q=>`<details class="b41panel"><summary>${esc(q.title)}</summary><p>${esc(q.action)}</p><p>${esc(q.objection)}</p><p>${esc(q.probe)}</p></details>`).join('')
@@ -2364,6 +2366,8 @@ function showDrill(id){
    <article class="d43compare b41panel"><img width="840" height="472" src="${index.get('f43').upgradeArt}" alt="An orange excavator gains more cutters across the front"><div>
    <span class="b41kicker">The return trip</span><h2>Keep the first hole in view</h2><p>The old rig reached full size after 2.33 seconds on a single hold. Here the cutter gets wider only when a saw clicks into place. Three different cores unlock a surface machine.</p>
    <div class="group">${d43go('#try/g42/drive','Old drill','loop')}${d43go('#try/f43/seed-265','New cave','play')}${d43go('#try/f43/ridge-3','21 saws','spark')}</div>
+   <p>In the new Gold Rig test, drive the surface machine after one cave. Each bar you catch on the way out adds a saw for good.</p>
+   <div class="group">${d43go('#try/f43/gold-265','Play Gold Rig','spark','lime')}${d43go('#charts/drill/play','What changed','chart')}</div>
    <p class="d43caption">Concept art illustrates the progression. The browser build uses seven cave saws and up to two auxiliary blades.</p>
    </div></article>
    ${blind?'':`<section class="d43note"><strong>Test Free Dig against Roll Up Traffic first.</strong> Free Dig scored highest, but every reviewer in the short comparison preferred the traffic game to it. Tree Shredder won the longer pitch vote. ${d43go('#charts/drill/jury','See the split','select')}</section>`}
@@ -2373,21 +2377,48 @@ function showDrill(id){
  detail43(el,tab,z,next)
 }
 
+function pace43(rows){
+ const eligible=rows.filter(({arr})=>arr.length>=3&&arr.slice(-3).every(Number.isFinite))
+ const positive=eligible.filter(({arr})=>arr.at(-3)>0&&arr.at(-2)>0)
+ const rising=eligible.filter(({arr})=>arr.at(-3)<arr.at(-2)&&arr.at(-2)<arr.at(-1))
+ const change=(row,j)=>(row.arr.at(j)-row.arr.at(j-1))/row.arr.at(j-1)
+ const middle=l=>{l.sort((a,b)=>a-b);const k=l.length>>1;return l.length%2?l[k]:(l[k-1]+l[k])/2}
+ const med=positive.length>=3?[-2,-1].map(i=>middle(positive.map(r=>change(r,i)))):null
+ const faster=new Set()
+ if(med)for(const row of rising)if(row.arr.at(-3)>0&&change(row,-2)>med[0]&&change(row,-1)>med[1])faster.add(row.id)
+ const gain=r=>r.arr.at(-1)-r.arr.at(-3)
+ rising.sort((a,b)=>gain(b)-gain(a))
+ return {full:eligible.length,positive:positive.length,rising,med,faster}
+}
 function rapid43(el,mode,m){
  const young=mode==='week', boards={'up-and-coming':'Up & Coming','top-trending':'Top Trending','top-earning':'Top Earning'}
  let board='up-and-coming',which=m.points.length-1,category=young?'size':'gain',take=12,find=''
+ let pinned=''
+ if(!young){
+  const [target,game,when]=location.hash.split('/').slice(3)
+  if(Object.hasOwn(boards,target)){
+   board=target
+   if(Number.isInteger(+when)&&+when>0&&+when<m.points.length)which=+when
+   if(game==='twice'&&which>1)category='twice'
+   if(game&&m.points[which][board][1].some(row=>row[0]===game)){pinned=game;find=m.games[game][1]}
+  }
+ }
  const stat=(k,v,caption='')=>`<div class="d43cell"><small>${esc(k)}</small><strong>${v}</strong>${caption?`<span>${esc(caption)}</span>`:''}</div>`
  const button=(a,b,c)=>`<button data-rapid="${a}" class="b41tab" aria-pressed="${c}">${esc(b)}</button>`
  const slots=m.points.map((p,j)=>j?`<option value="${j}" ${j===which?'selected':''}>${t43stamp(p[board][0])} UTC</option>`:'').reverse().join('')
- const names=young?{size:'Playing now',gain:'Biggest gains',newest:'Newest',tie:'Related'}:{gain:'Player gains',size:'Rank',jump:'Rank gains',both:'Both up',entries:'New entries',tie:'Related'}
+ const intervalText=n=>n<90?n+' minutes':Math.floor(n/60)+'h '+n%60+'m'
+ const names=young?{size:'Playing now',gain:'Biggest gains',twice:'Up twice',newest:'Newest',tie:'Related'}:{gain:'Player gains',twice:'Up twice',size:'Rank',jump:'Rank gains',both:'Both up',entries:'New entries',tie:'Related'}
  el.innerHTML=`<div class="d43nav"><div class="b41nav" id="d43boards"></div>
  ${!young?`<label class="d43select">Snapshot <select id="d43when" aria-label="Chart snapshot">${slots}</select></label>`:`<span class="d43pill">Cohort fixed ${t43stamp(m.base)} UTC</span>`}</div>
  <div id="d43stats"></div><div class="d43nav d43ctrl"><div class="b41nav" id="d43filters"></div>
  <label class="d43find">${ic('search')}<input type="search" id="d43query" placeholder="Search these games" aria-label="Search this chart"></label></div>
  <div id="d43body"></div><div id="d43foot"></div>`
+ $('d43query').value=find
+ const unpin=()=>{if(pinned){pinned='';find='';$('d43query').value=''}}
  const display=()=>{
   const old=m.points[which-1][board],current=m.points[which][board],base=m.points[0][board]
   const lo=old[0],hi=current[0]
+  if(!young)for(const opt of $('d43when').options)opt.textContent=t43stamp(m.points[Number(opt.value)][board][0])+' UTC'
   const ago=new Map(old[1].map(([u,r,v])=>[u,[r,v]])),ago0=new Map(base[1].map(([u,r,v])=>[u,[r,v]]))
   const deltaMin=Math.round((Date.parse(hi)-Date.parse(lo))/6e4)
   let rows=[]
@@ -2401,6 +2432,15 @@ function rapid43(el,mode,m){
    const v=table.at(-1),b=table[0],prior=table.at(-2)
    return {id,place,title,made,tags:d43chips(place),v,prior,arr:table,delta:prior!=null&&v!=null?v-prior:null,start:b!=null&&v!=null?v-b:null}
   }).filter(r=>r.v!=null)
+  const dates=young?m.windows:m.points.slice(0,which+1).map(pt=>pt[board][0])
+  const pace=pace43(rows)
+  const trio=dates.length>=3
+  const pair=category==='twice'
+  const range=dates.slice(-3).map(v=>t43stamp(v)).join(' → ')
+  const typical=pace.med?pace.med.map(v=>t43diff(Math.round(v*1000)/10)+'%').join(' then '):''
+  const hint=pair&&trio?`<div class="d43note" id="d43pace"><div><b>${pace.rising.length} of ${pace.full} gained players twice</b>
+  <p>${range} UTC. Ranked by total gain over both intervals. Each row shows all three counts.</p>
+  ${pace.med?`<p>${pace.faster.size} grew faster than the median percentage in both gaps. The median across ${pace.positive} games was ${typical}. We exclude gaps and zero starting counts from percentages.</p>`:''}</div></div>`:''
   const moved=rows.filter(r=>r.change>0),falseRise=moved.filter(v=>v.delta<0),newcomers=rows.filter(v=>v.was==null)
   const best=rows.filter(v=>v.delta>0).sort((a,b)=>b.delta-a.delta)[0]
   const recent=m.windows.at(-1)
@@ -2410,34 +2450,36 @@ function rapid43(el,mode,m){
    ['Under 72 hours',rows.filter(r=>Date.parse(m.base)-Date.parse(r.made)<72*36e5).length,'Age when the list was fixed'],
    ['Latest increase',best?t43diff(best.delta):'—',best?.title||(m.windows.length===1?'One reading so far':'No gains in the last interval'),'d43up']
   ]:[
-   ['Playing increased',rows.filter(r=>r.delta>0).length+' / '+(rows.length-newcomers.length),'Games in both snapshots'],
-   ['New entries',newcomers.length,'Absent in the previous sample'],
+   ['Gained players',rows.filter(r=>r.delta>0).length+' / '+(rows.length-newcomers.length),'Games in both snapshots'],
+   ['Entered this chart',newcomers.length,'Absent in the previous sample'],
    ['Higher rank, fewer players',moved.length?falseRise.length+' / '+moved.length:'—',moved.length?'Of games that rose in rank':'No rank gains this interval','d43amber']
   ]
-  $('d43stats').innerHTML=d43metrics(metrics)+`<div class="d43context">${young?`<b>${t43stamp(recent)} UTC</b> · ${m.windows.length} ${m.windows.length===1?'reading':'readings'}. Of ${t43num(m.all)} experience records reviewed, ${m.selected} were created in the seven days ending ${t43stamp(m.base)} UTC. An update or re-release can make an old formula look new.`:`<b>${t43stamp(lo)} → ${t43stamp(hi)} UTC</b> · ${deltaMin} minutes. ${current[1].length} organic positions. ${best?esc(best.title)+' gained the most players ('+t43diff(best.delta)+').':'No verified positive change.'} ${d43out('https://www.roblox.com/charts/'+board,'Roblox chart')}`}</div>`
-  $('d43filters').innerHTML=Object.entries(names).map(([a,b])=>button(a,b,a===category)).join('')
-  if(category==='tie')rows=rows.filter(q=>q.tags)
+  $('d43stats').innerHTML=d43metrics(metrics)+`<div class="d43context">${young?`<b>${t43stamp(recent)} UTC</b> · ${m.windows.length} ${m.windows.length===1?'reading':'readings'}. Of ${t43num(m.all)} experience records reviewed, ${m.selected} were created in the seven days ending ${t43stamp(m.base)} UTC. Some games may be re-releases. ${m.windows.length>1?'Counts compared with '+t43stamp(m.windows.at(-2))+' UTC.':''}`:`<b>${t43stamp(lo)} → ${t43stamp(hi)} UTC</b> · ${intervalText(deltaMin)}. ${deltaMin>90?'This spans different times of day. ':''}${current[1].length} organic positions. ${best?esc(best.title)+' gained the most players ('+t43diff(best.delta)+').':'No verified positive change.'} ${d43out('https://www.roblox.com/charts/'+board,'Roblox chart')} · <a class="small-link" href="#charts/drill/day">Next-day test ${ic('next')}</a>`}</div>`
+  $('d43filters').innerHTML=Object.entries(names).filter(([a])=>a!=='twice'||trio).map(([a,b])=>button(a,b,a===category)).join('')
+  if(pair)rows=pace.rising
+  else if(category==='tie')rows=rows.filter(q=>q.tags)
   else if(category==='entries')rows=newcomers
   else if(category==='both')rows=moved.filter(q=>q.delta>0)
   else if(category==='jump')rows=moved
-  if(find.trim())rows=rows.filter(r=>r.title.toLowerCase().includes(find.toLowerCase().trim()))
+  if(pinned)rows=rows.filter(r=>r.id===pinned)
+  else if(find.trim())rows=rows.filter(r=>r.title.toLowerCase().includes(find.toLowerCase().trim()))
   if(category==='size'||category==='entries'||category==='tie')rows.sort((a,b)=>young?b.v-a.v:a.r-b.r)
   else if(category==='newest')rows.sort((a,b)=>Date.parse(b.made)-Date.parse(a.made))
   else if(category==='jump')rows.sort((a,b)=>b.change-a.change||b.delta-a.delta)
-  else rows.sort((a,b)=>(b.delta??-1e12)-(a.delta??-1e12)||b.v-a.v)
+  else if(!pair)rows.sort((a,b)=>(b.delta??-1e12)-(a.delta??-1e12)||b.v-a.v)
   const item=r=>{
    let delta=r.delta==null?'—':t43diff(r.delta),rate=r.prior>0?t43diff(Math.round(r.delta*1000/r.prior)/10)+'%':''
    const ranking=r.change==null?'Entry':r.change===0?'Unchanged':r.change>0?'↑ '+r.change:'↓ '+Math.abs(r.change)
    const progress=r.arr.some((n,i)=>i!==r.arr.length-1&&n!=null)?spark43(r.arr,rank43(r.start||r.delta),'Players by snapshot · '+r.arr.map(v=>v??'gap').join(', ')):''
    const flag=young?'<span>'+t43stamp(r.made).split(' ·')[0]+'</span>':'#'+r.r
-   const mark=r.change>0&&r.delta>0?'<small class="d43up">Rank and players up</small>':r.change>0&&r.delta<0?'<small class="d43amber">Rank up, audience down</small>':''
+   const mark=pair?(pace.faster.has(r.id)?'<small class="d43up">Beat the median twice</small>':''):r.change>0&&r.delta>0?'<small class="d43up">Rank and players up</small>':r.change>0&&r.delta<0?'<small class="d43amber">Rank up, audience down</small>':''
    return `<article class="d43row" data-rapid-game="${r.id}"><div class="d43pos">${flag}</div><div class="d43name">${d43game(r.place,r.title)}<div class="group">${mark}${r.tags}</div></div>
     <div class="d43linechart">${progress}</div>
-    ${stat(young?'At first read':'Rank change',young?t43num(r.arr[0]):`<span class="${rank43(r.change)}">${ranking}</span>`,young?'':r.was?'was #'+r.was:'')}
+    ${pair?stat('Earlier',t43num(r.arr.at(-3))):stat(young?'At first read':'Rank change',young?t43num(r.arr[0]):`<span class="${rank43(r.change)}">${ranking}</span>`,young?'':r.was?'was #'+r.was:'')}
     ${stat('Playing',t43num(r.v),r.prior!=null?'was '+t43num(r.prior):'')}
-    ${stat('Players ±',`<span class="${rank43(r.delta)}">${delta}</span>`,rate)}</article>`
+    ${pair?stat('Total gain','<span class="d43up">'+t43diff(r.v-r.arr.at(-3))+'</span>',r.arr.at(-3)>0?t43diff(Math.round((r.v-r.arr.at(-3))*1000/r.arr.at(-3))/10)+'%':''):stat('Players ±',`<span class="${rank43(r.delta)}">${delta}</span>`,rate)}</article>`
   }
-  $('d43body').innerHTML=`<div class="d43table">${rows.slice(0,take).map(item).join('')||'<p class="d43caption">No games match this view. Try a different category.</p>'}</div><div class="d43nav d43more"><span>${Math.min(take,rows.length)} of ${rows.length} games</span>${take<rows.length?'<button id="more43" class="btn soft">Show more '+ic('plus')+'</button>':''}</div>`
+  $('d43body').innerHTML=hint+`<div class="d43table">${rows.slice(0,take).map(item).join('')||'<p class="d43caption">No games match this view. Try a different category.</p>'}</div><div class="d43nav d43more"><span>${Math.min(take,rows.length)} of ${rows.length} games</span>${take<rows.length?'<button id="more43" class="btn soft">Show more '+ic('plus')+'</button>':''}</div>`
   $('more43')?.addEventListener('click',()=>{take+=18;display()})
   const cross=m.check.at(-1)
   $('d43foot').innerHTML=young?`<section class="b41panel"><h3>What to borrow</h3><p>Car Durability Test makes the crash the point. Robot Ragdoll shows the damage by changing how the robot moves. In Roll Up Traffic, cars should peel off in sequence and the last tower should fall after the player has stopped steering.</p><div class="group">${d43go('#try/b43','Try the chain reaction','play','lime')}${d43game(134507741892512,'Car Durability Test')}${d43game(126514698358828,'Robot Ragdoll')}</div></section><p class="d43caption">Created means the Roblox experience record was created. A missing count is not zero. This cohort stays fixed across checks. Lines show consecutive reads at equal spacing. The newest gap is ${m.windows.length>1?Math.round((Date.parse(recent)-Date.parse(m.windows.at(-2)))/60000)+' minutes':'not available yet'}.</p>`:
@@ -2448,12 +2490,46 @@ function rapid43(el,mode,m){
  }
  el.addEventListener('click',e=>{
   let b=e.target.closest('[data-rapid]');if(!b)return
-  let key=b.dataset.rapid
+  unpin();let key=b.dataset.rapid
   if(Object.hasOwn(boards,key)){board=key;category='gain'}else category=key
   take=12;display()
  })
- $('d43when')?.addEventListener('change',e=>{which=Number(e.target.value);take=12;display()})
- $('d43query').oninput=e=>{find=e.target.value;take=12;display()}
+ $('d43when')?.addEventListener('change',e=>{unpin();which=Number(e.target.value);if(which<2&&category==='twice')category='gain';take=12;display()})
+ $('d43query').oninput=e=>{pinned='';find=e.target.value;take=12;display()}
+ display()
+ if(pinned)requestAnimationFrame(()=>{if(el.isConnected)$('d43body').scrollIntoView({block:'center'})})
+}
+
+function matched43(el,study){
+ const groups={twice:'Up twice',gain:'Most added',rank:'Top ranks',size:'Most playing'}
+ const detail={twice:'The count went up both times.',gain:'The largest absolute gains across 72 minutes.',rank:'The eight highest positions at the last reading.',size:'The eight biggest audiences at the last reading.'}
+ const labels=['05:56','06:42','07:08']
+ const status=study.valid?`${study.wins} of ${study.got} games beat both tests.`:study.got?'Incomplete comparison. Some counts are missing.':'No next-day counts in this snapshot.'
+ const stamp=study.valid?`The median change was ${t43diff(study.median)}%.`:'These are the original charts, with the lists fixed in advance.'
+ const tick=(txt,value)=>`<div class="d43cell"><small>${esc(txt)}</small><strong>${value}</strong></div>`
+ const percent=n=>n===null?'—':`<span class="${rank43(n)}">${t43diff(n)}%</span>`
+ let method='twice'
+ el.innerHTML=`<section class="d43note"><b>${esc(status)}</b> ${esc(stamp)} Each game needs more players than a day earlier and faster growth than the median of this group. ${d43go('#charts/drill/fast/up-and-coming/twice/2','See the first 72 minutes','chart')}</section>
+ <div class="d43day">${Object.entries(groups).map(([k,label])=>{
+  const g=study.method[k]
+  return `<button data-matched="${k}" type="button" aria-pressed="false"><span>${label}</span><strong>${study.valid?g.won+' / '+g.n:'8 picks'}</strong><small>${study.valid?`Median ${t43diff(g.median)}%`:'Explore list'} ${ic('next')}</small></button>`
+ }).join('')}</div><div id="matchedRows"></div>
+ <details class="b41panel"><summary>Timing and scoring</summary>
+ <p>We used the same ${study.n} games on Roblox’s worldwide Up &amp; Coming chart at ${study.chart.map(t43clock).join(', ')} UTC on 29 December. The four lists overlap and contain ${Object.keys(study.items).length} distinct games. We set the rules at ${t43stamp(study.locked)} UTC, after seeing activity that day.</p>
+ <p>For the next-day score, we use Roblox’s game details service on both days, within ten minutes of ${t43clock(study.target)} UTC. The chart and the game details can refresh at slightly different times. We require at least 80 matched games and all eight in every list. Missing data stays missing.</p>
+ <p>One small comparison can point to a useful filter. It cannot predict a hit. The <a class="small-link" href="#charts/follow">earlier 83-game comparison</a> missed both required readings and remains incomplete.</p></details>`
+ const display=()=>{
+  for(const b of el.querySelectorAll('[data-matched]'))b.setAttribute('aria-pressed',String(b.dataset.matched===method))
+  const items=study.method[method].ids
+  $('matchedRows').innerHTML=d43summary(groups[method],detail[method]+(study.got?' The sparkline shows the original chart. Counts compare 29 and 30 December.':' Concurrent players on 29 December, UTC.'))+
+  `<div class="d43table">${items.map(u=>{
+   const t=study.items[u]
+   const mark=study.got?(t.later==null?'Missing':t.win?'Passed':'Below target'):'Rank #'+t.rank
+   const cells=study.got?tick('29 Dec',t43num(t.base))+tick('30 Dec',t43num(t.later))+tick('Change',percent(t.pct)):t.src.map((n,i)=>tick(labels[i],t43num(n))).join('')
+   return `<div class="d43row d43hist" data-day-game="${u}"><div>${d43game(t.place,t.title)}<div class="group"><small class="${t.win?'d43up':'d43faint'}">${mark}</small>${d43chips(t.place)}</div></div>${spark43(t.src,rank43(t.src.at(-1)-t.src[0]),'Chart counts · '+t.src.join(', '))}${cells}</div>`
+  }).join('')}</div>`
+ }
+ el.addEventListener('click',e=>{let b=e.target.closest('[data-matched]');if(!b)return;method=b.dataset.matched;display()})
  display()
 }
 
@@ -2484,12 +2560,20 @@ function detail43(el,tab,z,next){
   <div class="d43note"><strong>Paint by number follow-up</strong> The original 12 titles had ${t43num(latest.paint)} players at the latest check. The wider group of ${Object.keys(latest.rows).length-z.mountains.length} had ${t43num(latest.wider)}. ${d43go('#charts/paint','See the original study','chart')}</div>${next}`
  }else if(tab==='play'){
   const base=z.power
-  el.innerHTML=note('Original Free Dig.','The old machine reached full size after 2.33 seconds under both a fixed hold and a guided route. Over a minute at 60 Hz the two runs collected 656 kg and 1,416 kg. The new version scores a different game.',d43go('#try/g42/drive','Original control','loop'))+
+  el.innerHTML=`<section class="b41panel" data-gold-rig><span class="b41kicker">New experiment · Free Dig</span><h2>Keep what you catch</h2>
+  <p>Dig down with one saw. Collect six more and crack the core. On the way up, catch gold bars on the green rail. Each bar bolts a permanent saw onto a second machine. Drive it from your first return and grow it to 21 saws.</p>
+  <div class="group">${d43go('#try/f43/gold-265','Play Gold Rig','play','lime')}${d43go('#try/f43/seed-265','Same cave · Original','loop')}</div>
+  <p>Test the change on cave 265. The original keeps the surface machine locked until you find three different cores. The two versions have separate saves. Only the original has been graded.</p>
+  ${d43metrics([['Aimed vs hands off','96 / 96','Caves with more bars caught'],['Aimed vs fixed swipe','94 / 96','Caves with more bars caught'],['Extra blades','+4','Median gain vs hands off']])}
+  <details><summary>How the gold test changed</summary>
+  <p>In our first version the machine earned blades from leftover ore. Volt was so effective on the way down that its median reward dropped from 167g to 83g. We switched to six fresh bars. Then a wider paid setup could collect every bar in all 96 caves while holding the centre.</p>
+  <p>All players now get the same collection rail. On 96 further layouts the centred rig collected zero bars with every setup. A script aiming four times a second caught all six on 88 layouts without powers. Holding the steering in the middle of the surface run cut a median of 491 blocks with seven saws and 1,482 with 21. Both widths could earn the gold cab. The next question is whether people steer for one more blade or just ride to the surface.</p></details></section>`+
+  note('Original Free Dig.','The old machine reached full size after 2.33 seconds under both a fixed hold and a guided route. Over a minute at 60 Hz the two runs collected 656 kg and 1,416 kg. The new version scores a different game.',d43go('#try/g42/drive','Original control','loop'))+
   d43metrics([['First new saw',z.tests.f43.first+'s','Median with guided steering'],['On the way back',base.end+'%','Median share of all rock cut'],['Surface rig',base.two+' / 36','Gold cab with aimed steering']])+
   picture('f43','01 · Free Dig','Do you use the extra width?','A single move on identical rock removed 7 cells with one saw and 59 with seven. In 36 surface runs, aiming for emeralds won all 36 gold cabs. Holding the centre won none.',d43go('#try/f43/ridge-3','Try the 21-saw rig','spark'))+
   picture('t43','02 · Tree Shredder','Is the heart worth a detour?',`Cutting the lowest available wood finished in ${z.tree.low.time}s at the median and missed every amber heart. The closest cut took ${z.tree.near.time}s and saved all 36. A planted golden tree grew two hearts.`)+
   picture('b43','03 · Roll Up Traffic','Does the last turn matter?',`A centre launch averaged ${z.ball.middle} of 15 towers. Aiming to the right edge averaged ${z.ball.right}. Piercing shots at the centre averaged ${z.ball.pierce}. A good first aim is worth more than the upgrade.`)+
-  d43summary('Could blind movement finish the run?','Each cell shows successful finishes out of 36 within a minute. The time is the median guided finish. “Fixed” counts layouts cleared by any of nine held positions.')+
+  d43summary('Could blind movement finish the run?','The graded games use the original rules. Each cell shows successful finishes out of 36 within a minute. The time is the median guided finish. “Fixed” counts layouts cleared by any of nine held positions.')+
   `<div class="d43table">${active43.map(k=>{
    const r=z.tests[k]
    return `<div class="d43row d43actions"><a class="small-link" href="#try/${k}">${esc(index.get(k).title)}</a>${field('Time',r.finish+'s')}${field('Guided',r.clear)}${field('4 Hz',r.slow)}${field('Fixed',r.park)}${field('Zigzag',r.sweep)}${field('Circle',r.circle)}${field('Random',r.random)}</div>`

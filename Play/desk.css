@@ -1629,3 +1629,13 @@ html:has(.b41desk){scroll-padding-bottom:94px}
  .d43[data-d43=test] .pageTitle{border-bottom:none}
  .d43 .d43stage{scroll-margin-top:65px}
 }
+
+.d43day{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.d43day button{border:1px solid var(--rule);border-radius:18px;padding:17px 20px;display:grid;text-align:left;background:var(--layer);gap:6px;color:inherit;font:inherit}
+.d43day button[aria-pressed=true]{background:#c2f869;color:#111619;border-color:transparent}
+.d43day button:hover{border-color:#bcfb73}
+.d43 .d43day button[aria-pressed=true] small{color:#263318}
+.d43day span{font-size:14px;font-weight:760}.d43day strong{font-size:27px;letter-spacing:-.04em}
+.d43day small{display:flex;align-items:center;justify-content:space-between;font-size:13px}
+.d43day button svg{width:16px;height:16px}#matchedRows{display:grid;gap:15px}
+@media(max-width:740px){.d43day{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.d43day button{padding:12px;border-radius:14px}.d43day strong{font-size:20px}.d43day span{font-size:13px}.d43day small{font-size:11px}}
