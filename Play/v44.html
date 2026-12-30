@@ -619,10 +619,14 @@ function draw(){
 function endData(){
  return {head:'All three cracked!',status:loose?'Loose gold control':'21 saws · Three mines',stats:[['Gold',value(s.gold)+'g'],['Best burst',s.best+'×'],['Time',clock(s.t)]],note:s.full?'Keep racing with the big rig or grow another drill from a single saw.':'Take all 21 saws into a fresh mine. You can also race this map again from a single saw.'}
 }
+const spireLink=ID==='d44'&&!sample&&location.hash.slice(1).match(/^spire-([1-9]\d{0,2})$/)
+let rig=false
+if(spireLink)loadGarage()
 function paint(){
  ctx.save()
  if(!low&&bump>.45){let kick=Math.min(bump,3);ctx.translate((Math.random()-.5)*kick,(Math.random()-.5)*kick)}
  draw();drawFX()
+ if(portrait)portrait()
  ctx.restore()
  put('hint',watching?'Watching your last run':hint)
  put('power',readout);put('info',race&&race.seed===s.seed&&!s.started?'Beat '+targetValue(race):extra)
@@ -633,11 +637,13 @@ function point(e){
  return {held:true,x:Math.round(clip((e.clientX-a.x)*W/a.width,0,W)),y:Math.round(clip((e.clientY-a.y)*H/a.height,0,H))}
 }
 function cancel(){arrows.clear();held=pending=null;locked=-1}
-canvas.addEventListener('pointerdown',e=>{
+function press(e){
  if(e.button!==0||locked!==-1||watching||!playing||ended)return
  e.preventDefault();locked=e.pointerId
  canvas.setPointerCapture(locked);canvas.focus({preventScroll:true});held=pending=point(e)
-})
+}
+canvas.addEventListener('pointerdown',press)
+const portrait=spireLink?addControls45(press):null
 canvas.addEventListener('pointermove',e=>{
  if(e.pointerId===locked)held=pending=point(e)
 })
@@ -667,12 +673,18 @@ $('sound').onclick=async()=>{
  }catch{put('hint','Sound unavailable')}
 }
 function begin(seed,view=false){
- cancel();s=G.start(seed,{loose,full,yard:plot});screenTime=0;advance=0;now=0;ended=0;playing=true;particles=[];bump=fades=0;label='';recording=[];latest=null;trailAt=0
+ cancel();s=spireLink?Spire.start(seed,rig):G.start(seed,{loose,full,yard:plot});screenTime=0;advance=0;now=0;ended=0;playing=true;particles=[];bump=fades=0;label='';recording=[];latest=null;trailAt=0
  watching=view;origin=-1
  $('result').hidden=true;$('stop').hidden=!view
  $('restart').disabled=view;$('look').hidden=sample||view
  $('cab').hidden=ID!=='v44'||sample||view||loose||!earned||!!race
  put('cab',full?'1 saw':'21 saws')
+ if(spireLink){
+  $('cab').hidden=view||!collected.size
+  put('cab',rig?'1 cable':collected.has(seed)?'Next tower':'3 cables')
+  $('cab').title=rig?'Restart with one cable':collected.has(seed)?'Take your truck to the next tower':'Start this tower with three cables'
+  $('cab').setAttribute('aria-label',$('cab').title)
+ }
  $('yard').hidden=!editing;document.querySelector('main').classList.toggle('editing',editing)
  if(editing){
   $('track').max=s.yard.spots.length-1
@@ -683,8 +695,8 @@ function begin(seed,view=false){
  setup();paint()
 }
 function finish(){
- const r=endData()
- if(s.yard){
+ const r=spireLink?trophy(s.win,!watching):endData()
+ if(!spireLink&&s.yard){
   r.head=s.win?'Gold tower down!':'Still standing'
   r.status='Your demolition yard'
   r.note=s.win?'Challenge someone to knock down this exact tower. Your solution stays hidden.':'Line up the towers from the hooks to the gold roof. Try another angle or move the tower.'
@@ -694,7 +706,7 @@ function finish(){
   if(s.win&&ID==='v44'&&!loose&&!sample){
    earned=true;try{localStorage.setItem(key+'-earned','21')}catch{}
   }
-  if(!sample&&s.win&&!s.yard){
+  if(!sample&&!spireLink&&s.win&&!s.yard){
    const k='shelf44/'+ID+'/'+(full?'full/':loose?'loose/':'')+s.seed
    try{
     const a=Number(localStorage.getItem(k))||0,b=rating(s)
@@ -716,13 +728,18 @@ function finish(){
  if(s.win&&race&&s.seed===race.seed)notice=(rating(s)>rating({score:race.score,t:race.time})?'You beat the challenge. ':'Target '+targetValue(race)+'. ')+notice
  else if(newbest&&s.win)notice='New personal best. '+notice
  put('reason',notice)
- $('yardButton').hidden=sample||ID!=='d44'
+ $('yardButton').hidden=!!spireLink||sample||ID!=='d44'
  put('remix',s.yard?'Move it again':'Move a tower · Make a challenge')
  $('newStart').hidden=ID!=='v44'||sample||loose
- put('next',s.yard?'Main game':loose?'New mine':nextLabel)
+ if(spireLink){
+  $('newStart').hidden=!collected.size
+  put('small','New street · One cable')
+  put('share','Copy tower link')
+ }
+ put('next',spireLink?(collected.size?'Next tower':'Next street'):s.yard?'Main game':loose?'New mine':nextLabel)
  $('result').hidden=false;$('copy').hidden=$('out').hidden=true
  $('back').hidden=parent!==self
- $('share').hidden=sample||loose||!!s.yard&&!s.win
+ $('share').hidden=sample||loose||!!s.yard&&!spireLink&&!s.win
  $('next').hidden=sample;$('watch').hidden=sample||history.path.length>9000
  put('again',s.win?'Play again':'Retry')
  $('again').focus({preventScroll:true})
@@ -730,9 +747,9 @@ function finish(){
 function reset(seed){if(s.started)tell('restart');newbest=false;begin(seed);canvas.focus({preventScroll:true})}
 $('again').onclick=$('restart').onclick=()=>reset(s.seed)
 function mode(v){full=v;try{localStorage.setItem(key+'-mode',v?'21':'1')}catch{}}
-$('next').onclick=()=>{if(s.yard){plot=null;reset(s.seed);return}if(ID==='v44'&&earned&&!loose)mode(true);reset(1+(s.seed-1+197)%999)}
-$('small').onclick=()=>{mode(false);reset(1+(s.seed-1+197)%999)}
-$('cab').onclick=()=>{mode(!full);reset(s.seed)}
+$('next').onclick=()=>{if(spireLink){rig=!!collected.size;reset(rig?Spire.next(s.seed,collected):1+(s.seed-1+197)%999);return}if(s.yard){plot=null;reset(s.seed);return}if(ID==='v44'&&earned&&!loose)mode(true);reset(1+(s.seed-1+197)%999)}
+$('small').onclick=()=>{if(spireLink)rig=false;else mode(false);reset(1+(s.seed-1+197)%999)}
+$('cab').onclick=()=>{if(spireLink){rig=!rig;reset(rig&&collected.has(s.seed)?Spire.next(s.seed,collected):s.seed);return}mode(!full);reset(s.seed)}
 $('remix').onclick=()=>{editing=true;plot=s.yard?.x||0;newbest=false;begin(s.seed);$('track').focus()}
 $('track').oninput=()=>{
  plot=s.yard.spots[Number($('track').value)];s.yard.x=plot;s.buildings[s.yard.id].x=plot
@@ -743,10 +760,10 @@ $('prove').onclick=()=>{editing=false;reset(s.seed)}
 $('watch').onclick=()=>{begin(history.seed,true)}
 $('stop').onclick=()=>{if(watching){playing=false;watching=false;$('stop').hidden=true;$('result').hidden=false;$('restart').disabled=false;$('look').hidden=sample;$('watch').focus()}}
 $('share').onclick=async()=>{
- const v=s.yard?'yard-'+s.seed+'-'+s.yard.x:s.win?(full?'full-':'race-')+s.seed+'-'+s.score+'-'+s.t:'map-'+s.seed
+ const v=spireLink?'spire-'+s.seed:s.yard?'yard-'+s.seed+'-'+s.yard.x:s.win?(full?'full-':'race-')+s.seed+'-'+s.score+'-'+s.t:'map-'+s.seed
  const url='https://callumtc.github.io/play-shelf-7q4m/#try/'+ID+'/'+v
  $('copy').hidden=false
- try{await navigator.clipboard.writeText(url);put('copy',s.yard?'Copied your gold tower challenge.':'Copied this layout'+(s.win?' and your result.':'.'))}
+ try{await navigator.clipboard.writeText(url);put('copy',spireLink?'Copied this street. Everyone can start with one cable.':s.yard?'Copied your gold tower challenge.':'Copied this layout'+(s.win?' and your result.':'.'))}
  catch{$('out').hidden=false;$('out').value=url;$('out').select();put('copy','Copy the selected link.')}
 }
 function getInput(){
@@ -772,7 +789,7 @@ function tick(){
   if(recording.length<=9000)recording.push([screenTime,{...q}])
   latest=q
  }
- G.step(s,q)
+ if(spireLink)Spire.step(s,q);else G.step(s,q)
  if(s.started){
   if(!old&&!watching)tell('start')
   screenTime++
@@ -793,7 +810,7 @@ function loop(stamp){
 try{const n=Number(localStorage.getItem(key));if(!sample&&Number.isInteger(n)&&n>=0&&n<styles.length)skin=n}catch{}
 if(!sample&&!loose&&ID==='v44')try{earned=earned||localStorage.getItem(key+'-earned')==='21';if(earned&&!args)full=localStorage.getItem(key+'-mode')==='21'}catch{}
 style()
-begin(yardLink?+yardLink[1]:args?+args[1]:265)
+begin(spireLink?+spireLink[1]:yardLink?+yardLink[1]:args?+args[1]:265)
 requestAnimationFrame(loop)
 })()
 </script>

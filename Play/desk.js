@@ -1518,6 +1518,7 @@ function showTrial(g,control=false,extras=false,code=''){
  let src=extras?g.demo+'#extras':control&&g.control?g.control:g.demo
  if(moves44.includes(g.id)&&/^(?:map-[1-9]\d{0,2}|race-[1-9]\d{0,2}-\d{1,8}-[1-9]\d{0,5})$/.test(code))src=g.demo+'#'+code
  if(g.id==='v44'&&/^(?:loose-[1-9]\d{0,2}|full-[1-9]\d{0,2}(?:-\d{1,8}-[1-9]\d{0,5})?)$/.test(code))src=g.demo+'#'+code
+ if(g.id==='d44'&&/^spire-[1-9]\d{0,2}$/.test(code))src=g.demo+'#'+code
  if(g.id==='d44'&&/^yard-[1-9]\d{0,2}(?:-[1-9]\d{0,2})?$/.test(code))src=g.demo+'#'+code
  if(g.id==='f43'&&/^(?:keep|gold|(?:ridge|seed|gold)-[1-9]\d{0,2}|(?:shaft|gold)-[1-9]\d{0,2}-(?:0|[123]{1,2})-[1-9]\d{0,5}-[1-9]\d{0,5})$/.test(code))src=g.demo+'#'+code
  if((g.id==='t43'||g.id==='b43')&&/^seed-[1-9]\d{0,2}$/.test(code))src=g.demo+'#'+code
@@ -2306,7 +2307,7 @@ function mini43(mode){
   return `<a class="b41mini" href="${url}"><span class="b41tile"><img alt="" width="360" height="203" src="${g.art}"><i>${ic('play')}</i></span><div><span class="b41kicker">${esc(heading)}</span><strong>${esc(g.title)}</strong><span class="small-link">${esc(label)} ${ic('next')}</span></div></a>`
  }
  return `<div class="d43short" data-rigs="${mode}"><a href="#charts/drill/fast" class="d43fresh">${ic('chart')} Fresh charts <b>${t43stamp(f.newest)} UTC</b><span>${f.entered} entries · ${f.both} gained rank and players</span>${ic('next')}</a>
- <div class="group">${d43go('#charts/moves','Compare games','info')}${d43go('#charts/moves/streets','Crown shots','spark')}${d43go('#charts/moves/test',tag,'blind')}</div></div>
+ <div class="group">${d43go('#charts/moves','Compare games','info')}${d43go('#charts/moves/listing','Gold tower','spark')+d43go('#charts/moves/streets','Crown shots','spark')}${d43go('#charts/moves/test',tag,'blind')}</div></div>
  <section class="b41 b41lead d43lead" data-field="${mode}">
  ${tile('d44','#try/d44','Tow truck','Topple the block')}
  ${tile('v44','#try/v44','Gold rush','Eat the whole vein')}
@@ -2747,6 +2748,75 @@ function test43(el){
  intro()
 }
 
+function near45(d){
+  const a=d.rivals
+  const forms=['Train strength and drag heavier objects along a runway.','Take buildings apart, sell the pieces and upgrade tools.','Drive through buildings and upgrade from a hatchback.']
+  return `<article class="b41panel"><span class="b41kicker">Pull Down a City · Who got there first?</span><h2>Three games already sell part of this idea</h2>
+  <div class="g45journey">${a.rows.map((v,i)=>`<div data-competitor45><small>${t43num(v.ccu)} playing · ${t43num(v.visits)} visits</small><b>${d43game(v.place,v.name)}</b><p>${forms[i]}</p></div>`).join('')}</div>
+  <p><b>The opening we would test</b> · Steer one truck to tip a whole row onto a marked tower. A friend should be able to set the challenge in a few seconds. Pulling a heavier object or adding another demolition tool would leave us too close to these games.</p>
+  <p class="d43caption">Selected from the search pool. Roblox counts sampled ${t43stamp(a.at)} UTC. Small audiences in one reading do not establish a market gap. A listing search cannot rule out every similar game.</p>
+  <div class="group">${d43go('#charts/moves/listing','Play both endings','play','lime')}${d43go('#try/d44/yard-265','Set a challenge','game')}</div></article>`
+ }
+function listing45(d){
+  const {stats:t,example:g}=d
+  const go=(dest,name,loud=false)=>d43go(dest,name,'play',loud?'lime':'soft')
+  const panel=(small,title,stuff,mark='')=>`<article class="b41panel" ${mark}><span class="b41kicker">${esc(small)}</span><h2>${esc(title)}</h2>${stuff}</article>`
+  const cover=(label,art,alt,title,body,url,cta,loud)=>`<div class="g45cover"><img src="${art}" width="1672" height="941" alt="${alt}"><div class="g45text"><span class="b41kicker">${label}</span><h3>${title}</h3><p>${body}</p></div><div class="group">${go(url,cta,loud)}</div></div>`
+  const lead=`<article class="b41panel" data-listing45><div class="g45covers">
+   ${cover('A · Chain reaction','Play/art-d44.webp','A lime truck tips a row of blue buildings.','How many can you drop?','Drag to line up your cables. Knock down 3, then 7, then 10 buildings in a single pull per block. Try to beat your score.','#try/d44/map-265','Play original')}
+   ${cover('B · Gold tower','Play/tower-d44.webp','A small tow truck pulls a turquoise building beside a giant golden skyscraper.','Can you reach the gold tower?','Start on the same two blocks. On the third, knock the gold tower over with the buildings in front of it. Keep the three-cable truck.','#try/d44/spire-265','Play tower',true)}
+   </div><p class="g45mobile">Drag the truck sideways and release. Drop 3 buildings, then 7. On the last street, drop 10 in the original or topple the gold tower to keep your truck.</p><p class="d43caption">Concept art · Both links open street 265 in a 2D browser game. The three-cable upgrade saves in this browser when storage is available. After your first win, use “Next tower” to resume the eight challenges.</p>
+  </article>`
+  const market=`<div class="g45journey"><div><small>01 · Spot</small><b>See the next catch</b><p>A small animal is close. A dinosaur sits 999 m away in the featured image.</p></div><div><small>02 · Keep</small><b>Build a pen</b><p>Catches stay on display and earn money. The next upgrade has a visible source.</p></div><div><small>03 · Reach</small><b>Aim further</b><p>Buy better equipment and train range to reach rarer animals.</p></div></div>`
+  const a=g.pair,delta=a?(a[1].ccu/a[0].ccu-1)*100:null
+  const pct=v=>(v>0?'+':'')+v.toFixed(1)+'%'
+  const figures=a?`<p>At about 06:43 UTC on 29 and 30 December, ${t43num(a[0].ccu)} → ${t43num(a[1].ccu)} people were playing (${pct(delta)}). Visits rose by ${t43num(a[1].visits-a[0].visits)}. The same person can visit more than once.</p>`:`<p>At ${t43stamp(g.at)} UTC, Roblox showed ${t43num(g.ccu)} people playing.</p>`
+  const sources=`<div class="group">${d43out('https://www.instagram.com/reel/DhGravqqWad/','ClipClip’s reel')}${d43game(g.place,g.name)}${d43out('https://games.roblox.com/v2/games/'+g.uid+'/media','Roblox media')}${d43out('https://apis.roblox.com/game-passes/v1/universes/'+g.uid+'/game-passes?passView=Full&pageSize=100','Public pass list')}${d43out('https://create.roblox.com/docs/production/publishing/thumbnails','Roblox thumbnail guidance')}</div>`
+  const study=panel('Case study · Marde Studios',g.name,market+`<div class="g44test"><div><h3>What Roblox shows</h3><p>${g.images} approved images and one preview video. Two passes listed for sale at 149 Robux each when checked on 30 December. Range and money both help you reach the next catch.</p><div class="group" data-shops45>${g.prices.map(p=>d43out('https://www.roblox.com/game-pass/'+p.id,p.name+' · '+p.price+' R$')).join('')}</div></div><div><h3>What remains unknown</h3><p>The game ranked #${g.ranks['top-earning']} on Top Earning in the 29 December sample. Public counts and pass prices cannot verify the reel’s monthly revenue estimate, conversion or profit.</p></div></div>`+figures+sources)
+  const list=[['all','Chart pool'],['top-trending','Top Trending'],['up-and-coming','Up & Coming'],['top-earning','Top Earning'],['young','Recently created'],['higher','Most played 22'],['lower','Least played 22']]
+  const cell=(v,n,k)=>`<span role="cell" class="g45datum" data-col="${k}"><b>${v}/${n}</b><i><u style="width:${n?100*v/n:0}%"></u></i></span>`
+  const line=([k,name])=>{
+   const v=t[k]
+   return `<div class="g45data" role="row" data-compare45><strong role="rowheader">${name}</strong>${cell(v.short,v.n,'≤4 words')}${cell(v.many,v.media,'2+ images')}${cell(v.video,v.media,'Video')}${cell(v.both,v.media,'5 + video')}</div>`
+  }
+  const grid=`<div role="table" aria-label="Titles and approved media" class="g45table"><div class="g45data g45head" role="row">${['Group','≤4 words','2+ images','Video','5 + video'].map(h=>`<span role="columnheader">${h}</span>`).join('')}</div>${list.map(line).join('')}</div>`
+  const notes=`<details class="g44method"><summary>How we counted · ${d.read} distinct listings</summary>
+  <p>On 29 December 2026 we combined two public readings of three Roblox charts at 05:56 and 06:42 UTC. The second reading had ${t.current.n} distinct games. The combined pool had ${t.all.n}. Chart rows show the second reading and overlap. A separate set covered 87 of 88 tracked experiences created within the preceding seven days with an available player count. Creation can precede launch. One game appears in both sets.</p>
+  <p>We ranked the 87 by concurrent players at 06:44 UTC. Ties use the universe ID. “Most” and “least” refer only to this sample. A word is a space-separated part with a letter or number, after removing leading square-bracket labels. This works unevenly across languages. With the labels left in, ${t['top-trending'].raw}/99 trending and ${t.young.raw}/87 recent names were short.</p>
+  <p>We checked public media from ${t43stamp(d.fromAt)} to ${t43stamp(d.toAt)} UTC. Each listing counts once for video. The last column means exactly five approved images plus a video. We cannot tell which pictures were active on Home or whether they contained text. ClipClip’s sample and counting method are unknown.</p></details>`
+  const compare=panel('Public listings · December 2026','Short titles were common at both ends',`<p>ClipClip reports 93% of top new games used at most four words. In our separate sample, ${t['top-trending'].short} of ${t['top-trending'].n} trending titles fit. Every one of the least-played 22 recent games also fit. Use the shortest title that still explains the action.</p>${grid}${notes}`,'data-sample45')
+  const test=panel('Playtest · Eight more towers','The shortcut that nearly spoiled it',`<p>Parking directly under the crown worked on ${d.press[0].direct} of ${d.press[0].total} street codes in the first version. We kept that simple first win. Your saved truck now takes you to eight selected streets where that shortcut misses. Orange dots mark the last chain you tried.</p><p>On street 619, lining up under the gold tower drops 12 buildings and leaves it standing. A different angle drops only 11 and hits the prize. A smaller collapse can be the better pull.</p><div class="group">${go('#try/d44/spire-619','Play street 619')}${go('#charts/moves/streets','See the layout')}</div><p class="d43caption">Scripted checks on selected challenges. The same shortcut still works on ${d.press[1].direct} of 999 codes overall. Some codes reuse layouts. We haven’t measured player results.</p>`)+panel('First studio test','What would make City worth building?',`<div class="g44test"><div><h3>Measure the next pull</h3><p>Give each new player one version at random, with identical cover art. Count how many start another street without a prompt and use their truck the next day. Count everyone who started, including early exits.</p><p>Drop the tower route if it makes aiming harder and fails to improve repeat play. Count returning players separately from clicks.</p></div><div><h3>Sell the saved creation</h3><p>Keep all three winches and the first shareable street free. If players actually send challenges, test extra saved layouts and matching truck paint. If nobody edits a street twice, cut the paid slots.</p><div class="group">${go('#try/d44/yard-265','Move a tower')}${go('#charts/moves/streets','Try three challenges')}</div></div></div>
+   <p class="d43caption">These links change both the illustration and the final objective. They demonstrate two pitches. A fair cover test would run both images against the same build. A fair gameplay test would keep the cover constant.</p>`)
+  const dig=panel('Free Dig! · Same question','Can the first saw hint at the last cut?',`<p>Show a giant connected gold vein beside the first loose nugget. Make it obvious what a 21-saw drill could eat. Compare both versions of the same mine before adding more upgrades.</p><div class="group">${go('#try/v44/map-265','Linked gold')}${go('#try/v44/loose-265','Loose gold')}${go('#charts/moves/final','See the rankings')}</div>`)
+  const data=d.paired
+  let day=''
+  if(data){
+   const names={short:'≤4 words',many:'2+ images',five:'5 images',video:'Video',both:'5 + video'}
+   const band=b=>`<section class="g45band" data-band45><h3>${t43num(b.start)}–${t43num(b.end)} players</h3><div class="g45pair"><b>Feature</b><b>With</b><b>Without</b></div>${Object.entries(b.rows).map(([k,v])=>`<div class="g45pair"><span>${names[k]}</span>${[v.yes,v.no].map(([n,v])=>`<span>${pct(v)}<small>${n} games</small></span>`).join('')}</div>`).join('')||'<p>Too few in each group.</p>'}</section>`
+   day=panel('24 hours · '+data.n+' matched games','How did player counts move?',`<p>Median change in concurrent players from 29 to 30 December around 06:43 UTC. We grouped games by their starting player counts. These are two snapshots. Rising counts could reflect an update, promotion or timing.</p><details class="g44method"><summary>Compare three starting sizes</summary><div class="g45bands">${data.bands.map(band).join('')}</div><p class="d43caption">We only show comparisons with at least ten games on each side. We measured media near the end of the day. A public listing can change during the interval. These figures cannot establish an effect on traffic, sales or retention.</p></details>`)
+  }
+  const y=d.colour,before=y.before,after=y.after,at=DATA.drilling.fast.points.findIndex(p=>p['up-and-coming'][0]===after[0])
+ const paint=panel('Up & Coming · Same hour','Color Mix climbed from #92 to #2',`<div class="g44test"><div><h3>${d43game(y.place,y.name)}</h3><p>Match a target swatch using nine paints. Compare your mix with the target, save your best result or duel another player. The result is easy to judge.</p></div><div class="g44signal"><span class="b41kicker">29 → 30 Dec 2026 · 05:56 UTC</span><h3>#${before[1]} → #${after[1]} on Up & Coming</h3><b class="d43up">${t43num(before[2])} → ${t43num(after[2])} playing</b><p>When checked separately, the listing had ${y.images} approved images and no preview video.</p></div></div><p>We don’t know which media players saw during the climb. The useful lesson for City is a simple way to judge a pull. Did the gold tower fall?</p><div class="group">${d43go('#charts/drill/fast/up-and-coming/'+y.uid+'/'+at,'Read the chart','chart')}${d43out('https://games.roblox.com/v2/games/'+y.uid+'/media','Check public media')}</div>`,'data-color45')
+  return lead+study+compare+paint+day+test+dig
+ }
+
+function dayMarket44(z){
+ const a=z.day
+ if(!a)return ''
+ const pct=v=>v==null?'Incomplete':(v>0?'+':'')+v+'%'
+ const row=v=>`<div class="g44day" data-pair44="${esc(v.place)}">${d43game(v.place,v.name)}<span>${t43num(v.base)} → ${t43num(v.now)}</span><b class="${v.pct>0?'d43up':v.pct<0?'d43down':''}">${pct(v.pct)}</b></div>`
+ const title=g=>g.median==null?'Incomplete · '+g.read+' of '+g.n+' matched':`${pct(g.median)} median · ${g.rising} of ${g.n} grew`
+ const detail=(g,name,open)=>`<details class="g44method" ${open?'open':''}><summary>${esc(name)} · ${title(g)}</summary>${g.rows.map(row).join('')}</details>`
+ return `<article class="b41panel" data-tomorrow44>
+ <span class="b41kicker">Roblox · 29–30 Dec 2026 · 06:43 UTC</span><h2>One day later, at the same hour</h2>
+ <p>We matched ${a.read} of ${a.all} titles from the first morning. The median change in concurrent players was <b>${pct(a.median)}</b>. A game stayed in the comparison even if it fell off the chart.</p>
+ ${detail(a.impact,'Crash and destruction titles',true)}
+ ${detail(a.ragdoll,'Ragdoll titles',false)}
+ <details class="g44method"><summary>Two other references</summary>${a.refs.rows.map(row).join('')}</details>
+ <p class="d43caption">The starting pool came from three Roblox charts. We fixed the groups before the second reading. The first two use English title matches for “crash”, “destroy” or “destruction”, and “ragdoll”. The final two games are named comparisons. A snapshot counts players online, so it cannot tell us who came back or spent Robux. Last check ${t43stamp(a.at)} UTC.</p>
+ <div class="group">${d43go('#charts/drill/day','Did early gains last?','chart')}${d43go('#charts/moves/streets','Try the demolition test','play')}</div></article>`
+}
+
 function cityStreets44(z){
  const y=z.yard,s=y.stress,t=y.angles
  const diagram=row=>{
@@ -2789,11 +2859,12 @@ const moveLinks44={
 }
 function nav44(k){
  const [link,copy]=k==='d44'?['#charts/moves/streets','Crown shots']:moveLinks44[k]
- return `<div class="b41 b41nav"><a class="small-link" href="#charts/moves">${ic('game')} Compare games</a><a class="small-link" href="${link}">${ic('play')} ${esc(copy)}</a><a class="small-link" href="#charts/moves/test">${ic('blind')} Play blind</a>${related43(k)}</div>`
+ return `<div class="b41 b41nav"><a class="small-link" href="#charts/moves">${ic('game')} Compare games</a>${k==='d44'?'<a class="small-link" href="#charts/moves/listing">'+ic('spark')+' Gold tower</a>':''}<a class="small-link" href="${link}">${ic('play')} ${esc(copy)}</a><a class="small-link" href="#charts/moves/test">${ic('blind')} Play blind</a>${related43(k)}</div>`
 }
 function showMoves44(id){
  const el=$('page'),m=DATA.drilling.fast,z=DATA.round44
  const pages={picks:['Games','game','Three games, one decision','Play all three on your phone. Each starts with one action, then gives you more reach, a wider cut or a bigger collapse.'],
+ listing:['Gold tower','spark','Two pitches for the same tow truck','Do players want a bigger collapse or a bigger prize? Try both endings, then see what Snipe For Animals can teach us about the first screen.'],
  streets:['Crown shots','spark','Three tricky streets','The gold tower is your only target. Pull the buildings in front of it like dominoes. You get three tries.'],
  play:['Play tests','loop','What did aiming change?','We set aside 96 layouts for each game. Scripts tried to finish them in one minute. These tests measure what the controls can do. They say nothing about how many people would come back.'],
  market:['Market','chart','Where could players spend?','Compare nearby games, what their shops list and what we would offer free first. All proposed prices are hypotheses.'],
@@ -2815,8 +2886,9 @@ function showMoves44(id){
  const foot=s=>`<p class="d43caption">${s}</p>`
  const city=()=>`<article class="d43compare b41panel"><img width="840" height="472" src="${index.get('d44').upgradeArt}" alt="Three in-game streets showing one cable, two cables, then a three-way collapse"><div>
  <span class="b41kicker">Make a challenge</span><h2>Move one gold tower</h2><p>Slide the gold tower across the street. Find the pull that knocks it over. Copy a link so a friend gets three tries at your exact layout. Your angle stays hidden.</p>
- <div class="group">${link('#try/d44/yard-265','Set a challenge','game',true)}${link('#charts/moves/streets','Three tricky streets','spark')}</div>
+ <div class="group">${link('#charts/moves/listing','Play the gold tower','spark',true)}${link('#try/d44/yard-265','Set a challenge','game')}${link('#charts/moves/streets','Three tricky streets','spark')}</div>
  ${foot(`${t43num(z.yard.checks)} checked tower positions across ${z.yard.streets} street codes. All had a winning shot.`)}</div></article>`
+ if(tab==='listing'){box.innerHTML=listing45(z.listing);return}
  if(tab==='streets'){box.innerHTML=cityStreets44(z);return}
  if(tab==='picks'){
   const tiles=moves44.map(k=>{
@@ -2876,7 +2948,7 @@ function showMoves44(id){
   }
   return foot('No linked game appeared in consecutive readings of the same chart. The listings below were checked separately.')
  }
- box.innerHTML=section+d43metrics([['Search coverage',t43num(f.games),f.queries+' Roblox queries'],['Shops checked',f.shops,'Direct catalogue reads'],['Priced offers',f.products,'No sales figures']])+moves44.map(k=>{
+ box.innerHTML=dayMarket44(z)+near45(z.listing)+section+d43metrics([['Search coverage',t43num(f.games),f.queries+' Roblox queries'],['Shops checked',f.shops,'Direct catalogue reads'],['Priced offers',f.products,'No sales figures']])+moves44.map(k=>{
   const g=index.get(k),o=g.outside
   return panel('Competition and offer',g.title,`<div class="g44test"><div>${chart(k,['top-trending','up-and-coming','top-earning'])}<h3>${d43out(o[0],o[1])}</h3><p>${esc(o[2])}</p></div>
   <div><h3>What would we sell?</h3><p>${esc(g.offer)}</p><p>${esc(g.case)}</p><div class="group">${g.examples.map(a=>d43out('https://www.roblox.com/game-pass/'+a.id,a.name+' · '+a.price+' R$')).join('')}</div>${foot('Reference offers · Roblox · 29 Dec 2026')}</div></div><div class="group">${link('#idea/'+k+'/market','Compare listings','compass')}${link('#try/'+k,'Try it')}</div>`)

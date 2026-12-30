@@ -335,6 +335,229 @@ function drawFX(){
   txt(ctx,W/2,y+15,14,'#ffffff',label,840);ctx.globalAlpha=1
  }
 }
+const Spire=(()=>{
+  // Eight existing positions with at least 18 units of room on both sides of a winning aim.
+  const district=[[619,240],[187,272],[536,128],[773,312],[813,288],[491,112],[751,104],[332,104]]
+  const count=won=>district.filter(([key])=>won.has(key)).length
+  function next(seed,won){
+   const open=district.find(([k])=>k!==seed&&!won.has(k))
+   if(open)return open[0]
+   return district[(district.findIndex(([k])=>k===seed)+1)%district.length][0]
+  }
+  function skyline(seed){
+   const target=district.find(([key])=>key===seed)
+   const top=G.start(seed,{yard:target?target[1]:0})
+   top.spire=true
+   return top
+  }
+  function start(seed,rig=false){
+   const s=rig?skyline(seed):G.start(seed)
+   s.spire=true;s.rig=rig
+   return s
+  }
+  function step(state,input){
+   const before=state.tier,last=state.falls,attempt=state.misses
+   G.step(state,input)
+   if(state.yard&&state.misses>attempt)state.lastMiss=last.map(q=>q.id)
+   if(before===2&&state.tier===3&&state.spire){
+    const target=skyline(state.seed)
+    for(const k of ['yard','buildings','truck','falls','require','local','tip','idle','drag'])state[k]=target[k]
+   }
+   return state
+  }
+  return {start,step,count,next,district}
+ })()
+
+// Gold landmark. The drawn facade is taller than the standard near-street roof.
+ // The same base and the same incoming hit test are used on every replay.
+ const garage='shelf44/d44/gold-towers-1'
+ const collected=new Set()
+ let storageOK=true
+ function loadGarage(){
+  try{
+   const ids=JSON.parse(localStorage.getItem(garage)||'[]')
+   if(Array.isArray(ids))for(const k of ids)if(Number.isInteger(k)&&k>0&&k<1000)collected.add(k)
+  }catch{storageOK=false}
+ }
+ function trophy(win,record){
+  if(win&&record){
+   loadGarage()
+   collected.add(s.seed)
+   try{localStorage.setItem(garage,JSON.stringify([...collected]));storageOK=true}catch{storageOK=false}
+  }
+  const count=collected.size,cleared=Spire.count(collected),max=Spire.district.length
+  const last=cleared===max&&Spire.district.some(([id])=>id===s.seed)
+  return {
+   status:'Gold tower',
+   head:win?last?'All eight towers down!':count===1&&!s.rig?'Three cables unlocked!':'Tower down!':'Out of pulls',
+   stats:[['District',cleared+'/'+max],['Best chain',s.record],['Pulls',s.turn]],
+   note:win?(storageOK?'Truck saved on this device. ':'Truck kept for this visit. ')+(last?'All eight are yours. Send a friend your hardest street.':cleared?'Use your three cables on a different street.':'Take all three cables to eight new towers. Aim from the side.'):s.tier===3?'Try a different row. Follow a chain from a cable to the base of the gold tower.':'Line up the cable with the longest row of roofs. Release to pull.'
+  }
+ }
+ function goldBuilding(c,x,y,f=1,pose=0,dx=0,dy=0){
+  c.save()
+  c.translate(x,y)
+  c.transform(f,0,-dx*f/123,(1-pose-dy/123)*f,0,0)
+  rect(c,-22,-24,44,24,'#c86c08',1,'#723505',2)
+  for(const [w,h]of [[19,45],[16,69],[12,94],[8,105]]){
+   rect(c,-w,-h,w*2,h,'#ffa91d',1,'#81400d',1.6)
+   rect(c,w*.5,-h+1,w*.45,h-2,'#d67700')
+   rect(c,-w+1,-h+1,3,h-2,'#fff19a')
+   rect(c,-w,-h,w*2,2,'#ffffb5')
+  }
+  for(let i of [-6,1]){
+   rect(c,i,-102,5,97,'#215884',1)
+   for(let j=0;j<11;j++)rect(c,i,-100+9*j,4,4,'#70d7fa')
+  }
+  for(let a of [-1,1]){
+   for(let i=0;i<3;i++)rect(c,(10+i*3.4)*a-1,-74+i*20,2.5,72-i*20,'#ffe071')
+  }
+  poly(c,'#ffbb0f',[-12,-105,-16,-121,-6,-115,0,-126,6,-115,16,-121,12,-105],'#883900',1.8)
+  line(c,-12,-108,12,-108,'#ffff9e',2.6)
+  circle(c,0,-113,2.8,'#ed5835')
+  c.restore()
+ }
+ function horizon(){
+  const x=371,y=83
+  const t=s.tier===1?.52:.63
+  circle(ctx,x,49,30,'#fff9bc66')
+  goldBuilding(ctx,x,y,t)
+  rect(ctx,202,11,138,28,'#1e243af5',14,'#ffdb72',1.4)
+  txt(ctx,271,25,12,'#ffed87','Gold tower · '+s.tier+'/3',900)
+ }
+ function goldTarget(b){
+  const t=b.at?clip((s.t-b.at)/31,0,1):0
+  const z=Math.sin(t*t*Math.PI/2)
+  const rx=z*Math.sin(b.dir)*125,ry=z*Math.cos(b.dir)*125
+  if(t>.97){
+   const r=G.rng(40127)
+   for(let i=0;i<25;i++)rect(ctx,b.x+rx*.65+r()*55-29,b.y+ry*.55+r()*31-15,8,7,i%2?'#ffad29':'#ffe87e',1)
+  }
+  if(t<.99){
+   ctx.save()
+   if(s.drag)ctx.globalAlpha=.68
+   goldBuilding(ctx,b.x,b.y,.93,1-Math.cos(t*t*Math.PI/2),rx,ry)
+   ctx.restore()
+  }
+  if(!b.at&&s.idle){
+   circle(ctx,b.x,b.y-3,22,'#ffd54b25','#ffe981',2.5)
+   line(ctx,b.x-14,b.y+3,b.x+14,b.y+3,'#ffd454',4)
+  }
+ }
+ function districtSkyline(){
+  const rank=Spire.district.findIndex(([seed])=>seed===s.seed)
+  const won=Spire.count(collected),ui=rank<0?'Next · 8 towers':(rank+1)+' / 8'
+  rect(ctx,244,10,166,30,'#122439ee',15,'#ffc35c80',1)
+  if(rank<0){
+   txt(ctx,327,25,12.5,'#ffe871',won?won+' / 8 towers won':'Keep three cables',900)
+   return
+  }
+  txt(ctx,273,25,12,'#fff',ui,900)
+  for(const [i,[n]] of Spire.district.entries()){
+   const x=302+i*13,done=collected.has(n),h=done?15:10
+   const color=done?'#ffdc55':n===s.seed?'#e0ffff':'#526882'
+   rect(ctx,x,32-h,9,h,color,1)
+   rect(ctx,x+2,29-h,5,4,color,1)
+   for(let j=0;j<2;j++)rect(ctx,x+2,30-h+4+j*4,5,1.4,done?'#a36218':'#304461')
+   if(n===s.seed)rect(ctx,x-1,34,11,2.5,'#9aff4c',1)
+  }
+ }
+ function missedTrace(){
+  if(!s.lastMiss||!s.idle)return
+  const cx=s.yanks.at(-1).x
+  ctx.save()
+  ctx.globalAlpha=s.drag?.37:.95
+  for(const i of s.lastMiss){
+   const b=s.buildings[i]
+   circle(ctx,b.x,b.y+3,4,'#ff8b4c','#632f17',1.2)
+  }
+  poly(ctx,'#ff8b4c',[cx-7,459,cx,451,cx+7,459],'#5f291e',1)
+  ctx.restore()
+ }
+ function spireEffects(){
+  if(!s.spire||s.idle||s.yard||low)return
+  // Recover a beam from each falling tower and carry it into the next winch.
+  for(const b of s.buildings){
+   if(!b.at)continue
+   const t=(s.t-b.at-18)/48
+   if(t<0||t>=1)continue
+   const x=b.x*(1-t)+351*t,y=(b.y-12)*(1-t)+496*t-94*Math.sin(t*Math.PI)
+   ctx.save();ctx.translate(x,y);ctx.rotate(t*3.14)
+   rect(ctx,-11,-4,22,8,'#beddee',2,'#123054',1.4)
+   rect(ctx,-10,-2.5,20,2,'#fff')
+   line(ctx,-10,1,10,1,'#41769f',1.8)
+   ctx.restore()
+  }
+ }
+
+// Tall phones have two spare strips around the fixed-ratio street.
+ function addControls45(press){
+  const zone=$('zone'),strip=(id,label)=>{
+   const e=document.createElement('canvas')
+   e.id=id;e.setAttribute('aria-label',label)
+   e.width=840;e.height=104;e.style.cssText='position:absolute;width:100%;height:auto;aspect-ratio:420/52;display:none;cursor:default;filter:none'
+   zone.append(e)
+   const c=e.getContext('2d')
+   c.scale(2,2);c.lineJoin='round'
+   return {e,c}
+  }
+  const route=strip('route45','Topple three buildings, then seven, then the gold tower. Each cleared block adds a cable.')
+  const pad=strip('tow45','Slide to aim. Release to pull. You can also use the arrow keys over the street.')
+  route.e.style.pointerEvents='none'
+  pad.e.style.cursor='ew-resize'
+  pad.e.addEventListener('pointerdown',press)
+  let visible,lastRoute='',lastPad=''
+  function layout(){
+   const h=zone.clientWidth*52/420,free=(zone.clientHeight-canvas.getBoundingClientRect().height)/2
+   visible=free>=h+.5
+   route.e.style.display=pad.e.style.display=visible?'block':'none'
+   if(!visible)return
+   route.e.style.top=pad.e.style.bottom=((free-h)/2)+'px'
+   if(s)render()
+  }
+  function render(){
+   if(!visible)return
+   const phase=[skin,s.tier,s.win].join('-'),px=s.idle?Math.round(s.truck.x):210
+   if(lastRoute!==phase){
+    lastRoute=phase
+    const c=route.c
+    c.clearRect(0,0,420,52)
+    for(let i=0;i<3;i++){
+     const x=6+138*i,cleared=s.tier>i+1||s.win,fresh=s.tier===i+1&&!s.win
+     const mark=fresh?'#d9ff68':cleared?'#85f9d2':'#d1ddf0'
+     rect(c,x,3,132,46,fresh?'#314753':cleared?'#1b3941':'#1c2a40',12,fresh?'#c8f24e':'#708ab347',fresh?1.6:1)
+     c.save()
+     c.globalAlpha=fresh||cleared?1:.75
+     c.translate(x+25,26)
+     c.scale(.53,.53)
+     car(c,0,0,false,i+1)
+     c.restore()
+     txt(c,x+85,18.8,12.4,mark,cleared?'Complete':['Drop 3','Drop 7','Gold tower'][i],900)
+     txt(c,x+85,34.3,11.3,'#e1eeff',i?'Cables × '+(i+1):'1 cable',700)
+    }
+   }
+   const key=[px,s.idle,s.drag,s.yard?.id,s.lastMiss?.length,watching].join('/')
+   if(lastPad!==key){
+    lastPad=key
+    const c=pad.c
+    c.clearRect(0,0,420,52)
+    const text=watching?'Replay':!s.idle?'Watch the chain':s.drag?'Release to pull':'Slide here to aim'
+    txt(c,210,12.6,12,s.drag?'#d8ff67':'#bccee6',text,800)
+    rect(c,20,30,380,8,'#34445e',4)
+    for(let k=0;k<=16;k++)rect(c,24+k*23.25,31.5,1.5,5,'#95a9bf95',1)
+    if(s.lastMiss&&s.idle)circle(c,s.yanks.at(-1).x,34,6,'#ff9358','#773604',1.3)
+    if(s.idle){
+     rect(c,px-20,24,40,20,s.drag?'#e5ff9d':'#cefb39',10,'#526829',1)
+     for(let j of [-5,0,5])rect(c,px+j-1,29,2,10,'#2a3a2c',1)
+    }
+   }
+  }
+  layout()
+  const resize=new ResizeObserver(layout)
+  resize.observe(zone)
+  return render
+ }
+
 const styles=[['High vis','#d7f838','#71af20'],['Blaze','#ff8133','#c02d32'],['Ice','#6affff','#078cb7']]
 const nextLabel='New city'
 const rating=v=>v.score*1000000-v.t
@@ -390,11 +613,11 @@ function emit(){
    if(e.depth>0)burst(e.x,e.y-28,'#fffbcf',1,0,'tag','+'+s.local)
   }
   if(e.type==='upgrade')pop(s.tier+' cables · Bigger truck',82)
-  if(e.type==='retry')pop(s.yard?'Crown still standing · Try again':'Try another angle!',65)
+  if(e.type==='retry')pop(s.yard?s.spire?'Missed · Try another angle':'Crown still standing · Try again':'Try another angle!',65)
  }
 }
-function car(c,x,y,speed){
- const tier=s.tier,f=.78+tier*.145,tint=styles[skin]
+function car(c,x,y,speed,tier=s.tier){
+ const f=.78+tier*.145,tint=styles[skin]
  c.save();c.translate(x,y);c.scale(f,f)
  rect(c,-25,-29,50,60,'#07152388',11)
  for(let sign of [-1,1]){
@@ -429,6 +652,7 @@ function car(c,x,y,speed){
  c.restore()
 }
 function tower(b){
+ if(s.spire&&b.crown)return goldTarget(b)
  const t=b.at?clip((s.t-b.at)/26,0,1):0
  const ang=t*t*1.57,tilt=Math.sin(ang),leg=Math.cos(ang)
  const left=b.x,base=b.y,w=b.kind==='short'?12:b.kind==='mid'?15:16
@@ -472,6 +696,7 @@ function tower(b){
 }
 function draw(){
  ctx.drawImage(city.canvas,0,0,W,H)
+ if(s.spire&&!s.yard)horizon()
  const x=s.truck.x,y=s.truck.y,st=s.t-(s.release||0)
  const hooks=s.buildings.filter(b=>b.hook)
  if(s.idle){
@@ -488,6 +713,7 @@ function draw(){
   circle(ctx,s.yard.x,391,19,'#ffef856a','#fff07c',2)
  }
  for(let b of s.buildings.slice().sort((a,b)=>a.y-b.y))tower(b)
+ if(s.spire&&s.yard){districtSkyline();missedTrace()}
  if(!editing&&(s.idle||st<16))for(let b of hooks){
   let a=Math.atan2(x-b.x,G.road-b.y)
   const u=b.at?clip((s.t-b.at)/26,0,1):0,h=.78*b.h,v=1.57*u*u
@@ -505,7 +731,7 @@ function draw(){
  const struck=s.yard&&!!s.buildings[s.yard.id].at
  if(s.yard){
   const b=s.buildings[s.yard.id]
-  if(s.idle){
+  if(s.idle&&!s.spire){
    const a=b.y-b.h*.69-18
    circle(ctx,b.x,a,17,'#201934','#fff075',2.25)
    poly(ctx,'#fff16a',[b.x-12,a-4,b.x-6,a+1,b.x,a-9,b.x+6,a+1,b.x+12,a-4,b.x+10,a+8,b.x-10,a+8],'#f8ba35',1.6)
@@ -520,11 +746,17 @@ function draw(){
   extra='Gold tower\n'+(struck?'Hit!':tries+(tries===1?' try':' tries'))
   readout='3 cables'
   meter=s.idle?s.power:(struck?1:0)
-  hint=over?line1:s.drag?'Release to pull!':s.idle?'Aim a fall at the crown':'Watch the crown'
+  hint=over?line1:s.drag?'Release to pull!':s.idle?s.spire?(s.lastMiss?'Orange marks your last pull':'Knock down the gold tower'):'Aim a fall at the crown':'Watch the crown'
   return
  }
  let name=['Old town','Midtown','Skyline'][s.tier-1]
- if(!fades||!label)txt(ctx,W/2,500,13,'#f5fcff',s.idle?name+' · '+(3-s.misses)+' misses left':s.local+' / '+s.require+' down',800)
+ if(s.spire){
+  spireEffects()
+  if(!fades||!label)txt(ctx,143,500,12,'#f5fcff',s.idle?name+' · '+(3-s.misses)+' misses left':'Recovering steel',800)
+  rect(ctx,277,489,129,19,'#37556b',5)
+  rect(ctx,277,489,129*Math.min(1,s.local/s.require),19,'#2e7d74',5)
+  txt(ctx,341,499,11.5,'#ffffff',s.local+' / '+s.require+' for winch '+(s.tier+1),900)
+ }else if(!fades||!label)txt(ctx,W/2,500,13,'#f5fcff',s.idle?name+' · '+(3-s.misses)+' misses left':s.local+' / '+s.require+' down',800)
  if(s.idle){
   rect(ctx,11,10,126,29,'#122439ec',15,'#e5f4ff80')
   txt(ctx,74,24,13,'#fcffb0','Topple '+s.require+' or more',900)
@@ -532,16 +764,20 @@ function draw(){
  extra='Block '+s.tier+'/3\n'+s.local+' / '+s.require
  readout=s.tier+(s.tier===1?' cable':' cables')
  meter=s.idle?s.power:Math.min(1,s.local/s.require)
- hint=s.lost?'Try a different angle':s.win?'All three blocks cleared!':s.drag?'Release to pull!':s.idle?'Drag sideways to aim the fall':'Watch the next tower'
+ hint=s.lost?'Try a different angle':s.win?'All three blocks cleared!':s.drag?'Release to pull!':s.idle?s.spire?'Drag the truck. Release to pull.':'Drag sideways to aim the fall':'Watch the next tower'
 }
 function endData(){
  if(s.yard)return {stats:[['Crown',s.win?'Hit':'Miss'],['Last pull',s.local],['Tries',s.turn+'/3']]}
  return {head:s.win?'Skyline down!':'Out of pulls',status:'Demolition crew',stats:[['Scored',s.score],['Best pull',s.record],['Yanks',s.turn]],note:s.win?'Score more towers with fewer pulls. Challenge a friend on this exact street.':'Slide left or right until the cable lines up with a row of rooftops. Release to pull.'}
 }
+const spireLink=ID==='d44'&&!sample&&location.hash.slice(1).match(/^spire-([1-9]\d{0,2})$/)
+let rig=false
+if(spireLink)loadGarage()
 function paint(){
  ctx.save()
  if(!low&&bump>.45){let kick=Math.min(bump,3);ctx.translate((Math.random()-.5)*kick,(Math.random()-.5)*kick)}
  draw();drawFX()
+ if(portrait)portrait()
  ctx.restore()
  put('hint',watching?'Watching your last run':hint)
  put('power',readout);put('info',race&&race.seed===s.seed&&!s.started?'Beat '+targetValue(race):extra)
@@ -552,11 +788,13 @@ function point(e){
  return {held:true,x:Math.round(clip((e.clientX-a.x)*W/a.width,0,W)),y:Math.round(clip((e.clientY-a.y)*H/a.height,0,H))}
 }
 function cancel(){arrows.clear();held=pending=null;locked=-1}
-canvas.addEventListener('pointerdown',e=>{
+function press(e){
  if(e.button!==0||locked!==-1||watching||!playing||ended)return
  e.preventDefault();locked=e.pointerId
  canvas.setPointerCapture(locked);canvas.focus({preventScroll:true});held=pending=point(e)
-})
+}
+canvas.addEventListener('pointerdown',press)
+const portrait=spireLink?addControls45(press):null
 canvas.addEventListener('pointermove',e=>{
  if(e.pointerId===locked)held=pending=point(e)
 })
@@ -586,12 +824,18 @@ $('sound').onclick=async()=>{
  }catch{put('hint','Sound unavailable')}
 }
 function begin(seed,view=false){
- cancel();s=G.start(seed,{loose,full,yard:plot});screenTime=0;advance=0;now=0;ended=0;playing=true;particles=[];bump=fades=0;label='';recording=[];latest=null;trailAt=0
+ cancel();s=spireLink?Spire.start(seed,rig):G.start(seed,{loose,full,yard:plot});screenTime=0;advance=0;now=0;ended=0;playing=true;particles=[];bump=fades=0;label='';recording=[];latest=null;trailAt=0
  watching=view;origin=-1
  $('result').hidden=true;$('stop').hidden=!view
  $('restart').disabled=view;$('look').hidden=sample||view
  $('cab').hidden=ID!=='v44'||sample||view||loose||!earned||!!race
  put('cab',full?'1 saw':'21 saws')
+ if(spireLink){
+  $('cab').hidden=view||!collected.size
+  put('cab',rig?'1 cable':collected.has(seed)?'Next tower':'3 cables')
+  $('cab').title=rig?'Restart with one cable':collected.has(seed)?'Take your truck to the next tower':'Start this tower with three cables'
+  $('cab').setAttribute('aria-label',$('cab').title)
+ }
  $('yard').hidden=!editing;document.querySelector('main').classList.toggle('editing',editing)
  if(editing){
   $('track').max=s.yard.spots.length-1
@@ -602,8 +846,8 @@ function begin(seed,view=false){
  setup();paint()
 }
 function finish(){
- const r=endData()
- if(s.yard){
+ const r=spireLink?trophy(s.win,!watching):endData()
+ if(!spireLink&&s.yard){
   r.head=s.win?'Gold tower down!':'Still standing'
   r.status='Your demolition yard'
   r.note=s.win?'Challenge someone to knock down this exact tower. Your solution stays hidden.':'Line up the towers from the hooks to the gold roof. Try another angle or move the tower.'
@@ -613,7 +857,7 @@ function finish(){
   if(s.win&&ID==='v44'&&!loose&&!sample){
    earned=true;try{localStorage.setItem(key+'-earned','21')}catch{}
   }
-  if(!sample&&s.win&&!s.yard){
+  if(!sample&&!spireLink&&s.win&&!s.yard){
    const k='shelf44/'+ID+'/'+(full?'full/':loose?'loose/':'')+s.seed
    try{
     const a=Number(localStorage.getItem(k))||0,b=rating(s)
@@ -635,13 +879,18 @@ function finish(){
  if(s.win&&race&&s.seed===race.seed)notice=(rating(s)>rating({score:race.score,t:race.time})?'You beat the challenge. ':'Target '+targetValue(race)+'. ')+notice
  else if(newbest&&s.win)notice='New personal best. '+notice
  put('reason',notice)
- $('yardButton').hidden=sample||ID!=='d44'
+ $('yardButton').hidden=!!spireLink||sample||ID!=='d44'
  put('remix',s.yard?'Move it again':'Move a tower · Make a challenge')
  $('newStart').hidden=ID!=='v44'||sample||loose
- put('next',s.yard?'Main game':loose?'New mine':nextLabel)
+ if(spireLink){
+  $('newStart').hidden=!collected.size
+  put('small','New street · One cable')
+  put('share','Copy tower link')
+ }
+ put('next',spireLink?(collected.size?'Next tower':'Next street'):s.yard?'Main game':loose?'New mine':nextLabel)
  $('result').hidden=false;$('copy').hidden=$('out').hidden=true
  $('back').hidden=parent!==self
- $('share').hidden=sample||loose||!!s.yard&&!s.win
+ $('share').hidden=sample||loose||!!s.yard&&!spireLink&&!s.win
  $('next').hidden=sample;$('watch').hidden=sample||history.path.length>9000
  put('again',s.win?'Play again':'Retry')
  $('again').focus({preventScroll:true})
@@ -649,9 +898,9 @@ function finish(){
 function reset(seed){if(s.started)tell('restart');newbest=false;begin(seed);canvas.focus({preventScroll:true})}
 $('again').onclick=$('restart').onclick=()=>reset(s.seed)
 function mode(v){full=v;try{localStorage.setItem(key+'-mode',v?'21':'1')}catch{}}
-$('next').onclick=()=>{if(s.yard){plot=null;reset(s.seed);return}if(ID==='v44'&&earned&&!loose)mode(true);reset(1+(s.seed-1+197)%999)}
-$('small').onclick=()=>{mode(false);reset(1+(s.seed-1+197)%999)}
-$('cab').onclick=()=>{mode(!full);reset(s.seed)}
+$('next').onclick=()=>{if(spireLink){rig=!!collected.size;reset(rig?Spire.next(s.seed,collected):1+(s.seed-1+197)%999);return}if(s.yard){plot=null;reset(s.seed);return}if(ID==='v44'&&earned&&!loose)mode(true);reset(1+(s.seed-1+197)%999)}
+$('small').onclick=()=>{if(spireLink)rig=false;else mode(false);reset(1+(s.seed-1+197)%999)}
+$('cab').onclick=()=>{if(spireLink){rig=!rig;reset(rig&&collected.has(s.seed)?Spire.next(s.seed,collected):s.seed);return}mode(!full);reset(s.seed)}
 $('remix').onclick=()=>{editing=true;plot=s.yard?.x||0;newbest=false;begin(s.seed);$('track').focus()}
 $('track').oninput=()=>{
  plot=s.yard.spots[Number($('track').value)];s.yard.x=plot;s.buildings[s.yard.id].x=plot
@@ -662,10 +911,10 @@ $('prove').onclick=()=>{editing=false;reset(s.seed)}
 $('watch').onclick=()=>{begin(history.seed,true)}
 $('stop').onclick=()=>{if(watching){playing=false;watching=false;$('stop').hidden=true;$('result').hidden=false;$('restart').disabled=false;$('look').hidden=sample;$('watch').focus()}}
 $('share').onclick=async()=>{
- const v=s.yard?'yard-'+s.seed+'-'+s.yard.x:s.win?(full?'full-':'race-')+s.seed+'-'+s.score+'-'+s.t:'map-'+s.seed
+ const v=spireLink?'spire-'+s.seed:s.yard?'yard-'+s.seed+'-'+s.yard.x:s.win?(full?'full-':'race-')+s.seed+'-'+s.score+'-'+s.t:'map-'+s.seed
  const url='https://callumtc.github.io/play-shelf-7q4m/#try/'+ID+'/'+v
  $('copy').hidden=false
- try{await navigator.clipboard.writeText(url);put('copy',s.yard?'Copied your gold tower challenge.':'Copied this layout'+(s.win?' and your result.':'.'))}
+ try{await navigator.clipboard.writeText(url);put('copy',spireLink?'Copied this street. Everyone can start with one cable.':s.yard?'Copied your gold tower challenge.':'Copied this layout'+(s.win?' and your result.':'.'))}
  catch{$('out').hidden=false;$('out').value=url;$('out').select();put('copy','Copy the selected link.')}
 }
 function getInput(){
@@ -691,7 +940,7 @@ function tick(){
   if(recording.length<=9000)recording.push([screenTime,{...q}])
   latest=q
  }
- G.step(s,q)
+ if(spireLink)Spire.step(s,q);else G.step(s,q)
  if(s.started){
   if(!old&&!watching)tell('start')
   screenTime++
@@ -712,7 +961,7 @@ function loop(stamp){
 try{const n=Number(localStorage.getItem(key));if(!sample&&Number.isInteger(n)&&n>=0&&n<styles.length)skin=n}catch{}
 if(!sample&&!loose&&ID==='v44')try{earned=earned||localStorage.getItem(key+'-earned')==='21';if(earned&&!args)full=localStorage.getItem(key+'-mode')==='21'}catch{}
 style()
-begin(yardLink?+yardLink[1]:args?+args[1]:265)
+begin(spireLink?+spireLink[1]:yardLink?+yardLink[1]:args?+args[1]:265)
 requestAnimationFrame(loop)
 })()
 </script>
